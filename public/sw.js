@@ -1,0 +1,21 @@
+// Bewaart de app zelf, zodat hij ook zonder internet opent.
+const CACHE = "major-laser-v1";
+const BESTANDEN = ["/", "/index.html", "/styles.css", "/app.js", "/manifest.webmanifest", "/icons/icon-192.png"];
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BESTANDEN)));
+  self.skipWaiting();
+});
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
+  self.clients.claim();
+});
+self.addEventListener("fetch", (e) => {
+  const url = new URL(e.request.url);
+  if (url.pathname.startsWith("/api/") || e.request.method !== "GET") return;
+  // Eerst het netwerk (altijd de nieuwste versie), anders de bewaarde kopie.
+  e.respondWith(
+    fetch(e.request)
+      .then((r) => { const k = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, k)); return r; })
+      .catch(() => caches.match(e.request).then((r) => r || caches.match("/index.html")))
+  );
+});
