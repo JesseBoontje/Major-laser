@@ -32,7 +32,7 @@ export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpu
   const alles = actief.flatMap(wereldLijnen);
   const kader = kaderVan(alles);
   const [ox, oy] = startpunt === "kop" ? vastpunt(kader, vastpuntIndex) : [0, 0];
-  const regels = ["G21", "G90", "M5", "M4 S0"];
+  const regels = ["G21", "G90", "M5", ...(startpunt === "kop" ? ["G10 L20 P1 X0 Y0"] : []), "M4 S0"];
   let px = null, py = null, tijd = 0, lengte = 0;
   const g0 = (x, y) => {
     x -= ox; y -= oy;
@@ -68,10 +68,10 @@ export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpu
 }
 
 // Proefloop: het kader langzaam aflopen. Met zacht licht (constant vermogen) of zonder licht.
-export function maakProefloop(kader, { licht, vermogenPct = 1, sMax = 1000, snelheid = 1000 }) {
+export function maakProefloop(kader, { licht, vermogenPct = 1, sMax = 1000, snelheid = 1000, startpunt = "kop" }) {
   const { x1, y1, x2, y2 } = kader;
   const s = licht ? Math.max(1, Math.round((vermogenPct / 100) * sMax)) : 0;
-  const r = ["G21", "G90", "M5", licht ? `M3 S${s}` : "M5", `G0 X${f(x1)} Y${f(y1)}`];
+  const r = ["G21", "G90", "M5", ...(startpunt === "kop" ? ["G10 L20 P1 X0 Y0"] : []), licht ? `M3 S${s}` : "M5", `G0 X${f(x1)} Y${f(y1)}`];
   for (const [x, y] of [[x2, y1], [x2, y2], [x1, y2], [x1, y1]]) r.push(`G1 X${f(x)} Y${f(y)} F${snelheid}${licht ? ` S${s}` : ""}`);
   r.push("M5", "G0 X0 Y0");
   return r;

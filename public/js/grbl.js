@@ -13,9 +13,10 @@ export class Grbl extends EventTarget {
   get verbonden() { return !!this.poort; }
   meld(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
 
-  async verbind() {
-    if (!("serial" in navigator)) throw new Error("Deze browser kan niet via USB met de laser praten. Gebruik Chrome of Edge op de laptop.");
-    const poort = await navigator.serial.requestPort();
+  async verbind(nepPoort) {
+    if (!nepPoort && !("serial" in navigator)) throw new Error("Deze browser kan niet via USB met de laser praten. Gebruik Chrome of Edge op de laptop.");
+    this.proef = !!nepPoort;
+    const poort = nepPoort || (await navigator.serial.requestPort());
     await poort.open({ baudRate: 115200 });
     this.poort = poort;
     this.schrijver = poort.writable.getWriter();
@@ -70,7 +71,7 @@ export class Grbl extends EventTarget {
     const m = /^\$(\d+)=([\d.]+)/.exec(regel);
     if (m) { this.instellingen[m[1]] = parseFloat(m[2]); this.meld("instellingen", this.instellingen); return; }
     if (regel.startsWith("ALARM")) this.meld("melding", { soort: "fout", tekst: "De laser staat in alarm. Tik op Ontgrendelen." });
-    if (regel.startsWith("Grbl")) { this.verstuurd = []; this.meld("melding", { soort: "info", tekst: "Laser opnieuw gestart." }); }
+    if (regel.startsWith("Grbl")) { this.verstuurd = []; }
   }
 
   leesStatus(r) {

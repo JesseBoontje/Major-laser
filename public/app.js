@@ -3,6 +3,7 @@ import { uid, nieuweRechthoek, nieuweCirkel, nieuwPad, wereldLijnen, kaderVanVor
 import { maakTaak, maakProefloop, tijdTekst } from "./js/gcode.js";
 import { Grbl } from "./js/grbl.js";
 import * as opslag from "./js/opslag.js";
+import { maakNepPoort } from "./js/nep-laser.js";
 
 const $ = (id) => document.getElementById(id);
 const SVGNS = "http://www.w3.org/2000/svg";
@@ -300,7 +301,7 @@ $("ontwerp-naam").addEventListener("change", (e) => { ontwerp.naam = e.target.va
 // ---------- Laser ----------
 const laser = new Grbl();
 const instellingen = { sMax: 1000, proefVermogen: 1, proefSnelheid: 1000 };
-let laatsteTaak = null, taakStart = 0, gepauzeerd = false;
+let laatsteTaak = null, taakStart = 0, gepauzeerd = false, taakAnker = null;
 
 function zetChip(id, staat, tekst) { const c = $(id); c.className = "chip " + staat + (c.classList.contains("verberg-mobiel") ? " verberg-mobiel" : ""); c.lastElementChild.textContent = tekst; }
 const STAAT_NL = { Idle: "Klaar", Run: "Bezig", Hold: "Gepauzeerd", Jog: "Beweegt", Alarm: "Alarm", Door: "Deur open", Home: "Zoekt nulpunt", Check: "Controle", Sleep: "Slaapt" };
@@ -309,10 +310,11 @@ laser.addEventListener("status", ({ detail: s }) => {
   const staat = s.staat.split(":")[0];
   if (!laser.verbonden) { zetChip("chip-laser", "", "Laser niet verbonden"); kopPositie = null; }
   else {
-    zetChip("chip-laser", staat === "Alarm" ? "fout" : staat === "Idle" ? "goed" : "let", "Laser: " + (STAAT_NL[staat] || staat));
+    zetChip("chip-laser", staat === "Alarm" ? "fout" : staat === "Idle" ? "goed" : "let", (laser.proef ? "Proef: " : "Laser: ") + (STAAT_NL[staat] || staat));
     $("pos-x").textContent = "X " + s.wpos[0].toFixed(1).replace(".", ",");
     $("pos-y").textContent = "Y " + s.wpos[1].toFixed(1).replace(".", ",");
     if ($("startpunt").value === "machine") kopPositie = [s.wpos[0], s.wpos[1]];
+    else if (laser.bezig && taakAnker) kopPositie = [taakAnker[0] + s.wpos[0], taakAnker[1] + s.wpos[1]];
     else kopPositie = ontwerp.vormen.length ? vastpunt(kaderVanVormen(ontwerp.vormen), vastpuntTaak) : null;
   }
   $("ontgrendel").hidden = staat !== "Alarm";
@@ -320,8 +322,21 @@ laser.addEventListener("status", ({ detail: s }) => {
   werkKnoppenBij();
   if (kopPositie) teken();
 });
-laser.addEventListener("verbonden", () => { meld("Laser verbonden."); $("verbind").textContent = "Verbreek"; werkKnoppenBij(); });
-laser.addEventListener("verbroken", () => { $("verbind").textContent = "Verbind laser"; $("pos-x").textContent = "X –"; $("pos-y").textContent = "Y –"; werkKnoppenBij(); });
+laser.addEventListener("verbonden", () => {
+  meld(laser.proef ? "Proefmodus aan: een nagebootste laser. Er wordt niets echt gelaserd." : "Laser verbonden.");
+  $("verbind").textContent = "Verbreek"; $("proefmodus").textContent = laser.proef ? "Proefmodus uit" : "Proefmodus (nagebootste laser)";
+  $("paneel-positie").hidden = false; werkKnoppenBij();
+});
+laser.addEventListener("verbroken", () => {
+  $("verbind").textContent = "Verbind laser"; $("proefmodus").textContent = "Proefmodus (nagebootste laser)";
+  $("pos-x").textContent = "X –"; $("pos-y").textContent = "Y –"; $("paneel-positie").hidden = !kanUsb; kopPositie = null; teken(); werkKnoppenBij();
+});
+$("proefmodus").addEventListener("click", async () => {
+  try {
+    if (laser.verbonden) { if (laser.bezig) await laser.stop(); await laser.verbreek(); }
+    else await laser.verbind(maakNepPoort());
+  } catch (e) { meld(e.message || "Proefmodus starten lukte niet.", "fout"); }
+});
 laser.addEventListener("melding", ({ detail }) => meld(detail.tekst, detail.soort));
 laser.addEventListener("instellingen", ({ detail: i }) => {
   if (i["30"]) instellingen.sMax = i["30"];
@@ -337,13 +352,13 @@ laser.addEventListener("klaar", () => {
   $("voortgang-balk").style.width = "100%"; $("voortgang-tekst").textContent = "Klaar.";
   if (laatsteTaak?.echt) {
     meld("Taak klaar.");
-    opslag.logboekToevoegen({ id: uid(), tijd: Date.now(), ontwerp: ontwerp.naam, duurSec: Math.round((Date.now() - taakStart) / 1000), lagen: ontwerp.lagen.filter((l) => l.aan !== false).map(({ naam, modus, vermogen, snelheid, passes }) => ({ naam, modus, vermogen, snelheid, passes })), resultaat: "klaar" });
+    opslag.logboekToevoegen({ id: uid(), tijd: Date.now(), proef: laser.proef, ontwerp: ontwerp.naam, duurSec: Math.round((Date.now() - taakStart) / 1000), lagen: ontwerp.lagen.filter((l) => l.aan !== false).map(({ naam, modus, vermogen, snelheid, passes }) => ({ naam, modus, vermogen, snelheid, passes })), resultaat: "klaar" });
   }
   laatsteTaak = null; werkKnoppenBij();
 });
 laser.addEventListener("gestopt", ({ detail }) => {
   $("voortgang-tekst").textContent = "Gestopt.";
-  if (detail.wasBezig && laatsteTaak?.echt) opslag.logboekToevoegen({ id: uid(), tijd: Date.now(), ontwerp: ontwerp.naam, duurSec: Math.round((Date.now() - taakStart) / 1000), resultaat: "gestopt" });
+  if (detail.wasBezig && laatsteTaak?.echt) opslag.logboekToevoegen({ id: uid(), tijd: Date.now(), proef: laser.proef, ontwerp: ontwerp.naam, duurSec: Math.round((Date.now() - taakStart) / 1000), resultaat: "gestopt" });
   laatsteTaak = null; gepauzeerd = false; werkKnoppenBij();
 });
 
@@ -398,16 +413,18 @@ function werkKnoppenBij() {
   $("pauze").textContent = gepauzeerd ? "VERDER" : "PAUZE";
   $("stop").disabled = !laser.verbonden;
   document.querySelectorAll("[data-jog], #ga, #naar-nul, #nul-hier").forEach((b) => (b.disabled = !klaar));
-  $("taak-uitleg").textContent = !kanUsb ? "Op dit apparaat kun je ontwerpen en instellen. De laser bedien je op de laptop in Chrome of Edge."
+  $("taak-uitleg").textContent = laser.proef ? "Proefmodus: de laser is nagebootst en beweegt 5× sneller dan echt."
+    : !kanUsb ? "Op dit apparaat kun je ontwerpen en instellen. De laser bedien je op de laptop in Chrome of Edge. Met Proefmodus kun je alles hier uitproberen."
     : !laser.verbonden ? "Tik bovenaan op Verbind laser en kies de USB-poort van de laser."
     : !ontwerp.vormen.length ? "Teken of laad eerst iets in." : "";
 }
 function draai(regels, echt) {
+  taakAnker = ontwerp.vormen.length ? vastpunt(kaderVanVormen(ontwerp.vormen), vastpuntTaak) : null;
   try { laatsteTaak = { ...(echt || {}), echt: !!echt }; taakStart = Date.now(); gepauzeerd = false; laser.startTaak(regels); werkKnoppenBij(); }
   catch (e) { laatsteTaak = null; meld(e.message, "fout"); }
 }
-$("proef-donker").addEventListener("click", () => { try { const t = maakTaak(taakOpties()); draai(maakProefloop(t.kader, { licht: false, snelheid: instellingen.proefSnelheid })); } catch (e) { meld(e.message, "fout"); } });
-$("proef-licht").addEventListener("click", () => { try { const t = maakTaak(taakOpties()); draai(maakProefloop(t.kader, { licht: true, vermogenPct: instellingen.proefVermogen, sMax: instellingen.sMax, snelheid: instellingen.proefSnelheid })); } catch (e) { meld(e.message, "fout"); } });
+$("proef-donker").addEventListener("click", () => { try { const t = maakTaak(taakOpties()); draai(maakProefloop(t.kader, { licht: false, snelheid: instellingen.proefSnelheid, startpunt: $("startpunt").value })); } catch (e) { meld(e.message, "fout"); } });
+$("proef-licht").addEventListener("click", () => { try { const t = maakTaak(taakOpties()); draai(maakProefloop(t.kader, { licht: true, vermogenPct: instellingen.proefVermogen, sMax: instellingen.sMax, snelheid: instellingen.proefSnelheid, startpunt: $("startpunt").value })); } catch (e) { meld(e.message, "fout"); } });
 $("start").addEventListener("click", () => {
   try { const t = maakTaak(taakOpties()); draai(t.regels, t); } catch (e) { meld(e.message, "fout"); }
 });
@@ -452,7 +469,7 @@ async function tekenLogboek() {
   for (const r of lijst) {
     const d = document.createElement("div"); d.className = "item";
     d.innerHTML = `<div class="tekst"><b></b><span></span></div>`;
-    d.querySelector("b").textContent = r.ontwerp + (r.resultaat === "gestopt" ? " (gestopt)" : "");
+    d.querySelector("b").textContent = r.ontwerp + (r.resultaat === "gestopt" ? " (gestopt)" : "") + (r.proef ? " · proefmodus" : "");
     const lagen = (r.lagen || []).map((l) => `${l.naam} ${l.vermogen}% ${l.snelheid}`).join(" · ");
     d.querySelector("span").textContent = `${new Date(r.tijd).toLocaleString("nl-NL", { dateStyle: "medium", timeStyle: "short" })} · ${tijdTekst(r.duurSec || 0)}${lagen ? " · " + lagen : ""}`;
     houder.appendChild(d);

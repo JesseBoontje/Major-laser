@@ -7,6 +7,7 @@ import geoJs from "../public/js/geo.js";
 import gcodeJs from "../public/js/gcode.js";
 import grblJs from "../public/js/grbl.js";
 import opslagJs from "../public/js/opslag.js";
+import nepJs from "../public/js/nep-laser.js";
 import manifest from "../public/manifest.webmanifest";
 import icon192 from "../public/icons/icon-192.png";
 import icon512 from "../public/icons/icon-512.png";
@@ -24,6 +25,7 @@ const BESTANDEN = {
   "/js/gcode.js": [gcodeJs, JS],
   "/js/grbl.js": [grblJs, JS],
   "/js/opslag.js": [opslagJs, JS],
+  "/js/nep-laser.js": [nepJs, JS],
   "/manifest.webmanifest": [manifest, "application/manifest+json"],
   "/icons/icon-192.png": [icon192, "image/png"],
   "/icons/icon-512.png": [icon512, "image/png"],
