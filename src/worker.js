@@ -3,18 +3,27 @@ import indexHtml from "../public/index.html";
 import stylesCss from "../public/styles.css";
 import appJs from "../public/app.js";
 import swJs from "../public/sw.js";
+import geoJs from "../public/js/geo.js";
+import gcodeJs from "../public/js/gcode.js";
+import grblJs from "../public/js/grbl.js";
+import opslagJs from "../public/js/opslag.js";
 import manifest from "../public/manifest.webmanifest";
 import icon192 from "../public/icons/icon-192.png";
 import icon512 from "../public/icons/icon-512.png";
 import iconMask from "../public/icons/icon-maskable-512.png";
 import appleIcon from "../public/icons/apple-touch-icon.png";
 
+const JS = "text/javascript; charset=utf-8";
 const BESTANDEN = {
   "/": [indexHtml, "text/html; charset=utf-8"],
   "/index.html": [indexHtml, "text/html; charset=utf-8"],
   "/styles.css": [stylesCss, "text/css; charset=utf-8"],
-  "/app.js": [appJs, "text/javascript; charset=utf-8"],
-  "/sw.js": [swJs, "text/javascript; charset=utf-8"],
+  "/app.js": [appJs, JS],
+  "/sw.js": [swJs, JS],
+  "/js/geo.js": [geoJs, JS],
+  "/js/gcode.js": [gcodeJs, JS],
+  "/js/grbl.js": [grblJs, JS],
+  "/js/opslag.js": [opslagJs, JS],
   "/manifest.webmanifest": [manifest, "application/manifest+json"],
   "/icons/icon-192.png": [icon192, "image/png"],
   "/icons/icon-512.png": [icon512, "image/png"],
@@ -22,20 +31,62 @@ const BESTANDEN = {
   "/icons/apple-touch-icon.png": [appleIcon, "image/png"],
 };
 
-async function status(env) {
-  try {
-    const r = await env.DB.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name NOT LIKE '\\_%' ESCAPE '\\'").first();
-    return Response.json({ ok: true, database: true, tabellen: r.n });
-  } catch {
-    return Response.json({ ok: true, database: false }, { status: 503 });
+const json = (d, status = 200) => Response.json(d, { status });
+const MAX = 5_000_000;
+
+async function api(request, env, pad) {
+  const m = request.method;
+  if (pad === "status") {
+    try {
+      const r = await env.DB.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name NOT LIKE '\\_%' ESCAPE '\\'").first();
+      return json({ ok: true, database: true, tabellen: r.n });
+    } catch { return json({ ok: true, database: false }, 503); }
   }
+  if (pad === "ontwerpen" && m === "GET") {
+    const r = await env.DB.prepare("SELECT id, naam, bijgewerkt FROM ontwerpen ORDER BY bijgewerkt DESC LIMIT 500").all();
+    return json(r.results);
+  }
+  const o = /^ontwerpen\/([\w-]{1,40})$/.exec(pad);
+  if (o) {
+    const id = o[1];
+    if (m === "GET") {
+      const r = await env.DB.prepare("SELECT data FROM ontwerpen WHERE id = ?").bind(id).first();
+      return r ? new Response(r.data, { headers: { "content-type": "application/json" } }) : json({ fout: "Niet gevonden" }, 404);
+    }
+    if (m === "PUT") {
+      const tekst = await request.text();
+      if (tekst.length > MAX) return json({ fout: "Ontwerp te groot" }, 413);
+      let d; try { d = JSON.parse(tekst); } catch { return json({ fout: "Ongeldig" }, 400); }
+      const naam = String(d.naam || "Naamloos").slice(0, 120), tijd = Number(d.bijgewerkt) || Date.now();
+      // Nooit een nieuwere versie overschrijven met een oudere.
+      await env.DB.prepare("INSERT INTO ontwerpen (id, naam, data, bijgewerkt) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET naam = ?2, data = ?3, bijgewerkt = ?4 WHERE excluded.bijgewerkt >= ontwerpen.bijgewerkt")
+        .bind(id, naam, tekst, tijd).run();
+      return json({ ok: true });
+    }
+    if (m === "DELETE") { await env.DB.prepare("DELETE FROM ontwerpen WHERE id = ?").bind(id).run(); return json({ ok: true }); }
+  }
+  if (pad === "logboek" && m === "GET") {
+    const r = await env.DB.prepare("SELECT data FROM logboek ORDER BY tijd DESC LIMIT 500").all();
+    return json(r.results.map((x) => JSON.parse(x.data)));
+  }
+  if (pad === "logboek" && m === "POST") {
+    const tekst = await request.text();
+    if (tekst.length > 20000) return json({ fout: "Te groot" }, 413);
+    let d; try { d = JSON.parse(tekst); } catch { return json({ fout: "Ongeldig" }, 400); }
+    const id = String(d.id || crypto.randomUUID()).slice(0, 40);
+    await env.DB.prepare("INSERT OR IGNORE INTO logboek (id, tijd, materiaal, data) VALUES (?, ?, ?, ?)").bind(id, Number(d.tijd) || Date.now(), d.materiaal || null, tekst).run();
+    return json({ ok: true });
+  }
+  return json({ fout: "Onbekend" }, 404);
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/status") return status(env);
-    if (url.pathname.startsWith("/api/")) return Response.json({ fout: "Onbekend" }, { status: 404 });
+    if (url.pathname.startsWith("/api/")) {
+      try { return await api(request, env, url.pathname.slice(5)); }
+      catch { return json({ fout: "Er ging iets mis op de server" }, 500); }
+    }
     const b = BESTANDEN[url.pathname] || BESTANDEN["/"];
     return new Response(b[0], {
       headers: { "content-type": b[1], "cache-control": url.pathname === "/sw.js" ? "no-cache" : "public, max-age=60" },

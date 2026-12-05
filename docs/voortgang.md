@@ -17,3 +17,15 @@ Open:
 - Hoofdversie main aanmaken in GitHub (Claude kreeg hier geen toestemming voor van de beveiliging; Jesse gaf wel akkoord).
 - Inloggen via Cloudflare Access instellen.
 - Claude-project voor deze app.
+
+## Fase 4 Kern – op de testlink, wacht op akkoord Jesse
+Af (getest met een nagebootste GRBL-laser, laptop- en iPhone-formaat):
+- Tekenen: rechthoek, cirkel, SVG inladen, kopie, wissen.
+- Verplaatsen (slepen of maten), verschalen (hoekgrepen of maten, slotje), draaien, 9 vastpunten.
+- Lagen: kleur, soort (lijn, vullen, beide), vermogen, snelheid, herhalen, lijnafstand, aan/uit.
+- Laser via USB: verbinden, positie, pijltjes per 1/10/50 mm, ga naar X/Y, nulpunt hier, ontgrendelen.
+- Startpunt: waar de kop staat (met 9 vastpunten) of vast nulpunt.
+- Proefloop zonder licht en met zacht licht, START, PAUZE/VERDER, STOP (ook spatie), voortgang en tijd vooraf.
+- Ontwerpen worden automatisch bewaard (apparaat + database), ontwerpenlijst, logboek per taak.
+Nog niet (fase 5): tekst, DXF, foto's, materialen, proefkaart, logboek-filters, live volgen op iPhone, slim op de plaat, AI-koppeling.
+Niet getest: een echte laser (alleen nagebootst).

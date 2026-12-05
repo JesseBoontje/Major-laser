@@ -1,0 +1,83 @@
+// Van ontwerp naar G-code voor GRBL (lasermodus, $32=1).
+import { wereldLijnen, kaderVan, vastpunt } from "./geo.js";
+
+const f = (n) => (Math.round(n * 1000) / 1000).toString();
+
+// Vul-lijnen: horizontale scanlijnen over alle gesloten vormen van een laag (even-oneven).
+export function vulSegmenten(lijnen, afstand) {
+  const dicht = lijnen.filter((l) => l.dicht && l.p.length > 2);
+  if (!dicht.length || !(afstand > 0)) return [];
+  const k = kaderVan(dicht), segs = [];
+  let rij = 0;
+  for (let y = k.y1 + afstand / 2; y < k.y2; y += afstand, rij++) {
+    const xs = [];
+    for (const l of dicht) for (let i = 0; i + 1 < l.p.length; i++) {
+      const [x1, y1] = l.p[i], [x2, y2] = l.p[i + 1];
+      if ((y1 <= y && y2 > y) || (y2 <= y && y1 > y)) xs.push(x1 + ((y - y1) * (x2 - x1)) / (y2 - y1));
+    }
+    xs.sort((a, b) => a - b);
+    const rijSegs = [];
+    for (let i = 0; i + 1 < xs.length; i += 2) if (xs[i + 1] - xs[i] > 1e-6) rijSegs.push([[xs[i], y], [xs[i + 1], y]]);
+    if (rij % 2) rijSegs.reverse().forEach((s) => s.reverse());
+    segs.push(...rijSegs);
+  }
+  return segs;
+}
+
+// Bouwt de taak. Geeft { regels, kader, tijdSec, lengte } terug.
+// opties: { lagen, vormen, sMax, startpunt: 'kop'|'machine', vastpunt: 0..8, snelGang }
+export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpuntIndex = 6, snelGang = 3000 }) {
+  const actief = vormen.filter((v) => lagen.find((l) => l.id === v.laag && l.aan !== false));
+  if (!actief.length) throw new Error("Er is niets om te laseren. Teken of laad eerst iets in.");
+  const alles = actief.flatMap(wereldLijnen);
+  const kader = kaderVan(alles);
+  const [ox, oy] = startpunt === "kop" ? vastpunt(kader, vastpuntIndex) : [0, 0];
+  const regels = ["G21", "G90", "M5", "M4 S0"];
+  let px = null, py = null, tijd = 0, lengte = 0;
+  const g0 = (x, y) => {
+    x -= ox; y -= oy;
+    if (px !== null) tijd += (Math.hypot(x - px, y - py) / snelGang) * 60;
+    regels.push(`G0 X${f(x)} Y${f(y)}`); px = x; py = y;
+  };
+  const g1 = (x, y, s, fr) => {
+    x -= ox; y -= oy;
+    const d = px === null ? 0 : Math.hypot(x - px, y - py);
+    tijd += (d / fr) * 60; lengte += d;
+    regels.push(`G1 X${f(x)} Y${f(y)} S${Math.round(s)} F${Math.round(fr)}`); px = x; py = y;
+  };
+  for (const laag of lagen) {
+    if (laag.aan === false) continue;
+    const vormenLaag = actief.filter((v) => v.laag === laag.id);
+    if (!vormenLaag.length) continue;
+    const lijnen = vormenLaag.flatMap(wereldLijnen);
+    const s = (Math.max(0, Math.min(100, laag.vermogen)) / 100) * sMax;
+    regels.push(`; Laag: ${laag.naam}`);
+    for (let pass = 0; pass < Math.max(1, laag.passes || 1); pass++) {
+      if (laag.modus === "vullen" || laag.modus === "beide") {
+        for (const [[x1, y1], [x2, y2]] of vulSegmenten(lijnen, laag.interval || 0.1)) { g0(x1, y1); g1(x2, y2, s, laag.snelheid); }
+      }
+      if (laag.modus === "lijn" || laag.modus === "beide") {
+        for (const l of lijnen) { g0(l.p[0][0], l.p[0][1]); for (let i = 1; i < l.p.length; i++) g1(l.p[i][0], l.p[i][1], s, laag.snelheid); }
+      }
+    }
+  }
+  regels.push("M5", "G0 X0 Y0");
+  if (px !== null) tijd += (Math.hypot(px, py) / snelGang) * 60;
+  const k = { x1: kader.x1 - ox, y1: kader.y1 - oy, x2: kader.x2 - ox, y2: kader.y2 - oy };
+  return { regels, kader: k, tijdSec: Math.round(tijd), lengte };
+}
+
+// Proefloop: het kader langzaam aflopen. Met zacht licht (constant vermogen) of zonder licht.
+export function maakProefloop(kader, { licht, vermogenPct = 1, sMax = 1000, snelheid = 1000 }) {
+  const { x1, y1, x2, y2 } = kader;
+  const s = licht ? Math.max(1, Math.round((vermogenPct / 100) * sMax)) : 0;
+  const r = ["G21", "G90", "M5", licht ? `M3 S${s}` : "M5", `G0 X${f(x1)} Y${f(y1)}`];
+  for (const [x, y] of [[x2, y1], [x2, y2], [x1, y2], [x1, y1]]) r.push(`G1 X${f(x)} Y${f(y)} F${snelheid}${licht ? ` S${s}` : ""}`);
+  r.push("M5", "G0 X0 Y0");
+  return r;
+}
+
+export function tijdTekst(sec) {
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m ? `${m} min ${String(s).padStart(2, "0")} s` : `${s} s`;
+}

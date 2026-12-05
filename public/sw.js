@@ -1,6 +1,6 @@
 // Bewaart de app zelf, zodat hij ook zonder internet opent.
-const CACHE = "major-laser-v1";
-const BESTANDEN = ["/", "/index.html", "/styles.css", "/app.js", "/manifest.webmanifest", "/icons/icon-192.png"];
+const CACHE = "major-laser-v2";
+const BESTANDEN = ["/", "/index.html", "/styles.css", "/app.js", "/js/geo.js", "/js/gcode.js", "/js/grbl.js", "/js/opslag.js", "/manifest.webmanifest", "/icons/icon-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BESTANDEN)));
   self.skipWaiting();

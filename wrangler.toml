@@ -5,7 +5,7 @@ workers_dev = true
 routes = [{ pattern = "majorlaser.djez.app", custom_domain = true }]
 
 rules = [
-  { type = "Text", globs = ["**/*.html", "**/*.css", "**/public/*.js", "**/*.webmanifest"], fallthrough = true },
+  { type = "Text", globs = ["**/*.html", "**/*.css", "**/public/*.js", "**/public/js/*.js", "**/*.webmanifest"], fallthrough = true },
   { type = "Data", globs = ["**/*.png"], fallthrough = true },
 ]
 

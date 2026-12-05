@@ -21,45 +21,114 @@
     <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="2" width="24" height="24" fill="none" stroke="#23272D" stroke-width="2"/><path d="M14 2v24M2 14h24" stroke="#FF6A13" stroke-width="2"/></svg>
     <span>MAJOR LASER</span>
   </div>
-  <div class="chip" id="chip-db"><span class="stip"></span><span>Database…</span></div>
+  <div class="chip" id="chip-laser"><span class="stip"></span><span>Laser niet verbonden</span></div>
+  <div class="chip verberg-mobiel" id="chip-db"><span class="stip"></span><span>Database…</span></div>
   <div class="ruimte"></div>
-  <button type="button" class="stop" id="stop" disabled title="Werkt zodra de laser verbonden is">STOP</button>
+  <button type="button" class="knop verberg-mobiel" id="verbind">Verbind laser</button>
+  <button type="button" class="stop" id="stop" disabled>STOP <small>spatie</small></button>
 </header>
 
 <nav class="tabs" aria-label="Menu">
-  <a href="#laser" data-tab="laser">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Laser</a>
-  <a href="#ontwerpen" data-tab="ontwerpen">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12"/></svg>Ontwerpen</a>
-  <a href="#materialen" data-tab="materialen">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg>Materialen</a>
-  <a href="#logboek" data-tab="logboek">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg>Logboek</a>
+  <a href="#laser" data-tab="laser"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Laser</a>
+  <a href="#ontwerpen" data-tab="ontwerpen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12"/></svg>Ontwerpen</a>
+  <a href="#materialen" data-tab="materialen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg>Materialen</a>
+  <a href="#logboek" data-tab="logboek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg>Logboek</a>
 </nav>
 
-<main>
-  <section id="scherm-laser" class="scherm">
-    <h1>Werkplaats</h1>
-    <p class="uitleg">Hier zie je of alles klaarstaat. Tekenen en de laser bedienen komen in de volgende fase.</p>
-    <ul class="checks">
-      <li id="check-app"><span class="stip"></span><div><b>App</b><span>Wordt geladen…</span></div></li>
-      <li id="check-db"><span class="stip"></span><div><b>Database</b><span>Wordt gecontroleerd…</span></div></li>
-      <li id="check-usb"><span class="stip"></span><div><b>USB naar de laser</b><span>Wordt gecontroleerd…</span></div></li>
-    </ul>
-  </section>
-  <section id="scherm-ontwerpen" class="scherm" hidden>
-    <h1>Ontwerpen</h1>
-    <div class="leeg">Nog geen ontwerpen. Tekenen en inladen komen in fase 4.</div>
-  </section>
-  <section id="scherm-materialen" class="scherm" hidden>
-    <h1>Materialen</h1>
-    <div class="leeg">Nog geen materialen. Instellingen per materiaal komen in fase 5.</div>
-  </section>
-  <section id="scherm-logboek" class="scherm" hidden>
-    <h1>Logboek</h1>
-    <div class="leeg">Nog niets gesneden. Het logboek vult zich vanzelf zodra de laser werkt.</div>
-  </section>
-</main>
+<div id="melding" class="melding" role="status" hidden></div>
+
+<section id="scherm-laser" class="scherm werk">
+  <nav class="gereedschap" aria-label="Gereedschap">
+    <button type="button" data-tool="rect"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12"/></svg>Rechthoek</button>
+    <button type="button" data-tool="ellipse"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>Cirkel</button>
+    <label class="knop-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>Inladen<input type="file" id="inladen" accept=".svg,image/svg+xml" hidden></label>
+    <button type="button" data-tool="dupliceer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/></svg>Kopie</button>
+    <button type="button" data-tool="wis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Wis</button>
+  </nav>
+
+  <div class="midden">
+    <div class="ontwerpbalk">
+      <label class="naam">Ontwerp <input id="ontwerp-naam" value="Naamloos"></label>
+      <span id="opslag-status" class="zacht">Opgeslagen</span>
+    </div>
+    <div class="werkvlak" id="werkvlak">
+      <svg id="tekening" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="werkvlak-info num" id="werkvlak-info"></div>
+    </div>
+    <div class="transform" id="transform">
+      <span class="sel-naam" id="sel-naam">Niets geselecteerd</span>
+      <label>X mm<input class="num" id="t-x" inputmode="decimal"></label>
+      <label>Y mm<input class="num" id="t-y" inputmode="decimal"></label>
+      <label>Breedte<input class="num" id="t-w" inputmode="decimal"></label>
+      <button type="button" id="t-slot" class="slot aan" aria-label="Verhouding vast" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
+      <label>Hoogte<input class="num" id="t-h" inputmode="decimal"></label>
+      <label>Draai °<input class="num" id="t-rot" inputmode="decimal"></label>
+      <div class="vastpunt-blok"><span>Vastpunt</span><div class="negen" id="t-vast"></div></div>
+    </div>
+  </div>
+
+  <aside class="paneel-kolom">
+    <section class="paneel">
+      <div class="paneel-kop"><h2>LAGEN</h2><button type="button" class="klein" id="laag-erbij">+ Laag</button></div>
+      <div id="lagen"></div>
+      <button type="button" class="knop-licht" id="naar-laag">Selectie naar actieve laag</button>
+    </section>
+
+    <section class="paneel" id="paneel-positie">
+      <h2>POSITIE KOP</h2>
+      <div class="positie num"><span id="pos-x">X –</span><span id="pos-y">Y –</span><span class="zacht">mm</span></div>
+      <div class="jog-rij">
+        <div class="jog">
+          <span></span><button type="button" data-jog="0,1" aria-label="Omhoog">▲</button><span></span>
+          <button type="button" data-jog="-1,0" aria-label="Links">◀</button><button type="button" id="naar-nul" class="donker" aria-label="Naar nulpunt">0</button><button type="button" data-jog="1,0" aria-label="Rechts">▶</button>
+          <span></span><button type="button" data-jog="0,-1" aria-label="Omlaag">▼</button><span></span>
+        </div>
+        <div class="stap"><span class="zacht">Stap mm</span><div class="stap-knoppen" id="stap"><button type="button" data-stap="1">1</button><button type="button" data-stap="10" class="aan">10</button><button type="button" data-stap="50">50</button></div></div>
+      </div>
+      <div class="ganaar">
+        <label>Ga naar X<input class="num" id="ga-x" inputmode="decimal" value="0"></label>
+        <label>Y<input class="num" id="ga-y" inputmode="decimal" value="0"></label>
+        <button type="button" class="donker" id="ga">Ga</button>
+      </div>
+      <label class="volle">Startpunt van de taak
+        <select id="startpunt"><option value="kop">Waar de kop nu staat</option><option value="machine">Nulpunt (vaste hoek)</option></select>
+      </label>
+      <div class="rij">
+        <button type="button" class="knop-licht" id="nul-hier">Zet nulpunt hier</button>
+        <button type="button" class="knop-licht" id="ontgrendel" hidden>Ontgrendelen</button>
+      </div>
+      <div class="taak-vast"><span class="zacht">Kop staat op dit punt van het ontwerp</span><div class="negen" id="taak-vast"></div></div>
+    </section>
+
+    <section class="paneel taak" id="paneel-taak">
+      <div class="paneel-kop"><h2>TAAK</h2><span class="num" id="taak-tijd">–</span></div>
+      <div class="voortgang" id="voortgang" hidden><div id="voortgang-balk"></div></div>
+      <div class="zacht" id="voortgang-tekst"></div>
+      <div class="rij">
+        <button type="button" class="knop-licht" id="proef-donker">Proefloop zonder licht</button>
+        <button type="button" class="knop-licht" id="proef-licht">Proefloop zacht licht</button>
+      </div>
+      <div class="rij">
+        <button type="button" class="start" id="start">START</button>
+        <button type="button" class="pauze" id="pauze">PAUZE</button>
+      </div>
+      <p class="zacht klein-tekst" id="taak-uitleg"></p>
+    </section>
+  </aside>
+</section>
+
+<section id="scherm-ontwerpen" class="scherm lijst-scherm" hidden>
+  <div class="lijst-kop"><h1>Ontwerpen</h1><button type="button" class="knop" id="nieuw">Nieuw ontwerp</button></div>
+  <div id="ontwerpen-lijst"></div>
+</section>
+<section id="scherm-materialen" class="scherm lijst-scherm" hidden>
+  <h1>Materialen</h1>
+  <div class="leeg">Nog geen materialen. Vaste instellingen per materiaal en de proefkaart komen in de volgende fase.</div>
+</section>
+<section id="scherm-logboek" class="scherm lijst-scherm" hidden>
+  <h1>Logboek</h1>
+  <div id="logboek-lijst"></div>
+</section>
 <script src="/app.js" type="module"></script>
 </body>
 </html>
