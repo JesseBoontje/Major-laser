@@ -2,6 +2,7 @@ name = "major-laser"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
+routes = [{ pattern = "majorlaser.djez.app", custom_domain = true }]
 
 rules = [
   { type = "Text", globs = ["**/*.html", "**/*.css", "**/public/*.js", "**/*.webmanifest"], fallthrough = true },

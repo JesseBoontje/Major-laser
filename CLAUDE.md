@@ -7,7 +7,7 @@ Een eenvoudiger en duidelijker programma dan LightBurn om een Chinese diodelaser
 Alleen Jesse. De laser bedienen gaat via een Windows- of Mac-laptop met een USB-kabel, in Chrome of Edge. Op de iPhone kun je instellen, ontwerpen klaarzetten, volgen, pauzeren en stoppen. Grote knoppen.
 
 ## Live
-- Productie: https://major-laser.jesseboontje-1aa.workers.dev (Worker `major-laser`)
+- Productie: https://majorlaser.djez.app (ook https://major-laser.jesseboontje-1aa.workers.dev, Worker `major-laser`)
 - Test: https://major-laser-preview.jesseboontje-1aa.workers.dev (Worker `major-laser-preview`, eigen database)
 - Cloudflare-account: Jesseboontje@hotmail.com (1aaa91af61ee9076f80653f8a1a554d7), privé
 - GitHub: JesseBoontje/Major-laser (nu openbaar, Jesse zet hem later op privé)
