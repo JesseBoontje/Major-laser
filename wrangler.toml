@@ -1,11 +1,21 @@
 name = "major-laser"
-pages_build_output_dir = "public"
+main = "src/worker.js"
 compatibility_date = "2026-11-01"
+workers_dev = true
+
+rules = [
+  { type = "Text", globs = ["**/*.html", "**/*.css", "**/public/*.js", "**/*.webmanifest"], fallthrough = true },
+  { type = "Data", globs = ["**/*.png"], fallthrough = true },
+]
 
 [[d1_databases]]
 binding = "DB"
 database_name = "major-laser"
 database_id = "27954355-72a5-4f26-a034-92295ab84b60"
+
+# Testversie: eigen adres en eigen database.
+[env.preview]
+name = "major-laser-preview"
 
 [[env.preview.d1_databases]]
 binding = "DB"
