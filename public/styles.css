@@ -98,7 +98,29 @@ h1{font-size:24px;margin:0 0 8px}
 .item .tekst span{font-size:13px;color:var(--zacht)}
 .leeg{padding:40px 20px;background:#fff;border:1px dashed var(--rand);color:var(--zacht);text-align:center}
 
+.tussenkop{margin-top:28px}
+.uitleg-blok{margin:0 0 12px}
+.mat-keuze{width:200px}
+.dialoog{border:0;padding:20px;width:min(560px,94vw);max-height:90vh;overflow:auto;background:#fff;color:var(--tekst)}
+.dialoog::backdrop{background:rgba(35,39,45,.45)}
+.dialoog h2{margin:0 0 12px;font-size:20px}
+.dialoog h3{margin:14px 0 6px;font-size:14px;letter-spacing:.04em}
+.dialoog form{display:flex;flex-direction:column;gap:10px}
+.dialoog .rij{margin-top:12px}
+.dialoog .knop{flex:1}
+.twee{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.drie{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kies-foto{width:100%;max-height:40vh;object-fit:contain;background:var(--grond);margin-bottom:10px}
+.kies-raster{display:grid;gap:4px;font-size:11px}
+.kies-raster button{min-height:44px;background:var(--grond);border:1px solid var(--lijn);padding:2px;font-family:'IBM Plex Mono',monospace;font-size:11px}
+.kies-raster button.aan{background:var(--oranje);border-color:var(--oranje)}
+.kies-raster span{display:flex;align-items:center;justify-content:center;color:var(--zacht);font-family:'IBM Plex Mono',monospace}
+.item img{width:64px;height:64px;object-fit:cover;flex:none;background:var(--grond)}
+.item .knoppen{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.foto-knop{display:inline-flex;align-items:center;height:36px;padding:0 10px;background:#fff;border:1px solid var(--rand);font-size:14px;cursor:pointer}
 @media (max-width:760px){
+  .mat-keuze{width:100%}
+  .item{flex-wrap:wrap}
   .merk span,.verberg-mobiel{display:none}
   .stop{height:44px;padding:0 14px;font-size:16px}
   .stop small{display:none}

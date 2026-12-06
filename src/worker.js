@@ -8,6 +8,7 @@ import gcodeJs from "../public/js/gcode.js";
 import grblJs from "../public/js/grbl.js";
 import opslagJs from "../public/js/opslag.js";
 import nepJs from "../public/js/nep-laser.js";
+import proefkaartJs from "../public/js/proefkaart.js";
 import manifest from "../public/manifest.webmanifest";
 import icon192 from "../public/icons/icon-192.png";
 import icon512 from "../public/icons/icon-512.png";
@@ -26,6 +27,7 @@ const BESTANDEN = {
   "/js/grbl.js": [grblJs, JS],
   "/js/opslag.js": [opslagJs, JS],
   "/js/nep-laser.js": [nepJs, JS],
+  "/js/proefkaart.js": [proefkaartJs, JS],
   "/manifest.webmanifest": [manifest, "application/manifest+json"],
   "/icons/icon-192.png": [icon192, "image/png"],
   "/icons/icon-512.png": [icon512, "image/png"],
@@ -66,6 +68,29 @@ async function api(request, env, pad) {
       return json({ ok: true });
     }
     if (m === "DELETE") { await env.DB.prepare("DELETE FROM ontwerpen WHERE id = ?").bind(id).run(); return json({ ok: true }); }
+  }
+  // Materialen en proefkaarten: lijst, opslaan, wissen.
+  const v = /^(materialen|proefkaarten)(?:\/([\w-]{1,40}))?$/.exec(pad);
+  if (v) {
+    const tabel = v[1], id = v[2];
+    if (!id && m === "GET") {
+      const r = await env.DB.prepare(`SELECT data FROM ${tabel} ORDER BY bijgewerkt DESC LIMIT 500`).all();
+      return json(r.results.map((x) => JSON.parse(x.data)));
+    }
+    if (id && m === "PUT") {
+      const tekst = await request.text();
+      if (tekst.length > 1_500_000) return json({ fout: "Te groot" }, 413);
+      let d; try { d = JSON.parse(tekst); } catch { return json({ fout: "Ongeldig" }, 400); }
+      const tijd = Number(d.bijgewerkt) || Date.now();
+      if (tabel === "materialen")
+        await env.DB.prepare("INSERT INTO materialen (id, naam, data, bijgewerkt) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET naam = ?2, data = ?3, bijgewerkt = ?4 WHERE excluded.bijgewerkt >= materialen.bijgewerkt")
+          .bind(id, String(d.naam || "Materiaal").slice(0, 120), tekst, tijd).run();
+      else
+        await env.DB.prepare("INSERT INTO proefkaarten (id, nummer, data, bijgewerkt) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET nummer = ?2, data = ?3, bijgewerkt = ?4 WHERE excluded.bijgewerkt >= proefkaarten.bijgewerkt")
+          .bind(id, Number(d.nummer) || 0, tekst, tijd).run();
+      return json({ ok: true });
+    }
+    if (id && m === "DELETE") { await env.DB.prepare(`DELETE FROM ${tabel} WHERE id = ?`).bind(id).run(); return json({ ok: true }); }
   }
   if (pad === "logboek" && m === "GET") {
     const r = await env.DB.prepare("SELECT data FROM logboek ORDER BY tijd DESC LIMIT 500").all();

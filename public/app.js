@@ -4,6 +4,7 @@ import { maakTaak, maakProefloop, tijdTekst } from "./js/gcode.js";
 import { Grbl } from "./js/grbl.js";
 import * as opslag from "./js/opslag.js";
 import { maakNepPoort } from "./js/nep-laser.js";
+import { maakProefkaart, reeks, verkleinFoto } from "./js/proefkaart.js";
 
 const $ = (id) => document.getElementById(id);
 const SVGNS = "http://www.w3.org/2000/svg";
@@ -59,6 +60,7 @@ async function bewaarInDatabase() {
 const svg = $("tekening");
 let zicht = { x: -20, y: -20, w: 440, h: 440 };
 function pasZichtAan() {
+  if (!svg.clientWidth || !svg.clientHeight) return;
   const { w, h } = ontwerp.werkgebied, r = svg.clientWidth / Math.max(1, svg.clientHeight);
   const m = 12, bw = w + 2 * m, bh = h + 2 * m;
   if (bw / bh > r) zicht = { x: -m, w: bw, h: bw / r, y: 0 }; else zicht = { y: 0, h: bh, w: bh * r, x: 0 };
@@ -352,13 +354,13 @@ laser.addEventListener("klaar", () => {
   $("voortgang-balk").style.width = "100%"; $("voortgang-tekst").textContent = "Klaar.";
   if (laatsteTaak?.echt) {
     meld("Taak klaar.");
-    opslag.logboekToevoegen({ id: uid(), tijd: Date.now(), proef: laser.proef, ontwerp: ontwerp.naam, duurSec: Math.round((Date.now() - taakStart) / 1000), lagen: ontwerp.lagen.filter((l) => l.aan !== false).map(({ naam, modus, vermogen, snelheid, passes }) => ({ naam, modus, vermogen, snelheid, passes })), resultaat: "klaar" });
+    opslag.logboekToevoegen({ id: uid(), tijd: Date.now(), proef: laser.proef, ontwerp: ontwerp.naam, materiaal: materialen.lokaal().find((m) => m.id === ontwerp.materiaal)?.naam || null, duurSec: Math.round((Date.now() - taakStart) / 1000), lagen: ontwerp.lagen.filter((l) => l.aan !== false).map(({ naam, modus, vermogen, snelheid, passes }) => ({ naam, modus, vermogen, snelheid, passes })), resultaat: "klaar" });
   }
   laatsteTaak = null; werkKnoppenBij();
 });
 laser.addEventListener("gestopt", ({ detail }) => {
   $("voortgang-tekst").textContent = "Gestopt.";
-  if (detail.wasBezig && laatsteTaak?.echt) opslag.logboekToevoegen({ id: uid(), tijd: Date.now(), proef: laser.proef, ontwerp: ontwerp.naam, duurSec: Math.round((Date.now() - taakStart) / 1000), resultaat: "gestopt" });
+  if (detail.wasBezig && laatsteTaak?.echt) opslag.logboekToevoegen({ id: uid(), tijd: Date.now(), proef: laser.proef, ontwerp: ontwerp.naam, materiaal: materialen.lokaal().find((m) => m.id === ontwerp.materiaal)?.naam || null, duurSec: Math.round((Date.now() - taakStart) / 1000), resultaat: "gestopt" });
   laatsteTaak = null; gepauzeerd = false; werkKnoppenBij();
 });
 
@@ -457,7 +459,7 @@ async function tekenOntwerpen() {
 }
 function laadOntwerp(o) {
   ontwerp = o; actieveLaag = o.lagen[0].id; selectie.clear();
-  $("ontwerp-naam").value = o.naam; opslag.lokaalSchrijf("huidig", o);
+  $("ontwerp-naam").value = o.naam; opslag.lokaalSchrijf("huidig", o); vulMateriaalKeuze();
   tekenLagen(); pasZichtAan(); teken(); werkTaakInfoBij();
 }
 $("nieuw").addEventListener("click", async () => { await bewaarInDatabase(); laadOntwerp(nieuwOntwerp()); location.hash = "#laser"; meld("Nieuw ontwerp gestart."); });
@@ -470,10 +472,156 @@ async function tekenLogboek() {
     const d = document.createElement("div"); d.className = "item";
     d.innerHTML = `<div class="tekst"><b></b><span></span></div>`;
     d.querySelector("b").textContent = r.ontwerp + (r.resultaat === "gestopt" ? " (gestopt)" : "") + (r.proef ? " · proefmodus" : "");
-    const lagen = (r.lagen || []).map((l) => `${l.naam} ${l.vermogen}% ${l.snelheid}`).join(" · ");
+    const lagen = (r.materiaal ? r.materiaal + " · " : "") + (r.lagen || []).map((l) => `${l.naam} ${l.vermogen}% ${l.snelheid}`).join(" · ");
     d.querySelector("span").textContent = `${new Date(r.tijd).toLocaleString("nl-NL", { dateStyle: "medium", timeStyle: "short" })} · ${tijdTekst(r.duurSec || 0)}${lagen ? " · " + lagen : ""}`;
     houder.appendChild(d);
   }
+}
+
+
+// ---------- Materialen ----------
+const materialen = opslag.verzameling("materialen");
+const proefkaarten = opslag.verzameling("proefkaarten");
+const getalOf = (v, standaard) => { const n = getal(v); return isFinite(n) ? n : standaard; };
+const tekstInst = (i, metInterval) => i ? `${i.vermogen}% · ${i.snelheid} mm/min${metInterval && i.interval ? " · " + String(i.interval).replace(".", ",") + " mm" : ""}${!metInterval && i.passes > 1 ? " · " + i.passes + "×" : ""}` : "–";
+
+function vulMateriaalKeuze() {
+  const sel = $("materiaal-keuze"), lijst = materialen.lokaal();
+  sel.replaceChildren(new Option("Geen", ""));
+  for (const m of lijst.sort((a, b) => a.naam.localeCompare(b.naam))) sel.appendChild(new Option(m.naam, m.id));
+  sel.value = ontwerp.materiaal && lijst.some((m) => m.id === ontwerp.materiaal) ? ontwerp.materiaal : "";
+}
+$("materiaal-keuze").addEventListener("change", (e) => {
+  const m = materialen.lokaal().find((x) => x.id === e.target.value);
+  ontwerp.materiaal = m ? m.id : null;
+  if (m) {
+    let n = 0;
+    for (const laag of ontwerp.lagen) {
+      const i = laag.modus === "lijn" ? m.snijden : m.graveren;
+      if (!i) continue;
+      laag.vermogen = i.vermogen; laag.snelheid = i.snelheid;
+      if (i.interval) laag.interval = i.interval;
+      laag.passes = i.passes || 1; n++;
+    }
+    meld(n ? `Instellingen van ${m.naam} staan nu op de lagen.` : `${m.naam} heeft nog geen instellingen. Vul ze in bij Materialen.`);
+  }
+  tekenLagen(); gewijzigd();
+});
+
+async function tekenMaterialen() {
+  const lijst = await materialen.lijst(), houder = $("materialen-lijst");
+  houder.replaceChildren(); vulMateriaalKeuze();
+  if (!lijst.length) { houder.innerHTML = '<div class="leeg">Nog geen materialen. Voeg er een toe, of maak eerst een proefkaart.</div>'; return; }
+  for (const m of lijst.sort((a, b) => a.naam.localeCompare(b.naam))) {
+    const d = document.createElement("div"); d.className = "item";
+    d.innerHTML = `<div class="tekst"><b></b><span class="g"></span><span class="s"></span></div><div class="knoppen"><button type="button" class="klein" data-a="bewerk">Bewerk</button><button type="button" class="klein" data-a="wis">Wis</button></div>`;
+    d.querySelector("b").textContent = m.naam + (m.dikte ? ` · ${String(m.dikte).replace(".", ",")} mm` : "");
+    d.querySelector(".g").textContent = "Graveren: " + tekstInst(m.graveren, true);
+    d.querySelector(".s").textContent = "Snijden: " + tekstInst(m.snijden, false) + (m.bron ? ` · uit ${m.bron}` : "");
+    d.querySelector('[data-a="bewerk"]').addEventListener("click", () => openMateriaal(m));
+    d.querySelector('[data-a="wis"]').addEventListener("click", async () => { if (confirm(`${m.naam} wissen?`)) { await materialen.verwijder(m.id); tekenMaterialen(); } });
+    houder.appendChild(d);
+  }
+}
+let bewerkMateriaal = null;
+function openMateriaal(m) {
+  bewerkMateriaal = m || null; const f = $("form-materiaal");
+  f.naam.value = m?.naam || ""; f.dikte.value = m?.dikte ?? ""; f.notitie.value = m?.notitie || "";
+  f.gv.value = m?.graveren?.vermogen ?? ""; f.gs.value = m?.graveren?.snelheid ?? ""; f.gi.value = m?.graveren?.interval ?? "0,1";
+  f.sv.value = m?.snijden?.vermogen ?? ""; f.ss.value = m?.snijden?.snelheid ?? ""; f.sp.value = m?.snijden?.passes ?? "1";
+  $("materiaal-bron").textContent = m?.bron ? `Instelling komt uit ${m.bron}.` : "";
+  $("dlg-materiaal").showModal();
+}
+$("materiaal-nieuw").addEventListener("click", () => openMateriaal(null));
+$("form-materiaal").addEventListener("submit", async (e) => {
+  if (e.submitter?.value !== "ok") return;
+  const f = e.target, naam = f.naam.value.trim();
+  if (!naam) { e.preventDefault(); return meld("Geef het materiaal een naam."); }
+  const inst = (v, sn, extra) => { const vv = getal(v), ss = getal(sn); return isFinite(vv) && isFinite(ss) ? { vermogen: Math.min(100, Math.max(0, vv)), snelheid: Math.max(10, ss), ...extra } : null; };
+  const m = { ...(bewerkMateriaal || { id: uid() }), naam, dikte: isFinite(getal(f.dikte.value)) ? getal(f.dikte.value) : null, notitie: f.notitie.value.trim(),
+    graveren: inst(f.gv.value, f.gs.value, { interval: getalOf(f.gi.value, 0.1) }),
+    snijden: inst(f.sv.value, f.ss.value, { passes: Math.max(1, Math.round(getalOf(f.sp.value, 1))) }) };
+  await materialen.opslaan(m); meld(`${naam} bewaard.`); tekenMaterialen();
+});
+document.querySelectorAll("[data-sluit]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
+
+// ---------- Proefkaarten ----------
+$("proefkaart-nieuw").addEventListener("click", () => {
+  const f = $("form-proefkaart"); f.soort.value = "graveren";
+  $("dlg-proefkaart").showModal();
+});
+$("form-proefkaart").soort.addEventListener("change", (e) => {
+  const f = $("form-proefkaart");
+  if (e.target.value === "snijden") { f.pv.value = 60; f.pt.value = 100; f.sv.value = 100; f.st.value = 500; }
+  else { f.pv.value = 20; f.pt.value = 100; f.sv.value = 1000; f.st.value = 5000; }
+});
+$("form-proefkaart").addEventListener("submit", async (e) => {
+  if (e.submitter?.value !== "ok") return;
+  const f = e.target, materiaal = f.materiaal.value.trim();
+  if (!materiaal) { e.preventDefault(); return meld("Vul het materiaal in."); }
+  const vermogens = reeks(Math.min(100, Math.max(1, getalOf(f.pv.value, 20))), Math.min(100, Math.max(1, getalOf(f.pt.value, 100))), getalOf(f.pn.value, 5));
+  const snelheden = reeks(Math.max(10, getalOf(f.sv.value, 1000)), Math.max(10, getalOf(f.st.value, 5000)), getalOf(f.sn.value, 5));
+  const nummer = Math.max(0, ...(await proefkaarten.lijst()).map((k) => k.nummer || 0)) + 1;
+  const { ontwerp: o, kaart } = maakProefkaart({ nummer, materiaal, soort: f.soort.value, vermogens, snelheden, vak: Math.min(30, Math.max(5, getalOf(f.vak.value, 10))) });
+  await proefkaarten.opslaan(kaart);
+  await bewaarInDatabase(); laadOntwerp(o); gewijzigd(); location.hash = "#laser";
+  meld(`Proefkaart #${nummer} staat klaar. Doe eerst een proefloop.`);
+});
+
+async function tekenProefkaarten() {
+  const lijst = await proefkaarten.lijst(), houder = $("proefkaarten-lijst");
+  houder.replaceChildren();
+  if (!lijst.length) { houder.innerHTML = '<div class="leeg">Nog geen proefkaarten.</div>'; return; }
+  for (const k of lijst.sort((a, b) => b.nummer - a.nummer)) {
+    const d = document.createElement("div"); d.className = "item";
+    d.innerHTML = `<img alt="" hidden><div class="tekst"><b></b><span></span></div><div class="knoppen">
+      <label class="foto-knop">Foto<input type="file" accept="image/*" capture="environment" hidden></label>
+      <button type="button" class="klein" data-a="kies">Kies vakje</button><button type="button" class="klein" data-a="open">Open ontwerp</button><button type="button" class="klein" data-a="wis">Wis</button></div>`;
+    if (k.foto) { const img = d.querySelector("img"); img.src = k.foto; img.hidden = false; }
+    d.querySelector("b").textContent = `#${k.nummer} ${k.materiaal} · ${k.soort}`;
+    d.querySelector("span").textContent = `${new Date(k.datum).toLocaleDateString("nl-NL")} · ${k.vermogens[0]}–${k.vermogens.at(-1)}% · ${k.snelheden[0]}–${k.snelheden.at(-1)} mm/min` + (k.gekozen ? ` · gekozen: ${k.gekozen.vermogen}% · ${k.gekozen.snelheid}` : "");
+    d.querySelector("input").addEventListener("change", async (e) => {
+      const b = e.target.files[0]; if (!b) return;
+      try { k.foto = await verkleinFoto(b); await proefkaarten.opslaan(k); meld("Foto bewaard."); tekenProefkaarten(); } catch (err) { meld(err.message, "fout"); }
+    });
+    d.querySelector('[data-a="kies"]').addEventListener("click", () => openKies(k));
+    d.querySelector('[data-a="open"]').addEventListener("click", async () => {
+      const o = await opslag.ontwerpOphalen(k.ontwerpId);
+      if (o) { await bewaarInDatabase(); laadOntwerp(o); location.hash = "#laser"; }
+      else { const { ontwerp: n } = maakProefkaart({ ...k }); n.id = k.ontwerpId; await bewaarInDatabase(); laadOntwerp(n); gewijzigd(); location.hash = "#laser"; }
+    });
+    d.querySelector('[data-a="wis"]').addEventListener("click", async () => { if (confirm(`Proefkaart #${k.nummer} wissen?`)) { await proefkaarten.verwijder(k.id); tekenProefkaarten(); } });
+    houder.appendChild(d);
+  }
+}
+function openKies(k) {
+  $("kies-titel").textContent = `Proefkaart #${k.nummer}: kies het mooiste vakje`;
+  const foto = $("kies-foto"); foto.hidden = !k.foto; if (k.foto) foto.src = k.foto;
+  const r = $("kies-raster"); r.replaceChildren();
+  r.style.gridTemplateColumns = `56px repeat(${k.vermogens.length}, minmax(0, 1fr))`;
+  r.appendChild(Object.assign(document.createElement("span"), { textContent: "" }));
+  for (const p of k.vermogens) r.appendChild(Object.assign(document.createElement("span"), { textContent: p + "%" }));
+  for (const sn of k.snelheden) {
+    r.appendChild(Object.assign(document.createElement("span"), { textContent: sn }));
+    for (const p of k.vermogens) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = `${p}·${sn}`;
+      b.setAttribute("aria-label", `${p} procent, ${sn} millimeter per minuut`);
+      if (k.gekozen && k.gekozen.vermogen === p && k.gekozen.snelheid === sn) b.className = "aan";
+      b.addEventListener("click", async () => {
+        k.gekozen = { vermogen: p, snelheid: sn }; await proefkaarten.opslaan(k);
+        const bestaand = (await materialen.lijst()).find((m) => m.naam.toLowerCase() === k.materiaal.toLowerCase());
+        const m = bestaand || { id: uid(), naam: k.materiaal, dikte: null, notitie: "", graveren: null, snijden: null };
+        if (k.soort === "snijden") m.snijden = { vermogen: p, snelheid: sn, passes: m.snijden?.passes || 1 };
+        else m.graveren = { vermogen: p, snelheid: sn, interval: m.graveren?.interval || 0.1 };
+        m.bron = `proefkaart #${k.nummer}`;
+        await materialen.opslaan(m);
+        $("dlg-kies").close(); meld(`${k.materiaal}: ${k.soort} staat nu op ${p}% en ${sn} mm/min.`);
+        tekenMaterialen(); tekenProefkaarten();
+      });
+      r.appendChild(b);
+    }
+  }
+  $("dlg-kies").showModal();
 }
 
 // ---------- Schermen ----------
@@ -484,6 +632,7 @@ function toonScherm() {
   if (tab === "laser") { pasZichtAan(); teken(); }
   if (tab === "ontwerpen") tekenOntwerpen();
   if (tab === "logboek") tekenLogboek();
+  if (tab === "materialen") { tekenMaterialen(); tekenProefkaarten(); }
 }
 window.addEventListener("hashchange", toonScherm);
 window.addEventListener("resize", () => { pasZichtAan(); teken(); });
@@ -502,6 +651,6 @@ window.addEventListener("beforeunload", (e) => { if (laser.bezig) { e.preventDef
 // Start
 if (!kanUsb) $("paneel-positie").hidden = true;
 $("ontwerp-naam").value = ontwerp.naam;
-tekenLagen(); toonScherm(); werkTaakInfoBij(); checkDatabase();
+tekenLagen(); toonScherm(); werkTaakInfoBij(); checkDatabase(); vulMateriaalKeuze(); materialen.lijst().then(vulMateriaalKeuze);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 window.__majorLaser = { laser, get ontwerp() { return ontwerp; } }; // voor testen

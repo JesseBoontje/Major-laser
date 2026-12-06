@@ -49,15 +49,21 @@ export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpu
     if (laag.aan === false) continue;
     const vormenLaag = actief.filter((v) => v.laag === laag.id);
     if (!vormenLaag.length) continue;
-    const lijnen = vormenLaag.flatMap(wereldLijnen);
-    const s = (Math.max(0, Math.min(100, laag.vermogen)) / 100) * sMax;
     regels.push(`; Laag: ${laag.naam}`);
-    for (let pass = 0; pass < Math.max(1, laag.passes || 1); pass++) {
-      if (laag.modus === "vullen" || laag.modus === "beide") {
-        for (const [[x1, y1], [x2, y2]] of vulSegmenten(lijnen, laag.interval || 0.1)) { g0(x1, y1); g1(x2, y2, s, laag.snelheid); }
-      }
-      if (laag.modus === "lijn" || laag.modus === "beide") {
-        for (const l of lijnen) { g0(l.p[0][0], l.p[0][1]); for (let i = 1; i < l.p.length; i++) g1(l.p[i][0], l.p[i][1], s, laag.snelheid); }
+    // Vormen met een eigen instelling (proefkaart-vakjes) apart; de rest van de laag samen.
+    const groepen = [{ inst: laag, vormen: vormenLaag.filter((v) => !v.instelling) }];
+    for (const v of vormenLaag.filter((v) => v.instelling)) groepen.push({ inst: { ...laag, ...v.instelling }, vormen: [v] });
+    for (const { inst, vormen: vs } of groepen) {
+      if (!vs.length) continue;
+      const lijnen = vs.flatMap(wereldLijnen);
+      const s = (Math.max(0, Math.min(100, inst.vermogen)) / 100) * sMax;
+      for (let pass = 0; pass < Math.max(1, inst.passes || 1); pass++) {
+        if (inst.modus === "vullen" || inst.modus === "beide") {
+          for (const [[x1, y1], [x2, y2]] of vulSegmenten(lijnen, inst.interval || 0.1)) { g0(x1, y1); g1(x2, y2, s, inst.snelheid); }
+        }
+        if (inst.modus === "lijn" || inst.modus === "beide") {
+          for (const l of lijnen) { g0(l.p[0][0], l.p[0][1]); for (let i = 1; i < l.p.length; i++) g1(l.p[i][0], l.p[i][1], s, inst.snelheid); }
+        }
       }
     }
   }

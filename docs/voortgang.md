@@ -29,3 +29,11 @@ Af (getest met een nagebootste GRBL-laser, laptop- en iPhone-formaat):
 - Ontwerpen worden automatisch bewaard (apparaat + database), ontwerpenlijst, logboek per taak.
 Nog niet (fase 5): tekst, DXF, foto's, materialen, proefkaart, logboek-filters, live volgen op iPhone, slim op de plaat, AI-koppeling.
 Niet getest: een echte laser (alleen nagebootst).
+
+## Fase 5 Uitbreiding – bezig (op de testlink)
+Af (getest met nagebootste laser, iPhone-formaat, geen fouten):
+- Materialen: aanmaken, bewerken, wissen, met instellingen voor graveren en snijden. Gedeeld via de database.
+- Materiaal kiezen bij een ontwerp zet de lagen meteen op die instellingen.
+- Proefkaart: raster met vermogen x snelheid, elk vakje met eigen instelling, waarden erbij gegraveerd. Voorbeeld 5x5: ca. 79 x 77 mm, ± 12 min.
+- Foto van de proefkaart toevoegen, mooiste vakje kiezen: het materiaal krijgt die instelling.
+Nog te doen: tekst, DXF, foto graveren, extra vulpatronen, logboek-filters, live volgen op iPhone, nulpunt bewaren, slim op de plaat, AI-koppeling.

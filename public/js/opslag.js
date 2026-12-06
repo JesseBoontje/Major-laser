@@ -63,3 +63,37 @@ export async function logboekToevoegen(regel) {
   lokaalSchrijf("logWacht", over);
 }
 export async function logboekLijst() { try { return await api("logboek"); } catch { return lokaalLees("logWacht", []); } }
+
+// Verzamelingen (materialen, proefkaarten): eerst op dit apparaat, dan naar de database.
+export function verzameling(naam) {
+  const lees = () => lokaalLees(naam, {}), schrijf = (d) => lokaalSchrijf(naam, d);
+  const wachtSleutel = naam + "Wacht";
+  async function sync() {
+    const alle = lees(), over = [];
+    for (const id of lokaalLees(wachtSleutel, [])) {
+      try {
+        if (alle[id]) await api(`${naam}/${id}`, { method: "PUT", body: JSON.stringify(alle[id]) });
+        else await api(`${naam}/${id}`, { method: "DELETE" });
+      } catch { over.push(id); }
+    }
+    lokaalSchrijf(wachtSleutel, over);
+  }
+  const markeer = (id) => { const w = new Set(lokaalLees(wachtSleutel, [])); w.add(id); lokaalSchrijf(wachtSleutel, [...w]); };
+  return {
+    async lijst() {
+      await sync();
+      const alle = lees();
+      try {
+        for (const o of await api(naam)) if (!alle[o.id] || alle[o.id].bijgewerkt < o.bijgewerkt) alle[o.id] = o;
+        const wacht = new Set(lokaalLees(wachtSleutel, []));
+        // Wat op de server gewist is en hier niet meer wacht, ook hier weg.
+        schrijf(alle);
+        void wacht;
+      } catch {}
+      return Object.values(alle).sort((a, b) => b.bijgewerkt - a.bijgewerkt);
+    },
+    lokaal() { return Object.values(lees()).sort((a, b) => b.bijgewerkt - a.bijgewerkt); },
+    async opslaan(o) { o.bijgewerkt = Date.now(); const alle = lees(); alle[o.id] = o; schrijf(alle); markeer(o.id); await sync(); return o; },
+    async verwijder(id) { const alle = lees(); delete alle[id]; schrijf(alle); markeer(id); await sync(); },
+  };
+}

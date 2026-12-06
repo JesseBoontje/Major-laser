@@ -49,6 +49,7 @@
   <div class="midden">
     <div class="ontwerpbalk">
       <label class="naam">Ontwerp <input id="ontwerp-naam" value="Naamloos"></label>
+      <label class="mat-keuze">Materiaal<select id="materiaal-keuze"><option value="">Geen</option></select></label>
       <span id="opslag-status" class="zacht">Opgeslagen</span>
     </div>
     <div class="werkvlak" id="werkvlak">
@@ -123,9 +124,48 @@
   <div id="ontwerpen-lijst"></div>
 </section>
 <section id="scherm-materialen" class="scherm lijst-scherm" hidden>
-  <h1>Materialen</h1>
-  <div class="leeg">Nog geen materialen. Vaste instellingen per materiaal en de proefkaart komen in de volgende fase.</div>
+  <div class="lijst-kop"><h1>Materialen</h1><button type="button" class="knop" id="materiaal-nieuw">Nieuw materiaal</button></div>
+  <div id="materialen-lijst"></div>
+  <div class="lijst-kop tussenkop"><h1>Proefkaarten</h1><button type="button" class="knop" id="proefkaart-nieuw">Proefkaart maken</button></div>
+  <p class="zacht klein-tekst uitleg-blok">Een proefkaart is een raster vakjes met elk een eigen vermogen en snelheid. De stand wordt erbij gegraveerd. Maak er een foto van en kies het mooiste vakje: dat wordt je vaste instelling.</p>
+  <div id="proefkaarten-lijst"></div>
 </section>
+
+<dialog id="dlg-materiaal" class="dialoog">
+  <form method="dialog" id="form-materiaal">
+    <h2>Materiaal</h2>
+    <label>Naam<input name="naam" required placeholder="Bijvoorbeeld multiplex 3 mm"></label>
+    <div class="twee"><label>Dikte mm<input name="dikte" inputmode="decimal"></label><label>Notitie<input name="notitie"></label></div>
+    <h3>Graveren (vullen)</h3>
+    <div class="drie"><label>Vermogen %<input name="gv" inputmode="decimal"></label><label>Snelheid<input name="gs" inputmode="decimal"></label><label>Lijnafstand<input name="gi" inputmode="decimal"></label></div>
+    <h3>Snijden (lijn)</h3>
+    <div class="drie"><label>Vermogen %<input name="sv" inputmode="decimal"></label><label>Snelheid<input name="ss" inputmode="decimal"></label><label>Herhalen ×<input name="sp" inputmode="numeric"></label></div>
+    <p class="zacht klein-tekst" id="materiaal-bron"></p>
+    <div class="rij"><button type="button" class="knop-licht" value="annuleer" data-sluit>Annuleren</button><button class="knop" value="ok">Bewaren</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-proefkaart" class="dialoog">
+  <form method="dialog" id="form-proefkaart">
+    <h2>Proefkaart maken</h2>
+    <label>Materiaal<input name="materiaal" required placeholder="Bijvoorbeeld multiplex 3 mm"></label>
+    <label>Soort<select name="soort"><option value="graveren">Graveren (vakjes vullen)</option><option value="snijden">Snijden (vakjes uitsnijden)</option></select></label>
+    <h3>Vermogen % (kolommen)</h3>
+    <div class="drie"><label>Van<input name="pv" inputmode="decimal" value="20"></label><label>Tot<input name="pt" inputmode="decimal" value="100"></label><label>Aantal<input name="pn" inputmode="numeric" value="5"></label></div>
+    <h3>Snelheid mm/min (rijen)</h3>
+    <div class="drie"><label>Van<input name="sv" inputmode="decimal" value="1000"></label><label>Tot<input name="st" inputmode="decimal" value="5000"></label><label>Aantal<input name="sn" inputmode="numeric" value="5"></label></div>
+    <label>Vakje mm<input name="vak" inputmode="decimal" value="10"></label>
+    <div class="rij"><button type="button" class="knop-licht" data-sluit>Annuleren</button><button class="knop" value="ok">Maak ontwerp</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-kies" class="dialoog">
+  <h2 id="kies-titel">Kies het mooiste vakje</h2>
+  <img id="kies-foto" class="kies-foto" alt="Foto van de proefkaart" hidden>
+  <div id="kies-raster" class="kies-raster"></div>
+  <p class="zacht klein-tekst">Het gekozen vakje wordt de instelling van het materiaal met dezelfde naam. Bestaat dat nog niet, dan wordt het aangemaakt.</p>
+  <div class="rij"><button type="button" class="knop-licht" data-sluit>Sluiten</button></div>
+</dialog>
 <section id="scherm-logboek" class="scherm lijst-scherm" hidden>
   <h1>Logboek</h1>
   <div id="logboek-lijst"></div>
