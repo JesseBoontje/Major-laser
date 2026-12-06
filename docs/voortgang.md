@@ -30,7 +30,7 @@ Af (getest met een nagebootste GRBL-laser, laptop- en iPhone-formaat):
 Nog niet (fase 5): tekst, DXF, foto's, materialen, proefkaart, logboek-filters, live volgen op iPhone, slim op de plaat, AI-koppeling.
 Niet getest: een echte laser (alleen nagebootst).
 
-## Fase 5 Uitbreiding – bezig
+## Fase 5 Uitbreiding – bezig (alles tot en met onderdelen herkennen live op 6-12-2026)
 Live sinds 6-12-2026: materialen en proefkaart.
 Op de testlink (getest met nagebootste laser, iPhone-formaat, geen fouten):
 - Inzoomen: knoppen + en −, Werkstuk, Alles; knijpen met twee vingers, schuiven met één vinger, muiswiel.
