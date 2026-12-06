@@ -18,7 +18,7 @@ Open:
 - Inloggen via Cloudflare Access instellen.
 - Claude-project voor deze app.
 
-## Fase 4 Kern – op de testlink, wacht op akkoord Jesse
+## Fase 4 Kern – live (6-12-2026, akkoord Jesse)
 Af (getest met een nagebootste GRBL-laser, laptop- en iPhone-formaat):
 - Tekenen: rechthoek, cirkel, SVG inladen, kopie, wissen.
 - Verplaatsen (slepen of maten), verschalen (hoekgrepen of maten, slotje), draaien, 9 vastpunten.
@@ -30,10 +30,17 @@ Af (getest met een nagebootste GRBL-laser, laptop- en iPhone-formaat):
 Nog niet (fase 5): tekst, DXF, foto's, materialen, proefkaart, logboek-filters, live volgen op iPhone, slim op de plaat, AI-koppeling.
 Niet getest: een echte laser (alleen nagebootst).
 
-## Fase 5 Uitbreiding – bezig (op de testlink)
+## Fase 5 Uitbreiding – bezig
+Live sinds 6-12-2026: materialen en proefkaart.
+Op de testlink (getest met nagebootste laser, iPhone-formaat, geen fouten):
+- Inzoomen: knoppen + en −, Werkstuk, Alles; knijpen met twee vingers, schuiven met één vinger, muiswiel.
+- Proefmodus: de kop beweegt vloeiend, niet meer van punt naar punt.
+- Tekst met 6 lettertypes (strak, vet, schreef, smal, handschrift, stencil), letterhoogte in mm, achteraf aan te passen.
+- Foto graveren: Jarvis, Stucki, Floyd-Steinberg, Atkinson, zwart-wit, grijstinten; helderheid, contrast, negatief, voorbeeld. Eigen laag Foto. Tijd nagerekend: 80×60 mm foto ± 5 min.
+Eerder:
 Af (getest met nagebootste laser, iPhone-formaat, geen fouten):
 - Materialen: aanmaken, bewerken, wissen, met instellingen voor graveren en snijden. Gedeeld via de database.
 - Materiaal kiezen bij een ontwerp zet de lagen meteen op die instellingen.
 - Proefkaart: raster met vermogen x snelheid, elk vakje met eigen instelling, waarden erbij gegraveerd. Voorbeeld 5x5: ca. 79 x 77 mm, ± 12 min.
 - Foto van de proefkaart toevoegen, mooiste vakje kiezen: het materiaal krijgt die instelling.
-Nog te doen: tekst, DXF, foto graveren, extra vulpatronen, logboek-filters, live volgen op iPhone, nulpunt bewaren, slim op de plaat, AI-koppeling.
+Nog te doen: DXF, extra vulpatronen, logboek-filters, live volgen op iPhone, nulpunt bewaren, slim op de plaat, AI-koppeling.

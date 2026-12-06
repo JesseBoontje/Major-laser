@@ -1,5 +1,5 @@
 // Van ontwerp naar G-code voor GRBL (lasermodus, $32=1).
-import { wereldLijnen, kaderVan, vastpunt } from "./geo.js";
+import { wereldLijnen, kaderVan, vastpunt, naarWereld } from "./geo.js";
 
 const f = (n) => (Math.round(n * 1000) / 1000).toString();
 
@@ -26,7 +26,7 @@ export function vulSegmenten(lijnen, afstand) {
 
 // Bouwt de taak. Geeft { regels, kader, tijdSec, lengte } terug.
 // opties: { lagen, vormen, sMax, startpunt: 'kop'|'machine', vastpunt: 0..8, snelGang }
-export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpuntIndex = 6, snelGang = 3000 }) {
+export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpuntIndex = 6, snelGang = 3000, rasters = {} }) {
   const actief = vormen.filter((v) => lagen.find((l) => l.id === v.laag && l.aan !== false));
   if (!actief.length) throw new Error("Er is niets om te laseren. Teken of laad eerst iets in.");
   const alles = actief.flatMap(wereldLijnen);
@@ -51,8 +51,33 @@ export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpu
     if (!vormenLaag.length) continue;
     regels.push(`; Laag: ${laag.naam}`);
     // Vormen met een eigen instelling (proefkaart-vakjes) apart; de rest van de laag samen.
-    const groepen = [{ inst: laag, vormen: vormenLaag.filter((v) => !v.instelling) }];
-    for (const v of vormenLaag.filter((v) => v.instelling)) groepen.push({ inst: { ...laag, ...v.instelling }, vormen: [v] });
+    const groepen = [{ inst: laag, vormen: vormenLaag.filter((v) => !v.instelling && v.type !== "foto") }];
+    for (const v of vormenLaag.filter((v) => v.instelling && v.type !== "foto")) groepen.push({ inst: { ...laag, ...v.instelling }, vormen: [v] });
+    // Foto's: regel voor regel, heen en weer, vermogen per stukje.
+    for (const v of vormenLaag.filter((v) => v.type === "foto")) {
+      const r = rasters[v.id];
+      if (!r) throw new Error("De foto is nog niet klaar. Probeer het zo nog eens.");
+      const sF = (Math.max(0, Math.min(100, laag.vermogen)) / 100) * sMax, w = naarWereld(v);
+      const sx = v.w / r.kolommen, sy = v.h / r.rijen, drempel = r.grijs ? 0.03 : 0.5;
+      const niveau = (x) => (r.grijs ? Math.round(Math.min(1, x) * 20) / 20 : x >= 0.5 ? 1 : 0);
+      for (let pass = 0; pass < Math.max(1, laag.passes || 1); pass++) {
+        let heen = true;
+        for (let j = 0; j < r.rijen; j++) {
+          const rij = r.waarden.subarray(j * r.kolommen, (j + 1) * r.kolommen);
+          let a = -1, b = -1;
+          for (let i = 0; i < rij.length; i++) if (rij[i] >= drempel) { if (a < 0) a = i; b = i; }
+          if (a < 0) continue;
+          const ly = v.h - (j + 0.5) * sy;
+          const stappen = [];
+          for (let i = a; i <= b; ) { const n = niveau(rij[i]); let k = i; while (k <= b && niveau(rij[k]) === n) k++; stappen.push([i, k, n]); i = k; }
+          if (!heen) stappen.reverse();
+          const start = heen ? a * sx : (b + 1) * sx;
+          g0(...w(start, ly));
+          for (const [i, k, n] of stappen) g1(...w((heen ? k : i) * sx, ly), n * sF, laag.snelheid);
+          heen = !heen;
+        }
+      }
+    }
     for (const { inst, vormen: vs } of groepen) {
       if (!vs.length) continue;
       const lijnen = vs.flatMap(wereldLijnen);

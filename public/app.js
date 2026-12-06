@@ -1,5 +1,7 @@
 // Major Laser – fase 4: tekenen, lagen, laser bedienen.
 import { uid, nieuweRechthoek, nieuweCirkel, nieuwPad, wereldLijnen, kaderVanVormen, vastpunt, leesSvg } from "./js/geo.js";
+import { LETTERTYPES, tekstNaarLijnen } from "./js/tekst.js";
+import { FOTO_MODI, STANDAARD_FOTO, laadFotoBestand, laadBeeld, rasterVan, voorbeeldUrl, rasterMaat } from "./js/foto.js";
 import { maakTaak, maakProefloop, tijdTekst } from "./js/gcode.js";
 import { Grbl } from "./js/grbl.js";
 import * as opslag from "./js/opslag.js";
@@ -59,13 +61,32 @@ async function bewaarInDatabase() {
 // ---------- Tekenen op het werkvlak ----------
 const svg = $("tekening");
 let zicht = { x: -20, y: -20, w: 440, h: 440 };
+// beeld: null = heel werkgebied passend; anders { cx, cy, s } met s = mm per schermpixel.
+let beeld = null;
+function passend(x1, y1, x2, y2, m) {
+  const W = svg.clientWidth || 1, H = svg.clientHeight || 1;
+  return { cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, s: Math.max((x2 - x1 + 2 * m) / W, (y2 - y1 + 2 * m) / H) };
+}
+const heelBeeld = () => passend(0, 0, ontwerp.werkgebied.w, ontwerp.werkgebied.h, 12);
 function pasZichtAan() {
   if (!svg.clientWidth || !svg.clientHeight) return;
-  const { w, h } = ontwerp.werkgebied, r = svg.clientWidth / Math.max(1, svg.clientHeight);
-  const m = 12, bw = w + 2 * m, bh = h + 2 * m;
-  if (bw / bh > r) zicht = { x: -m, w: bw, h: bw / r, y: 0 }; else zicht = { y: 0, h: bh, w: bh * r, x: 0 };
-  zicht.x = w / 2 - zicht.w / 2; zicht.y = h / 2 - zicht.h / 2;
+  const W = svg.clientWidth, H = svg.clientHeight, b = beeld || heelBeeld();
+  zicht = { x: b.cx - (b.s * W) / 2, y: b.cy - (b.s * H) / 2, w: b.s * W, h: b.s * H };
   svg.setAttribute("viewBox", `${zicht.x} ${-(zicht.y + zicht.h)} ${zicht.w} ${zicht.h}`);
+}
+// Zoomen rond een punt (mm). f > 1 = inzoomen.
+function zoom(f, cx, cy) {
+  const b = beeld || heelBeeld(), max = heelBeeld().s * 1.5;
+  const s = Math.min(max, Math.max(0.004, b.s / f)), k = s / b.s;
+  if (cx === undefined) { cx = b.cx; cy = b.cy; }
+  beeld = { s, cx: cx + (b.cx - cx) * k, cy: cy + (b.cy - cy) * k };
+  pasZichtAan(); teken();
+}
+function zoomOpWerkstuk() {
+  const vormen = selectie.size ? ontwerp.vormen.filter((v) => selectie.has(v.id)) : ontwerp.vormen;
+  if (!vormen.length) { beeld = null; meld("Er is nog geen werkstuk. Je ziet het hele werkgebied."); }
+  else { const k = kaderVanVormen(vormen), m = Math.max(3, 0.08 * Math.max(k.x2 - k.x1, k.y2 - k.y1)); beeld = passend(k.x1, k.y1, k.x2, k.y2, m); }
+  pasZichtAan(); teken();
 }
 // Scherm → mm (Y omhoog).
 function naarMm(e) {
@@ -76,7 +97,22 @@ function naarMm(e) {
 const el = (naam, attrs = {}, ouder) => { const n = document.createElementNS(SVGNS, naam); for (const k in attrs) n.setAttribute(k, attrs[k]); ouder && ouder.appendChild(n); return n; };
 const padD = (lijnen) => lijnen.map((l) => "M" + l.p.map(([x, y]) => `${x.toFixed(3)},${(-y).toFixed(3)}`).join("L") + (l.dicht ? "Z" : "")).join("");
 
-let kopPositie = null;
+let kopPositie = null, kopVan = null, kopNaar = null, kopT0 = 0, kopAnimatie = false;
+// De kop glijdt vloeiend naar de nieuwe positie (statusberichten komen 4× per seconde).
+function zetKop(p) {
+  if (!p) { const was = kopPositie; kopPositie = kopNaar = null; if (was) teken(); return; }
+  if (!kopPositie) { kopPositie = kopNaar = p; teken(); return; }
+  kopVan = [...kopPositie]; kopNaar = p; kopT0 = performance.now();
+  if (!kopAnimatie) { kopAnimatie = true; requestAnimationFrame(animeerKop); }
+}
+function animeerKop(t) {
+  if (!kopNaar || !kopPositie) { kopAnimatie = false; return; }
+  const f = Math.min(1, Math.max(0, (t - kopT0) / 260));
+  kopPositie = [kopVan[0] + (kopNaar[0] - kopVan[0]) * f, kopVan[1] + (kopNaar[1] - kopVan[1]) * f];
+  for (const id of ["kop-stip", "kop-ring"]) { const c = document.getElementById(id); if (c) { c.setAttribute("cx", kopPositie[0]); c.setAttribute("cy", -kopPositie[1]); } }
+  if (f < 1) requestAnimationFrame(animeerKop); else kopAnimatie = false;
+}
+const laatsteFotoUrl = new Map();
 function teken() {
   svg.replaceChildren();
   const { w, h } = ontwerp.werkgebied, px = zicht.w / Math.max(1, svg.clientWidth);
@@ -90,6 +126,11 @@ function teken() {
   for (const laag of ontwerp.lagen) {
     if (laag.aan === false) continue;
     for (const v of ontwerp.vormen.filter((x) => x.laag === laag.id)) {
+      if (v.type === "foto") {
+        el("image", { href: laatsteFotoUrl.get(v.id) || v.foto, x: v.x, y: -(v.y + v.h), width: v.w, height: v.h, preserveAspectRatio: "none", transform: `rotate(${-v.rot} ${v.x + v.w / 2} ${-(v.y + v.h / 2)})`, "image-rendering": "pixelated", "pointer-events": "none" }, svg);
+        el("path", { d: padD(wereldLijnen(v)), fill: "transparent", stroke: laag.kleur, "stroke-width": 1 * px, "data-id": v.id, class: "vorm" }, svg).style.cursor = "move";
+        continue;
+      }
       const lijnen = wereldLijnen(v), vul = laag.modus !== "lijn";
       const p = el("path", { d: padD(lijnen), fill: vul ? laag.kleur : "transparent", "fill-opacity": vul ? 0.18 : 0, "fill-rule": "evenodd", stroke: laag.kleur, "stroke-width": 1.6 * px, "data-id": v.id, class: "vorm" }, svg);
       p.style.cursor = "move";
@@ -109,16 +150,38 @@ function teken() {
   // Laserkop
   if (kopPositie) {
     const [x, y] = kopPositie;
-    el("circle", { cx: x, cy: -y, r: 5 * px, fill: "#FF6A13", "pointer-events": "none" }, svg);
-    el("circle", { cx: x, cy: -y, r: 11 * px, fill: "none", stroke: "#FF6A13", "stroke-width": 1.5 * px, "pointer-events": "none" }, svg);
+    el("circle", { id: "kop-stip", cx: x, cy: -y, r: 5 * px, fill: "#FF6A13", "pointer-events": "none" }, svg);
+    el("circle", { id: "kop-ring", cx: x, cy: -y, r: 11 * px, fill: "none", stroke: "#FF6A13", "stroke-width": 1.5 * px, "pointer-events": "none" }, svg);
   }
   $("werkvlak-info").textContent = `Werkgebied ${w} × ${h} mm · raster 10 mm`;
   werkTransformBij();
 }
 
 // Slepen: verplaatsen of schalen.
-let sleep = null;
+let sleep = null, knijp = null;
+const aanwijzers = new Map();
+function knijpStart() {
+  // Lopende sleepactie terugdraaien: twee vingers = zoomen.
+  if (sleep?.soort === "verplaats") for (const st of sleep.start) { const v = vind(st.id); v.x = st.x; v.y = st.y; }
+  if (sleep?.soort === "schaal") for (const st of sleep.start) Object.assign(vind(st.id), st);
+  sleep = null;
+  const [a, b] = [...aanwijzers.values()], r = svg.getBoundingClientRect();
+  knijp = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, b0: { ...(beeld || heelBeeld()) }, mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top };
+}
+function knijpBeweeg() {
+  const [a, b] = [...aanwijzers.values()], r = svg.getBoundingClientRect(), W = svg.clientWidth, H = svg.clientHeight, { b0 } = knijp;
+  const d = Math.hypot(a.x - b.x, a.y - b.y) || 1, mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+  const s = Math.min(heelBeeld().s * 1.5, Math.max(0.004, (b0.s * knijp.d0) / d));
+  const px = b0.cx + (knijp.mx - W / 2) * b0.s, py = b0.cy - (knijp.my - H / 2) * b0.s; // mm onder het startmidden
+  beeld = { s, cx: px - (mx - W / 2) * s, cy: py + (my - H / 2) * s };
+  pasZichtAan(); teken();
+}
+svg.addEventListener("wheel", (e) => { e.preventDefault(); const [mx, my] = naarMm(e); zoom(Math.exp(-e.deltaY * 0.0015), mx, my); }, { passive: false });
 svg.addEventListener("pointerdown", (e) => {
+  aanwijzers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { svg.setPointerCapture(e.pointerId); } catch {}
+  if (aanwijzers.size === 2) return knijpStart();
+  if (aanwijzers.size > 2) return;
   const [mx, my] = naarMm(e), t = e.target;
   if (t.dataset.greep !== undefined) {
     const sel = ontwerp.vormen.filter((v) => selectie.has(v.id)), k = kaderVanVormen(sel);
@@ -131,11 +194,18 @@ svg.addEventListener("pointerdown", (e) => {
     const sel = ontwerp.vormen.filter((v) => selectie.has(v.id));
     sleep = { soort: "verplaats", start: sel.map((v) => ({ id: v.id, x: v.x, y: v.y })), mx, my, bewogen: false };
     teken();
-  } else { selectie.clear(); teken(); return; }
-  svg.setPointerCapture(e.pointerId);
+  } else { sleep = { soort: "schuif", sx: e.clientX, sy: e.clientY, b: { ...(beeld || heelBeeld()) }, bewogen: false }; }
 });
 svg.addEventListener("pointermove", (e) => {
+  if (aanwijzers.has(e.pointerId)) aanwijzers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (knijp && aanwijzers.size >= 2) return knijpBeweeg();
   if (!sleep) return;
+  if (sleep.soort === "schuif") {
+    const dx = e.clientX - sleep.sx, dy = e.clientY - sleep.sy;
+    if (Math.hypot(dx, dy) < 4 && !sleep.bewogen) return;
+    sleep.bewogen = true; beeld = { s: sleep.b.s, cx: sleep.b.cx - dx * sleep.b.s, cy: sleep.b.cy + dy * sleep.b.s };
+    pasZichtAan(); teken(); return;
+  }
   const [mx, my] = naarMm(e), dx = mx - sleep.mx, dy = my - sleep.my;
   if (sleep.soort === "verplaats") {
     if (Math.hypot(dx, dy) > 0.2) sleep.bewogen = true;
@@ -149,7 +219,19 @@ svg.addEventListener("pointermove", (e) => {
   }
   teken();
 });
-svg.addEventListener("pointerup", () => { if (sleep && (sleep.soort === "schaal" || sleep.bewogen)) gewijzigd(); sleep = null; });
+function aanwijzerLos(e) {
+  aanwijzers.delete(e.pointerId);
+  if (knijp) { if (aanwijzers.size < 2) knijp = null; sleep = null; return; }
+  if (sleep?.soort === "schuif") { if (!sleep.bewogen && e.type === "pointerup") { selectie.clear(); teken(); } }
+  else if (sleep && (sleep.soort === "schaal" || sleep.bewogen)) gewijzigd();
+  sleep = null;
+}
+svg.addEventListener("pointerup", aanwijzerLos);
+svg.addEventListener("pointercancel", aanwijzerLos);
+$("zoom-in").addEventListener("click", () => zoom(1.5));
+$("zoom-uit").addEventListener("click", () => zoom(1 / 1.5));
+$("zoom-werkstuk").addEventListener("click", zoomOpWerkstuk);
+$("zoom-alles").addEventListener("click", () => { beeld = null; pasZichtAan(); teken(); });
 
 const vind = (id) => ontwerp.vormen.find((v) => v.id === id);
 const rond = (n) => Math.round(n * 100) / 100;
@@ -172,7 +254,112 @@ document.querySelectorAll("[data-tool]").forEach((b) => b.addEventListener("clic
     ontwerp.vormen.push(...nieuw); selectie = new Set(nieuw.map((v) => v.id)); gewijzigd();
   }
   if (t === "wis") wisSelectie();
+  if (t === "tekst") openTekst(null);
 }));
+
+// ---------- Tekst ----------
+let bewerkTekst = null;
+$("form-tekst").lettertype.replaceChildren(...LETTERTYPES.map((l) => new Option(l.naam, l.id)));
+function openTekst(v) {
+  bewerkTekst = v; const f = $("form-tekst"), t = v?.tekst;
+  f.tekst.value = t?.tekst || ""; f.lettertype.value = t?.lettertype || opslag.lokaalLees("lettertype", "plex-vet");
+  f.hoogte.value = String(t ? rond(t.hoogte * (v.h / v.oh)) : 10).replace(".", ","); f.uitlijnen.value = t?.uitlijnen || "links";
+  $("dlg-tekst").showModal(); f.tekst.focus();
+}
+$("form-tekst").addEventListener("submit", async (e) => {
+  if (e.submitter?.value !== "ok") return;
+  e.preventDefault();
+  const f = e.target, tekst = f.tekst.value.replace(/\s+$/, ""), hoogte = getal(f.hoogte.value);
+  if (!tekst.trim()) return meld("Typ eerst een tekst.");
+  if (!(hoogte > 0.5 && hoogte < 400)) return meld("Kies een letterhoogte tussen 0,5 en 400 mm.");
+  const inst = { tekst, lettertype: f.lettertype.value, hoogte, uitlijnen: f.uitlijnen.value };
+  try {
+    const lijnen = await tekstNaarLijnen(inst.tekst, inst.lettertype, inst.hoogte, inst.uitlijnen);
+    const nieuw = nieuwPad(actieveLaag, lijnen, tekst.split("\n")[0].slice(0, 24));
+    nieuw.tekst = inst; opslag.lokaalSchrijf("lettertype", inst.lettertype);
+    $("dlg-tekst").close();
+    if (bewerkTekst) {
+      const v = vind(bewerkTekst.id);
+      if (v) { Object.assign(v, { lijnen: nieuw.lijnen, ow: nieuw.ow, oh: nieuw.oh, w: nieuw.w, h: nieuw.h, naam: nieuw.naam, tekst: inst }); gewijzigd(); return; }
+    }
+    const { w, h } = ontwerp.werkgebied;
+    nieuw.x = rond(w / 2 - nieuw.w / 2); nieuw.y = rond(h / 2 - nieuw.h / 2);
+    voegToe(nieuw);
+  } catch (err) { meld(err.message || "Tekst maken lukte niet.", "fout"); }
+});
+
+// ---------- Foto ----------
+function fotoLaag() {
+  let l = ontwerp.lagen.find((x) => x.foto);
+  if (!l) {
+    l = { id: uid(), naam: "Foto", kleur: "#23272D", modus: "vullen", vermogen: 50, snelheid: 3000, passes: 1, interval: 0.1, aan: true, foto: true };
+    ontwerp.lagen.push(l); tekenLagen();
+  }
+  return l.id;
+}
+$("foto-inladen").addEventListener("change", async (e) => {
+  const bestand = e.target.files[0]; e.target.value = "";
+  if (!bestand) return;
+  try {
+    const f = await laadFotoBestand(bestand), { w, h } = ontwerp.werkgebied;
+    const lang = 80, bw = f.w >= f.h ? lang : rond((lang * f.w) / f.h), bh = f.w >= f.h ? rond((lang * f.h) / f.w) : lang;
+    const v = { id: uid(), type: "foto", laag: fotoLaag(), naam: bestand.name.replace(/\.[^.]+$/, "").slice(0, 24) || "Foto", x: rond(w / 2 - bw / 2), y: rond(h / 2 - bh / 2), w: bw, h: bh, rot: 0, foto: f.data, fotoInst: { ...STANDAARD_FOTO } };
+    voegToe(v); openFoto(v);
+  } catch (err) { meld(err.message || "Deze foto kon niet worden ingelezen.", "fout"); }
+});
+
+// Rasters (pixels per lijnafstand) worden op de achtergrond berekend en bewaard.
+const rasterCache = new Map(), rasterBezig = new Set();
+function rasterSleutel(v) { const l = ontwerp.lagen.find((x) => x.id === v.laag); return [v.id, v.w, v.h, l?.interval, JSON.stringify(v.fotoInst), v.foto.length].join("|"); }
+function rasterVoor(v) {
+  const k = rasterSleutel(v);
+  if (rasterCache.has(k)) return rasterCache.get(k);
+  if (!rasterBezig.has(k)) {
+    rasterBezig.add(k);
+    laadBeeld(v.foto).then((img) => {
+      const l = ontwerp.lagen.find((x) => x.id === v.laag), [c, r] = rasterMaat(v.w, v.h, l?.interval);
+      const ras = rasterVan(img, c, r, v.fotoInst);
+      rasterCache.set(k, ras); laatsteFotoUrl.set(v.id, voorbeeldUrl(ras));
+      if (rasterCache.size > 12) rasterCache.delete(rasterCache.keys().next().value);
+      teken(); werkTaakInfoBij();
+    }).catch((e) => meld(e.message, "fout")).finally(() => rasterBezig.delete(k));
+  }
+  return null;
+}
+function fotoRasters() {
+  const r = {};
+  for (const v of ontwerp.vormen) if (v.type === "foto") { const x = rasterVoor(v); if (x) r[v.id] = x; }
+  return r;
+}
+
+let bewerkFoto = null, fotoOud = null;
+$("form-foto").modus.replaceChildren(...FOTO_MODI.map((m) => new Option(m.naam, m.id)));
+function openFoto(v) {
+  bewerkFoto = v; fotoOud = structuredClone(v.fotoInst || STANDAARD_FOTO);
+  const f = $("form-foto"), i = { ...STANDAARD_FOTO, ...v.fotoInst };
+  f.modus.value = i.modus; f.helder.value = i.helder; f.contrast.value = i.contrast; f.drempel.value = i.drempel; f.negatief.checked = !!i.negatief;
+  fotoVoorbeeld(); $("dlg-foto").showModal();
+}
+let fotoTimer;
+async function fotoVoorbeeld() {
+  const f = $("form-foto"), v = bewerkFoto; if (!v) return;
+  v.fotoInst = { modus: f.modus.value, helder: +f.helder.value, contrast: +f.contrast.value, drempel: +f.drempel.value, negatief: f.negatief.checked };
+  $("foto-helder-w").textContent = f.helder.value; $("foto-contrast-w").textContent = f.contrast.value; $("foto-drempel-w").textContent = f.drempel.value;
+  $("foto-drempel-blok").hidden = f.modus.value !== "drempel";
+  const l = ontwerp.lagen.find((x) => x.id === v.laag), [c, r] = rasterMaat(v.w, v.h, l?.interval);
+  $("foto-info").textContent = `${String(v.w).replace(".", ",")} × ${String(v.h).replace(".", ",")} mm · ${c} × ${r} puntjes (lijnafstand ${String(l?.interval || 0.1).replace(".", ",")} mm)`;
+  const img = await laadBeeld(v.foto), sch = Math.min(1, 420 / Math.max(c, r));
+  $("foto-voorbeeld").src = voorbeeldUrl(rasterVan(img, c * sch, r * sch, v.fotoInst));
+}
+$("form-foto").addEventListener("input", () => { clearTimeout(fotoTimer); fotoTimer = setTimeout(fotoVoorbeeld, 60); });
+$("form-foto").addEventListener("submit", (e) => { if (e.submitter?.value !== "ok") return; bewerkFoto = null; gewijzigd(); });
+$("foto-annuleer").addEventListener("click", () => { if (bewerkFoto) bewerkFoto.fotoInst = fotoOud; bewerkFoto = null; $("dlg-foto").close(); teken(); });
+$("dlg-foto").addEventListener("cancel", () => { if (bewerkFoto) bewerkFoto.fotoInst = fotoOud; bewerkFoto = null; });
+$("t-bewerk").addEventListener("click", () => {
+  const sel = ontwerp.vormen.filter((v) => selectie.has(v.id));
+  if (sel.length !== 1) return;
+  if (sel[0].type === "foto") openFoto(sel[0]); else if (sel[0].tekst) openTekst(sel[0]);
+});
 function voegToe(v) { ontwerp.vormen.push(v); selectie = new Set([v.id]); gewijzigd(); }
 function wisSelectie() {
   if (!selectie.size) return meld("Selecteer eerst iets om te wissen.");
@@ -203,10 +390,13 @@ function bouwNegen(houder, actief, kies) {
 function werkTransformBij() {
   const sel = ontwerp.vormen.filter((v) => selectie.has(v.id)), velden = ["t-x", "t-y", "t-w", "t-h", "t-rot"];
   bouwNegen($("t-vast"), vastpuntSel, (i) => { vastpuntSel = i; werkTransformBij(); });
+  const een = sel.length === 1 ? sel[0] : null;
+  $("t-bewerk").hidden = !(een && (een.type === "foto" || een.tekst));
+  $("t-bewerk").textContent = een?.type === "foto" ? "Foto-instellingen" : "Tekst aanpassen";
   if (!sel.length) { $("sel-naam").textContent = "Niets geselecteerd"; velden.forEach((f) => { $(f).value = ""; $(f).disabled = true; }); return; }
   velden.forEach((f) => ($(f).disabled = false));
   const k = kaderVanVormen(sel), [ax, ay] = vastpunt(k, vastpuntSel);
-  $("sel-naam").textContent = sel.length > 1 ? `${sel.length} delen` : sel[0].naam || { rect: "Rechthoek", ellipse: "Cirkel", pad: "Tekening" }[sel[0].type];
+  $("sel-naam").textContent = sel.length > 1 ? `${sel.length} delen` : sel[0].naam || { rect: "Rechthoek", ellipse: "Cirkel", pad: "Tekening", foto: "Foto" }[sel[0].type];
   const zet = (id, v) => { if (document.activeElement !== $(id)) $(id).value = String(rond(v)).replace(".", ","); };
   zet("t-x", ax); zet("t-y", ay); zet("t-w", k.x2 - k.x1); zet("t-h", k.y2 - k.y1);
   zet("t-rot", sel.length === 1 ? sel[0].rot : 0);
@@ -310,19 +500,18 @@ const STAAT_NL = { Idle: "Klaar", Run: "Bezig", Hold: "Gepauzeerd", Jog: "Beweeg
 
 laser.addEventListener("status", ({ detail: s }) => {
   const staat = s.staat.split(":")[0];
-  if (!laser.verbonden) { zetChip("chip-laser", "", "Laser niet verbonden"); kopPositie = null; }
+  if (!laser.verbonden) { zetChip("chip-laser", "", "Laser niet verbonden"); zetKop(null); }
   else {
     zetChip("chip-laser", staat === "Alarm" ? "fout" : staat === "Idle" ? "goed" : "let", (laser.proef ? "Proef: " : "Laser: ") + (STAAT_NL[staat] || staat));
     $("pos-x").textContent = "X " + s.wpos[0].toFixed(1).replace(".", ",");
     $("pos-y").textContent = "Y " + s.wpos[1].toFixed(1).replace(".", ",");
-    if ($("startpunt").value === "machine") kopPositie = [s.wpos[0], s.wpos[1]];
-    else if (laser.bezig && taakAnker) kopPositie = [taakAnker[0] + s.wpos[0], taakAnker[1] + s.wpos[1]];
-    else kopPositie = ontwerp.vormen.length ? vastpunt(kaderVanVormen(ontwerp.vormen), vastpuntTaak) : null;
+    if ($("startpunt").value === "machine") zetKop([s.wpos[0], s.wpos[1]]);
+    else if (laser.bezig && taakAnker) zetKop([taakAnker[0] + s.wpos[0], taakAnker[1] + s.wpos[1]]);
+    else zetKop(ontwerp.vormen.length ? vastpunt(kaderVanVormen(ontwerp.vormen), vastpuntTaak) : null);
   }
   $("ontgrendel").hidden = staat !== "Alarm";
   if (staat === "Hold") { gepauzeerd = true; } else if (staat === "Run") gepauzeerd = false;
   werkKnoppenBij();
-  if (kopPositie) teken();
 });
 laser.addEventListener("verbonden", () => {
   meld(laser.proef ? "Proefmodus aan: een nagebootste laser. Er wordt niets echt gelaserd." : "Laser verbonden.");
@@ -396,7 +585,7 @@ $("startpunt").addEventListener("change", () => { opslag.lokaalSchrijf("startpun
 $("startpunt").value = opslag.lokaalLees("startpunt", "kop");
 
 function taakOpties() {
-  return { lagen: ontwerp.lagen, vormen: ontwerp.vormen, sMax: instellingen.sMax, startpunt: $("startpunt").value, vastpuntIndex: vastpuntTaak };
+  return { lagen: ontwerp.lagen, vormen: ontwerp.vormen, sMax: instellingen.sMax, startpunt: $("startpunt").value, vastpuntIndex: vastpuntTaak, rasters: fotoRasters() };
 }
 function werkTaakInfoBij() {
   bouwNegen($("taak-vast"), vastpuntTaak, (i) => { vastpuntTaak = i; opslag.lokaalSchrijf("vastpuntTaak", i); werkTaakInfoBij(); });
@@ -458,7 +647,7 @@ async function tekenOntwerpen() {
   }
 }
 function laadOntwerp(o) {
-  ontwerp = o; actieveLaag = o.lagen[0].id; selectie.clear();
+  ontwerp = o; actieveLaag = o.lagen[0].id; selectie.clear(); beeld = null;
   $("ontwerp-naam").value = o.naam; opslag.lokaalSchrijf("huidig", o); vulMateriaalKeuze();
   tekenLagen(); pasZichtAan(); teken(); werkTaakInfoBij();
 }

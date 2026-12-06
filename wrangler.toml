@@ -6,7 +6,7 @@ routes = [{ pattern = "majorlaser.djez.app", custom_domain = true }]
 
 rules = [
   { type = "Text", globs = ["**/*.html", "**/*.css", "**/public/*.js", "**/public/js/*.js", "**/*.webmanifest"], fallthrough = true },
-  { type = "Data", globs = ["**/*.png"], fallthrough = true },
+  { type = "Data", globs = ["**/*.png", "**/*.woff"], fallthrough = true },
 ]
 
 [[d1_databases]]

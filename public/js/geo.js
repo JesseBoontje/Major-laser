@@ -21,7 +21,7 @@ export function nieuwPad(laag, lijnen, naam) {
 
 // Lokale lijnen van een vorm (0..w, 0..h), vóór draaien en verplaatsen.
 function lokaleLijnen(v) {
-  if (v.type === "rect") return [{ dicht: true, p: [[0, 0], [v.w, 0], [v.w, v.h], [0, v.h], [0, 0]] }];
+  if (v.type === "rect" || v.type === "foto") return [{ dicht: true, p: [[0, 0], [v.w, 0], [v.w, v.h], [0, v.h], [0, 0]] }];
   if (v.type === "ellipse") {
     const rx = v.w / 2, ry = v.h / 2;
     const n = Math.max(48, Math.min(720, Math.ceil(Math.PI * (rx + ry) / 0.5)));
@@ -31,6 +31,12 @@ function lokaleLijnen(v) {
   }
   const sx = v.w / v.ow, sy = v.h / v.oh;
   return v.lijnen.map((l) => ({ dicht: l.dicht, p: l.p.map(([x, y]) => [x * sx, y * sy]) }));
+}
+
+// Punt binnen de vorm (0..w, 0..h) naar werkgebied-coördinaten (met draaiing).
+export function naarWereld(v) {
+  const cx = v.w / 2, cy = v.h / 2, a = (v.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  return (x, y) => { const dx = x - cx, dy = y - cy; return [v.x + cx + dx * c - dy * s, v.y + cy + dx * s + dy * c]; };
 }
 
 // Wereldlijnen: geschaald, gedraaid rond het midden, verplaatst.

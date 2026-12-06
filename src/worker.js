@@ -9,6 +9,15 @@ import grblJs from "../public/js/grbl.js";
 import opslagJs from "../public/js/opslag.js";
 import nepJs from "../public/js/nep-laser.js";
 import proefkaartJs from "../public/js/proefkaart.js";
+import tekstJs from "../public/js/tekst.js";
+import fotoJs from "../public/js/foto.js";
+import opentypeJs from "../public/js/opentype.js";
+import font0 from "../public/fonts/allerta-stencil-latin-400-normal.woff";
+import font1 from "../public/fonts/ibm-plex-sans-latin-400-normal.woff";
+import font2 from "../public/fonts/ibm-plex-sans-latin-700-normal.woff";
+import font3 from "../public/fonts/oswald-latin-400-normal.woff";
+import font4 from "../public/fonts/pacifico-latin-400-normal.woff";
+import font5 from "../public/fonts/roboto-slab-latin-700-normal.woff";
 import manifest from "../public/manifest.webmanifest";
 import icon192 from "../public/icons/icon-192.png";
 import icon512 from "../public/icons/icon-512.png";
@@ -28,6 +37,15 @@ const BESTANDEN = {
   "/js/opslag.js": [opslagJs, JS],
   "/js/nep-laser.js": [nepJs, JS],
   "/js/proefkaart.js": [proefkaartJs, JS],
+  "/js/tekst.js": [tekstJs, JS],
+  "/js/foto.js": [fotoJs, JS],
+  "/js/opentype.js": [opentypeJs, JS],
+  "/fonts/allerta-stencil-latin-400-normal.woff": [font0, "font/woff"],
+  "/fonts/ibm-plex-sans-latin-400-normal.woff": [font1, "font/woff"],
+  "/fonts/ibm-plex-sans-latin-700-normal.woff": [font2, "font/woff"],
+  "/fonts/oswald-latin-400-normal.woff": [font3, "font/woff"],
+  "/fonts/pacifico-latin-400-normal.woff": [font4, "font/woff"],
+  "/fonts/roboto-slab-latin-700-normal.woff": [font5, "font/woff"],
   "/manifest.webmanifest": [manifest, "application/manifest+json"],
   "/icons/icon-192.png": [icon192, "image/png"],
   "/icons/icon-512.png": [icon512, "image/png"],
