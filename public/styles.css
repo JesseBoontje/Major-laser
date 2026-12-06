@@ -126,6 +126,16 @@ input[type=range]{height:44px;padding:0;border:0;accent-color:var(--oranje)}
 .vinkje{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--tekst);min-height:44px}
 .vinkje input{width:24px;height:24px}
 .pixel{image-rendering:pixelated}
+.uitsnede-vak{display:flex;justify-content:center;background:var(--grond);margin-bottom:6px}
+.uitsnede-houder{position:relative;display:inline-block;overflow:hidden;touch-action:none}
+.uitsnede-houder img{display:block;max-width:100%;max-height:40vh}
+.uitsnede-kader{position:absolute;border:2px solid var(--oranje);box-shadow:0 0 0 9999px rgba(35,39,45,.5);cursor:move}
+.uitsnede-kader span{position:absolute;width:24px;height:24px;border:0 solid var(--oranje)}
+.uitsnede-kader span::after{content:"";position:absolute;inset:-12px}
+.uitsnede-kader [data-hoek="0"]{left:-5px;top:-5px;border-width:5px 0 0 5px}.uitsnede-kader [data-hoek="1"]{right:-5px;top:-5px;border-width:5px 5px 0 0}
+.uitsnede-kader [data-hoek="2"]{right:-5px;bottom:-5px;border-width:0 5px 5px 0}.uitsnede-kader [data-hoek="3"]{left:-5px;bottom:-5px;border-width:0 0 5px 5px}
+.kies-knoppen{display:flex;gap:6px;flex-wrap:wrap}
+.klein.aan{background:var(--oranje);border-color:var(--oranje)}
 @media (max-width:760px){
   .mat-keuze{width:100%}
   .item{flex-wrap:wrap}
@@ -141,6 +151,8 @@ input[type=range]{height:44px;padding:0;border:0;accent-color:var(--oranje)}
   .werkvlak{height:52vh}
   .transform label{width:calc(50% - 5px)}
   .sel-naam{flex:1 1 100%}
+  .kies-knoppen{flex:1 1 100%}
+  .kies-knoppen .klein{flex:1;height:44px}
   .ontwerpbalk{flex-wrap:wrap}
   .paneel-kolom{max-width:none}
 }

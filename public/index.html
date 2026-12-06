@@ -67,6 +67,7 @@
     <div class="transform" id="transform">
       <span class="sel-naam" id="sel-naam">Niets geselecteerd</span>
       <button type="button" class="klein donker" id="t-bewerk" hidden>Aanpassen</button>
+      <div class="kies-knoppen"><button type="button" class="klein" id="t-meer" aria-pressed="false">Meerdere kiezen</button><button type="button" class="klein" id="t-alles">Alles kiezen</button></div>
       <label>X mm<input class="num" id="t-x" inputmode="decimal"></label>
       <label>Y mm<input class="num" id="t-y" inputmode="decimal"></label>
       <label>Breedte<input class="num" id="t-w" inputmode="decimal"></label>
@@ -155,14 +156,21 @@
 <dialog id="dlg-foto" class="dialoog">
   <form method="dialog" id="form-foto">
     <h2>Foto graveren</h2>
-    <img id="foto-voorbeeld" class="kies-foto pixel" alt="Voorbeeld van de gravure">
+    <div class="uitsnede-vak"><div class="uitsnede-houder" id="uitsnede-houder">
+      <img id="foto-voorbeeld" class="pixel" alt="Voorbeeld van de gravure">
+      <div class="uitsnede-kader" id="uitsnede-kader" hidden><span data-hoek="0"></span><span data-hoek="1"></span><span data-hoek="2"></span><span data-hoek="3"></span></div>
+    </div></div>
+    <div class="rij"><button type="button" class="knop-licht" id="foto-bijsnijden">Bijsnijden</button><button type="button" class="knop-licht" id="foto-heel">Hele foto</button></div>
     <p class="zacht klein-tekst num" id="foto-info"></p>
     <label>Manier<select name="modus"></select></label>
     <div class="twee"><label>Helderheid <span class="num" id="foto-helder-w">0</span><input type="range" name="helder" min="-100" max="100" value="0"></label>
     <label>Contrast <span class="num" id="foto-contrast-w">0</span><input type="range" name="contrast" min="-100" max="100" value="0"></label></div>
-    <label id="foto-drempel-blok">Drempel <span class="num" id="foto-drempel-w">50</span><input type="range" name="drempel" min="1" max="99" value="50"></label>
+    <label id="foto-drempel-blok">Drempel (zwart-wit en omzetten) <span class="num" id="foto-drempel-w">50</span><input type="range" name="drempel" min="1" max="99" value="50"></label>
     <label class="vinkje"><input type="checkbox" name="negatief"> Negatief (licht en donker omdraaien)</label>
     <p class="zacht klein-tekst">Zwart wordt gebrand. Vermogen, snelheid en lijnafstand komen uit de laag "Foto". Lijnafstand 0,1 mm is fijn; 0,2 mm gaat twee keer zo snel.</p>
+    <h3>Onderdelen herkennen</h3>
+    <p class="zacht klein-tekst">Elk donker vlak wordt een los deel met een rand. Die kun je kiezen, verplaatsen, schalen en snijden of graveren. De foto zelf gaat weg. Stel eerst de drempel in: kies "Zwart-wit" om te zien wat er herkend wordt.</p>
+    <button type="button" class="knop-licht volle" id="foto-omzetten">Omzetten naar lijnen</button>
     <div class="rij"><button type="button" class="knop-licht" id="foto-annuleer">Annuleren</button><button class="knop" value="ok">Klaar</button></div>
   </form>
 </dialog>

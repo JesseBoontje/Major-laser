@@ -37,6 +37,8 @@ Op de testlink (getest met nagebootste laser, iPhone-formaat, geen fouten):
 - Proefmodus: de kop beweegt vloeiend, niet meer van punt naar punt.
 - Tekst met 6 lettertypes (strak, vet, schreef, smal, handschrift, stencil), letterhoogte in mm, achteraf aan te passen.
 - Foto graveren: Jarvis, Stucki, Floyd-Steinberg, Atkinson, zwart-wit, grijstinten; helderheid, contrast, negatief, voorbeeld. Eigen laag Foto. Tijd nagerekend: 80×60 mm foto ± 5 min.
+- Foto bijsnijden met een kader; maat blijft op schaal (nagerekend: 75% uitsnede van 36,96 × 80 mm = 27,72 × 60 mm).
+- Onderdelen herkennen: foto omzetten naar losse delen met lijnen (gaten blijven bij hun deel), tikken = één deel kiezen, Meerdere kiezen, Alles kiezen.
 Eerder:
 Af (getest met nagebootste laser, iPhone-formaat, geen fouten):
 - Materialen: aanmaken, bewerken, wissen, met instellingen voor graveren en snijden. Gedeeld via de database.

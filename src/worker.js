@@ -11,6 +11,7 @@ import nepJs from "../public/js/nep-laser.js";
 import proefkaartJs from "../public/js/proefkaart.js";
 import tekstJs from "../public/js/tekst.js";
 import fotoJs from "../public/js/foto.js";
+import omtrekJs from "../public/js/omtrek.js";
 import opentypeJs from "../public/js/opentype.js";
 import font0 from "../public/fonts/allerta-stencil-latin-400-normal.woff";
 import font1 from "../public/fonts/ibm-plex-sans-latin-400-normal.woff";
@@ -39,6 +40,7 @@ const BESTANDEN = {
   "/js/proefkaart.js": [proefkaartJs, JS],
   "/js/tekst.js": [tekstJs, JS],
   "/js/foto.js": [fotoJs, JS],
+  "/js/omtrek.js": [omtrekJs, JS],
   "/js/opentype.js": [opentypeJs, JS],
   "/fonts/allerta-stencil-latin-400-normal.woff": [font0, "font/woff"],
   "/fonts/ibm-plex-sans-latin-400-normal.woff": [font1, "font/woff"],

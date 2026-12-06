@@ -42,7 +42,9 @@ export function rasterVan(img, kolommen, rijen, inst = STANDAARD_FOTO) {
   kolommen = Math.max(1, Math.round(kolommen)); rijen = Math.max(1, Math.round(rijen));
   const c = document.createElement("canvas"); c.width = kolommen; c.height = rijen;
   const g = c.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#fff"; g.fillRect(0, 0, kolommen, rijen);
-  g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, kolommen, rijen);
+  g.imageSmoothingQuality = "high";
+  const u = inst.uitsnede || { x1: 0, y1: 0, x2: 1, y2: 1 }, iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  g.drawImage(img, u.x1 * iw, u.y1 * ih, Math.max(1, (u.x2 - u.x1) * iw), Math.max(1, (u.y2 - u.y1) * ih), 0, 0, kolommen, rijen);
   const d = g.getImageData(0, 0, kolommen, rijen).data, n = kolommen * rijen, v = new Float32Array(n);
   const hel = (inst.helder || 0) / 100, con = (inst.contrast || 0) / 100, cf = con >= 0 ? 1 + con * 3 : 1 + con;
   for (let i = 0; i < n; i++) {
@@ -81,4 +83,8 @@ export function voorbeeldUrl(raster) {
 }
 
 // Aantal pixels voor een foto van w × h mm bij lijnafstand a mm.
-export function rasterMaat(w, h, a) { const s = Math.max(0.05, a || 0.1); return [Math.max(1, Math.round(w / s)), Math.max(1, Math.round(h / s))]; }
+export function rasterMaat(w, h, a) {
+  let s = Math.max(0.05, a || 0.1);
+  if ((w / s) * (h / s) > 4e6) s = Math.sqrt((w * h) / 4e6); // niet meer dan 4 miljoen puntjes
+  return [Math.max(1, Math.round(w / s)), Math.max(1, Math.round(h / s))];
+}

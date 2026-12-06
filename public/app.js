@@ -1,6 +1,7 @@
 // Major Laser – fase 4: tekenen, lagen, laser bedienen.
-import { uid, nieuweRechthoek, nieuweCirkel, nieuwPad, wereldLijnen, kaderVanVormen, vastpunt, leesSvg } from "./js/geo.js";
+import { uid, nieuweRechthoek, nieuweCirkel, nieuwPad, wereldLijnen, kaderVan, kaderVanVormen, vastpunt, leesSvg, naarWereld } from "./js/geo.js";
 import { LETTERTYPES, tekstNaarLijnen } from "./js/tekst.js";
+import { zoekOmtrekken } from "./js/omtrek.js";
 import { FOTO_MODI, STANDAARD_FOTO, laadFotoBestand, laadBeeld, rasterVan, voorbeeldUrl, rasterMaat } from "./js/foto.js";
 import { maakTaak, maakProefloop, tijdTekst } from "./js/gcode.js";
 import { Grbl } from "./js/grbl.js";
@@ -127,7 +128,7 @@ function teken() {
     if (laag.aan === false) continue;
     for (const v of ontwerp.vormen.filter((x) => x.laag === laag.id)) {
       if (v.type === "foto") {
-        el("image", { href: laatsteFotoUrl.get(v.id) || v.foto, x: v.x, y: -(v.y + v.h), width: v.w, height: v.h, preserveAspectRatio: "none", transform: `rotate(${-v.rot} ${v.x + v.w / 2} ${-(v.y + v.h / 2)})`, "image-rendering": "pixelated", "pointer-events": "none" }, svg);
+        el("image", { href: laatsteFotoUrl.get(v.id) || (v.fotoInst?.uitsnede ? "" : v.foto), x: v.x, y: -(v.y + v.h), width: v.w, height: v.h, preserveAspectRatio: "none", transform: `rotate(${-v.rot} ${v.x + v.w / 2} ${-(v.y + v.h / 2)})`, "image-rendering": "pixelated", "pointer-events": "none" }, svg);
         el("path", { d: padD(wereldLijnen(v)), fill: "transparent", stroke: laag.kleur, "stroke-width": 1 * px, "data-id": v.id, class: "vorm" }, svg).style.cursor = "move";
         continue;
       }
@@ -158,7 +159,7 @@ function teken() {
 }
 
 // Slepen: verplaatsen of schalen.
-let sleep = null, knijp = null;
+let sleep = null, knijp = null, meerKiezen = false;
 const aanwijzers = new Map();
 function knijpStart() {
   // Lopende sleepactie terugdraaien: twee vingers = zoomen.
@@ -189,10 +190,11 @@ svg.addEventListener("pointerdown", (e) => {
     sleep = { soort: "schaal", anker: hoeken[+t.dataset.greep], k, start: sel.map((v) => structuredClone(v)), mx, my };
   } else if (t.dataset.id) {
     const id = t.dataset.id;
-    if (e.shiftKey) { selectie.has(id) ? selectie.delete(id) : selectie.add(id); }
+    const eenKiezen = selectie.has(id) && selectie.size > 1 && !(e.shiftKey || meerKiezen) ? id : null;
+    if (e.shiftKey || meerKiezen) { selectie.has(id) ? selectie.delete(id) : selectie.add(id); }
     else if (!selectie.has(id)) selectie = new Set([id]);
     const sel = ontwerp.vormen.filter((v) => selectie.has(v.id));
-    sleep = { soort: "verplaats", start: sel.map((v) => ({ id: v.id, x: v.x, y: v.y })), mx, my, bewogen: false };
+    sleep = { soort: "verplaats", start: sel.map((v) => ({ id: v.id, x: v.x, y: v.y })), mx, my, bewogen: false, eenKiezen };
     teken();
   } else { sleep = { soort: "schuif", sx: e.clientX, sy: e.clientY, b: { ...(beeld || heelBeeld()) }, bewogen: false }; }
 });
@@ -223,6 +225,7 @@ function aanwijzerLos(e) {
   aanwijzers.delete(e.pointerId);
   if (knijp) { if (aanwijzers.size < 2) knijp = null; sleep = null; return; }
   if (sleep?.soort === "schuif") { if (!sleep.bewogen && e.type === "pointerup") { selectie.clear(); teken(); } }
+  else if (sleep?.soort === "verplaats" && !sleep.bewogen && sleep.eenKiezen && e.type === "pointerup") { selectie = new Set([sleep.eenKiezen]); teken(); }
   else if (sleep && (sleep.soort === "schaal" || sleep.bewogen)) gewijzigd();
   sleep = null;
 }
@@ -332,29 +335,123 @@ function fotoRasters() {
   return r;
 }
 
-let bewerkFoto = null, fotoOud = null;
+let bewerkFoto = null, fotoOud = null, snijModus = false, snij = null;
+const HEEL = { x1: 0, y1: 0, x2: 1, y2: 1 };
 $("form-foto").modus.replaceChildren(...FOTO_MODI.map((m) => new Option(m.naam, m.id)));
 function openFoto(v) {
-  bewerkFoto = v; fotoOud = structuredClone(v.fotoInst || STANDAARD_FOTO);
+  bewerkFoto = v; fotoOud = structuredClone(v.fotoInst || STANDAARD_FOTO); snijModus = false;
   const f = $("form-foto"), i = { ...STANDAARD_FOTO, ...v.fotoInst };
   f.modus.value = i.modus; f.helder.value = i.helder; f.contrast.value = i.contrast; f.drempel.value = i.drempel; f.negatief.checked = !!i.negatief;
   fotoVoorbeeld(); $("dlg-foto").showModal();
 }
+// Maat na bijsnijden: de schaal (mm per stukje foto) blijft gelijk.
+function maatNaUitsnede(v, o, n) {
+  o = o || HEEL; n = n || HEEL;
+  const volW = v.w / (o.x2 - o.x1), volH = v.h / (o.y2 - o.y1);
+  return { x: rond(v.x + volW * (n.x1 - o.x1)), y: rond(v.y + volH * (o.y2 - n.y2)), w: rond(volW * (n.x2 - n.x1)), h: rond(volH * (n.y2 - n.y1)) };
+}
+const isHeel = (u) => !u || (u.x1 <= 0.001 && u.y1 <= 0.001 && u.x2 >= 0.999 && u.y2 >= 0.999);
+function rondSnijAf() {
+  if (!snijModus) return;
+  snijModus = false; bewerkFoto.fotoInst.uitsnede = isHeel(snij) ? undefined : { ...snij };
+}
 let fotoTimer;
 async function fotoVoorbeeld() {
   const f = $("form-foto"), v = bewerkFoto; if (!v) return;
-  v.fotoInst = { modus: f.modus.value, helder: +f.helder.value, contrast: +f.contrast.value, drempel: +f.drempel.value, negatief: f.negatief.checked };
+  v.fotoInst = { modus: f.modus.value, helder: +f.helder.value, contrast: +f.contrast.value, drempel: +f.drempel.value, negatief: f.negatief.checked, uitsnede: v.fotoInst?.uitsnede };
   $("foto-helder-w").textContent = f.helder.value; $("foto-contrast-w").textContent = f.contrast.value; $("foto-drempel-w").textContent = f.drempel.value;
-  $("foto-drempel-blok").hidden = f.modus.value !== "drempel";
-  const l = ontwerp.lagen.find((x) => x.id === v.laag), [c, r] = rasterMaat(v.w, v.h, l?.interval);
-  $("foto-info").textContent = `${String(v.w).replace(".", ",")} × ${String(v.h).replace(".", ",")} mm · ${c} × ${r} puntjes (lijnafstand ${String(l?.interval || 0.1).replace(".", ",")} mm)`;
-  const img = await laadBeeld(v.foto), sch = Math.min(1, 420 / Math.max(c, r));
-  $("foto-voorbeeld").src = voorbeeldUrl(rasterVan(img, c * sch, r * sch, v.fotoInst));
+  $("foto-bijsnijden").textContent = snijModus ? "Klaar met bijsnijden" : "Bijsnijden";
+  $("foto-bijsnijden").classList.toggle("donker", snijModus);
+  const m = maatNaUitsnede(v, fotoOud.uitsnede, snijModus ? snij : v.fotoInst.uitsnede);
+  const l = ontwerp.lagen.find((x) => x.id === v.laag), [c, r] = rasterMaat(m.w, m.h, l?.interval);
+  $("foto-info").textContent = `${String(m.w).replace(".", ",")} × ${String(m.h).replace(".", ",")} mm · ${c} × ${r} puntjes (lijnafstand ${String(l?.interval || 0.1).replace(".", ",")} mm)`;
+  const img = await laadBeeld(v.foto), inst = snijModus ? { ...v.fotoInst, uitsnede: undefined } : v.fotoInst;
+  const u = inst.uitsnede || HEEL, bw = (img.naturalWidth || img.width) * (u.x2 - u.x1), bh = (img.naturalHeight || img.height) * (u.y2 - u.y1);
+  const sch = Math.min(1, 420 / Math.max(bw, bh)), k = Math.min(c / bw, 1) || 1;
+  $("foto-voorbeeld").src = voorbeeldUrl(rasterVan(img, Math.max(1, bw * Math.min(sch, k)), Math.max(1, bh * Math.min(sch, k)), inst));
+  zetKaderUitsnede();
+}
+function zetKaderUitsnede() {
+  const k = $("uitsnede-kader"); k.hidden = !snijModus; if (!snijModus) return;
+  Object.assign(k.style, { left: snij.x1 * 100 + "%", top: snij.y1 * 100 + "%", width: (snij.x2 - snij.x1) * 100 + "%", height: (snij.y2 - snij.y1) * 100 + "%" });
+}
+$("foto-bijsnijden").addEventListener("click", () => {
+  if (!bewerkFoto) return;
+  if (!snijModus) { snijModus = true; snij = { ...(bewerkFoto.fotoInst.uitsnede || HEEL) }; } else rondSnijAf();
+  fotoVoorbeeld();
+});
+$("foto-heel").addEventListener("click", () => {
+  if (!bewerkFoto) return;
+  snij = { ...HEEL }; if (!snijModus) bewerkFoto.fotoInst.uitsnede = undefined;
+  fotoVoorbeeld();
+});
+// Kader slepen: hoeken of het hele kader.
+let snijSleep = null;
+$("uitsnede-houder").addEventListener("pointerdown", (e) => {
+  if (!snijModus) return;
+  const hoek = e.target.dataset?.hoek;
+  if (hoek === undefined && e.target.id !== "uitsnede-kader") return;
+  e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+  snijSleep = { hoek: hoek === undefined ? null : +hoek, sx: e.clientX, sy: e.clientY, s: { ...snij }, r: $("foto-voorbeeld").getBoundingClientRect() };
+});
+$("uitsnede-houder").addEventListener("pointermove", (e) => {
+  if (!snijSleep) return;
+  const { s, r, hoek } = snijSleep, dx = (e.clientX - snijSleep.sx) / r.width, dy = (e.clientY - snijSleep.sy) / r.height, min = 0.05;
+  const k = (x) => Math.min(1, Math.max(0, x));
+  if (hoek === null) {
+    const w = s.x2 - s.x1, h = s.y2 - s.y1, x1 = Math.min(1 - w, Math.max(0, s.x1 + dx)), y1 = Math.min(1 - h, Math.max(0, s.y1 + dy));
+    snij = { x1, y1, x2: x1 + w, y2: y1 + h };
+  } else {
+    const n = { ...s };
+    if (hoek === 0 || hoek === 3) n.x1 = Math.min(k(s.x1 + dx), s.x2 - min); else n.x2 = Math.max(k(s.x2 + dx), s.x1 + min);
+    if (hoek === 0 || hoek === 1) n.y1 = Math.min(k(s.y1 + dy), s.y2 - min); else n.y2 = Math.max(k(s.y2 + dy), s.y1 + min);
+    snij = n;
+  }
+  zetKaderUitsnede();
+});
+const snijLos = () => { if (snijSleep) { snijSleep = null; fotoVoorbeeld(); } };
+$("uitsnede-houder").addEventListener("pointerup", snijLos);
+$("uitsnede-houder").addEventListener("pointercancel", snijLos);
+
+function pasUitsnedeToe(v) {
+  rondSnijAf();
+  Object.assign(v, maatNaUitsnede(v, fotoOud.uitsnede, v.fotoInst.uitsnede));
 }
 $("form-foto").addEventListener("input", () => { clearTimeout(fotoTimer); fotoTimer = setTimeout(fotoVoorbeeld, 60); });
-$("form-foto").addEventListener("submit", (e) => { if (e.submitter?.value !== "ok") return; bewerkFoto = null; gewijzigd(); });
-$("foto-annuleer").addEventListener("click", () => { if (bewerkFoto) bewerkFoto.fotoInst = fotoOud; bewerkFoto = null; $("dlg-foto").close(); teken(); });
-$("dlg-foto").addEventListener("cancel", () => { if (bewerkFoto) bewerkFoto.fotoInst = fotoOud; bewerkFoto = null; });
+$("form-foto").addEventListener("submit", (e) => { if (e.submitter?.value !== "ok") return; if (bewerkFoto) pasUitsnedeToe(bewerkFoto); bewerkFoto = null; gewijzigd(); });
+$("foto-annuleer").addEventListener("click", () => { if (bewerkFoto) bewerkFoto.fotoInst = fotoOud; bewerkFoto = null; snijModus = false; $("dlg-foto").close(); teken(); });
+$("dlg-foto").addEventListener("cancel", () => { if (bewerkFoto) bewerkFoto.fotoInst = fotoOud; bewerkFoto = null; snijModus = false; });
+
+// Onderdelen herkennen: foto → losse delen met lijnen.
+function doelLaagVoorLijnen() {
+  const actief = ontwerp.lagen.find((l) => l.id === actieveLaag);
+  if (actief && !actief.foto) return actief;
+  return ontwerp.lagen.find((l) => !l.foto && l.modus === "lijn") || ontwerp.lagen.find((l) => !l.foto) || actief;
+}
+$("foto-omzetten").addEventListener("click", async () => {
+  const v = bewerkFoto; if (!v) return;
+  pasUitsnedeToe(v);
+  const img = await laadBeeld(v.foto), u = v.fotoInst.uitsnede || HEEL;
+  const bw = (img.naturalWidth || img.width) * (u.x2 - u.x1), bh = (img.naturalHeight || img.height) * (u.y2 - u.y1);
+  const f = Math.min(1, 900 / Math.max(bw, bh)), kol = Math.max(2, Math.round(bw * f)), rij = Math.max(2, Math.round(bh * f));
+  const ras = rasterVan(img, kol, rij, { ...v.fotoInst, modus: "drempel" });
+  const delen = zoekOmtrekken(ras, { minOppervlak: 6, tolerantie: 0.7 });
+  if (!delen.length) return meld("Geen onderdelen gevonden. Verschuif de drempel of het contrast en probeer opnieuw.", "fout");
+  if (delen.length > 2000) return meld(`Dat zijn ${delen.length} stukjes, te veel om te snijden. Snijd de foto bij of verander drempel of contrast.`, "fout");
+  const naar = naarWereld(v), laag = doelLaagVoorLijnen();
+  const nieuw = delen.map((d, i) => {
+    const lijnen = d.lijnen.map((l) => ({ dicht: true, p: l.p.map(([px, py]) => naar((px / kol) * v.w, v.h - (py / rij) * v.h)) }));
+    const k = kaderVan(lijnen), n = nieuwPad(laag.id, lijnen, `Deel ${i + 1}`);
+    n.x = rond(k.x1); n.y = rond(k.y1);
+    return n;
+  });
+  ontwerp.vormen = ontwerp.vormen.filter((x) => x.id !== v.id).concat(nieuw);
+  selectie = new Set(nieuw.map((x) => x.id)); bewerkFoto = null; $("dlg-foto").close();
+  actieveLaag = laag.id; tekenLagen(); gewijzigd();
+  meld(`${nieuw.length} ${nieuw.length === 1 ? "onderdeel" : "onderdelen"} herkend, op laag "${laag.naam}". Tik op een deel om het los te kiezen.`);
+});
+$("t-meer").addEventListener("click", () => { meerKiezen = !meerKiezen; $("t-meer").classList.toggle("aan", meerKiezen); $("t-meer").setAttribute("aria-pressed", meerKiezen); });
+$("t-alles").addEventListener("click", () => { selectie = new Set(ontwerp.vormen.map((v) => v.id)); teken(); });
 $("t-bewerk").addEventListener("click", () => {
   const sel = ontwerp.vormen.filter((v) => selectie.has(v.id));
   if (sel.length !== 1) return;

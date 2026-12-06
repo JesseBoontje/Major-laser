@@ -1,6 +1,6 @@
 // Bewaart de app zelf, zodat hij ook zonder internet opent.
-const CACHE = "major-laser-v5";
-const BESTANDEN = ["/", "/index.html", "/styles.css", "/app.js", "/js/geo.js", "/js/gcode.js", "/js/grbl.js", "/js/opslag.js", "/js/nep-laser.js", "/js/proefkaart.js", "/js/tekst.js", "/js/foto.js", "/js/opentype.js", "/fonts/allerta-stencil-latin-400-normal.woff", "/fonts/ibm-plex-sans-latin-400-normal.woff", "/fonts/ibm-plex-sans-latin-700-normal.woff", "/fonts/oswald-latin-400-normal.woff", "/fonts/pacifico-latin-400-normal.woff", "/fonts/roboto-slab-latin-700-normal.woff", "/manifest.webmanifest", "/icons/icon-192.png"];
+const CACHE = "major-laser-v6";
+const BESTANDEN = ["/", "/index.html", "/styles.css", "/app.js", "/js/geo.js", "/js/gcode.js", "/js/grbl.js", "/js/opslag.js", "/js/nep-laser.js", "/js/proefkaart.js", "/js/tekst.js", "/js/foto.js", "/js/omtrek.js", "/js/opentype.js", "/fonts/allerta-stencil-latin-400-normal.woff", "/fonts/ibm-plex-sans-latin-400-normal.woff", "/fonts/ibm-plex-sans-latin-700-normal.woff", "/fonts/oswald-latin-400-normal.woff", "/fonts/pacifico-latin-400-normal.woff", "/fonts/roboto-slab-latin-700-normal.woff", "/manifest.webmanifest", "/icons/icon-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BESTANDEN)));
   self.skipWaiting();
