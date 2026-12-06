@@ -1,0 +1,19 @@
+# Tests
+
+Browsertests met Playwright. Ze gebruiken de ingebouwde **proefmodus** (nagebootste GRBL-laser, `public/js/nep-laser.js`) of `tests/nep-grbl.js` (nep Web Serial-poort). Er is geen echte laser nodig.
+
+## Draaien
+1. Lokale server: `npx wrangler dev --port 8788` (eerst één keer de lokale database: `npx wrangler d1 execute major-laser --local --file migrations/0001_basis.sql`).
+2. Per test: `node tests/<naam>.js [map-voor-schermafbeeldingen]`. Andere server: `BASIS=https://... node tests/<naam>.js`.
+3. Playwright moet vindbaar zijn (`npm i playwright` of `NODE_PATH=$(npm root -g)`).
+
+## Wat ze controleren
+| Test | Controleert |
+|---|---|
+| laptop-en-iphone.js | tekenen, maten, SVG inladen, verbinden (nep), pijltjes, nulpunt, proefloop, start/pauze/stop, logboek, ontwerpen bewaren; iPhone-weergave |
+| proefmodus-iphone.js | proefmodus op iPhone-formaat: pijltjes, ga naar, proefloop, pauze, stop, logboek |
+| materialen-proefkaart.js | materiaal maken, proefkaart maken, foto erbij, vakje kiezen → materiaal, materiaal toepassen op lagen |
+| tekst-foto-zoom.js | tekst met lettertype, zoomen en knijpen, foto inladen en instellen, vloeiende kop, start en stop |
+| onderdelen-herkennen.js | foto bijsnijden, omzetten naar losse delen, één/meerdere/alle delen kiezen |
+
+Elke test print zijn bevindingen en eindigt met `fouten: []` als er geen fouten in de browser waren. Lees de uitvoer, er zijn (nog) geen harde asserts.
