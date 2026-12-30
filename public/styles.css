@@ -44,6 +44,18 @@ label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--zach
 #tekening{width:100%;height:100%;display:block;user-select:none}
 .werkvlak-info{position:absolute;left:8px;top:8px;height:44px;padding:0 10px;font-size:13px;background:#fff;border:1px solid var(--rand)}
 .delen{display:none}
+.werk:not(.frees) .alleen-frees,.werk.frees .alleen-laser{display:none!important}
+#bewerkingen{display:flex;flex-direction:column;gap:8px}
+.bewerking.uit{opacity:.55}
+.bewerking .rij .klein{flex:1 1 auto;min-width:44px;height:44px;padding:0 6px}
+.op-tekst{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:44px}
+.op-tekst span{font-size:13px;color:var(--zacht)}
+.z-jog{display:flex;flex-direction:column;gap:4px}
+.z-jog button{width:52px;height:74px;background:#fff;border:1px solid var(--rand);font-weight:600}
+.frees .jog-rij{flex-wrap:wrap}.frees .positie{font-size:20px;gap:14px;flex-wrap:wrap}
+.gezet{border:2px solid var(--groen)}
+#op-plaatje{width:100%;max-height:170px}
+#hout{width:100%;font-size:14px}
 .fout-tekst{margin:0;font-size:14px;font-weight:600;color:var(--rood)}
 .mis{color:var(--rood);font-weight:600}
 .transform{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:12px;background:#fff;border:1px solid var(--lijn)}
@@ -127,7 +139,7 @@ h1{font-size:24px;margin:0 0 8px}
 textarea{font-family:inherit;font-size:16px;padding:10px;border:1px solid var(--rand);border-radius:0;width:100%;resize:vertical;color:var(--tekst)}
 input[type=range]{height:44px;padding:0;border:0;accent-color:var(--oranje)}
 .vinkje{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--tekst);min-height:44px}
-.vinkje input{width:24px;height:24px}
+.vinkje input{width:24px;height:24px;flex:none;accent-color:var(--oranje)}
 .pixel{image-rendering:pixelated}
 .uitsnede-vak{display:flex;justify-content:center;background:var(--grond);margin-bottom:6px}
 .uitsnede-houder{position:relative;display:inline-block;overflow:hidden;touch-action:none}
@@ -145,13 +157,13 @@ input[type=range]{height:44px;padding:0;border:0;accent-color:var(--oranje)}
   .merk span,.verberg-mobiel{display:none}
   .stop{height:44px;padding:0 14px;font-size:16px}
   .stop small{display:none}
-  .tabs{position:fixed;bottom:0;left:0;right:0;background:var(--grond);border-top:1px solid var(--lijn);border-bottom:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);z-index:10}
+  .tabs{position:fixed;bottom:0;left:0;right:0;background:var(--grond);border-top:1px solid var(--lijn);border-bottom:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);z-index:10}
   .tabs a{flex-direction:column;gap:2px;font-size:11px;padding:6px 0;justify-content:center;border-bottom:0}
   .tabs a[aria-current="page"]{color:var(--oranje-tekst)}
   .werk{padding:10px 10px 100px;gap:10px}
   .gereedschap{flex:1 1 100%;flex-direction:row}
   .gereedschap button,.knop-label{flex:1;height:58px;font-size:11px}
-  .werkvlak{height:36vh;min-height:230px}
+  .werkvlak{height:33vh;min-height:230px}
   .ontwerpbalk .naam,.ontwerpbalk .mat-keuze{flex:1 1 40%;width:auto;min-width:0}
   #opslag-status:not(.mis){display:none}
   .delen{display:flex;gap:4px}

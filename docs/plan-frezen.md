@@ -1,6 +1,6 @@
 # Onderzoek 30-12-2026: verbeterpunten en plan voor Frezen
 
-Voorstel, nog niets gebouwd. Jesse beslist over de volgorde. Bron: code doorgelezen, de vijf bestaande browsertests gedraaid (geen browserfouten) en gerichte proeven met een nagebootste laser. Niet getest: een echte laser of frees.
+Jesse koos op 30-12-2026: eerst de fouten, dan Frezen. Wat er gebouwd is staat in `docs/voortgang.md`. Bron van het onderzoek: code doorgelezen, de vijf bestaande browsertests gedraaid (geen browserfouten) en gerichte proeven met een nagebootste laser. Niet getest: een echte laser of frees.
 
 ## 1. Verbeterpunten in wat er al is
 
@@ -43,8 +43,8 @@ Later: V-groef letters, DXF, meetplaatje voor Z (G38.2), freeswissel tijdens een
 
 ### Rekenvoorbeeld (moet een test worden)
 Rechthoek 100 × 60 mm buitenom, frees 3,175 mm, plaat 6 mm, 0,2 mm doorfrezen, 1 mm per gang, 600 mm/min.
-- Freesbaan (midden van de frees, rechte hoeken): 103,175 × 63,175 mm, omtrek 332,70 mm.
-- Gangen: 6,2 / 1 = 7. Freesweg 2328,9 mm, ± 3 min 53 s zonder insteken, lipjes en ijlgang.
+- Freesbaan (midden van de frees, rond om de buitenhoeken): 320 + 2π × 1,5875 = 329,97 mm.
+- Gangen: 6,2 / 1 = 7. Schuin zakken onder 5 graden: 6,2 / tan 5° = 70,87 mm. Freesweg 7 × 329,97 + 70,87 = 2380,7 mm, ± 3 min 58 s. De app rekent 2380,6 mm en 4 min 09 s, inclusief aanloop van de spindel en ijlgang.
 - Het deel wordt dan 100,000 × 60,000 mm. Binnenhoeken krijgen altijd minstens R 1,59.
 
 ### Techniek
@@ -55,7 +55,7 @@ Rechthoek 100 × 60 mm buitenom, frees 3,175 mm, plaat 6 mm, 0,2 mm doorfrezen, 
 - Foto graveren, `M4` en zacht licht horen niet op het freesscherm.
 
 ### Nog van Jesse nodig
-Merk en type frees (of een foto van machine en besturingskast), werkgebied en of er eindschakelaars op zitten. Zonder echte machine blijft alles getest met een nagebootste frees.
+Definitieve keuze van de machine. Voorbeeld van Jesse: VEVOR 300W (400 × 400 × 60 mm, 12400 tpm, max 1200 mm/min, GRBL 1.1, toerental met draaiknop volgens de productpagina). Die waarden zijn het begin en zijn instelbaar. Zonder echte machine blijft alles getest met een nagebootste frees.
 
 ## 4. Volgorde
 1. Punten 2 t/m 5 en 7 herstellen, plus inloggen.

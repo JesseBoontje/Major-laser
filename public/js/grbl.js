@@ -1,11 +1,12 @@
-// Verbinding met een GRBL-laser via USB (Web Serial, alleen Chrome/Edge op een computer).
+// Verbinding met een GRBL-machine (laser of frees) via USB (Web Serial, alleen Chrome/Edge op een computer).
 const RX_BUFFER = 120; // GRBL heeft 128 tekens buffer; iets marge.
 
 export class Grbl extends EventTarget {
   constructor() {
     super();
     this.poort = null; this.schrijver = null; this.lezer = null;
-    this.status = { staat: "Niet verbonden", mpos: [0, 0], wpos: [0, 0], wco: [0, 0] };
+    this.status = { staat: "Niet verbonden", mpos: [0, 0, 0], wpos: [0, 0, 0], wco: [0, 0, 0] };
+    this.zacht = false; // frees: eerst stilstaan, dan pas uit (anders raakt de positie kwijt)
     this.instellingen = {};
     this.wachtrij = []; this.verstuurd = []; this.totaal = 0; this.klaar = 0;
     this.bezig = false; this.pollTimer = null; this.buffer = "";
@@ -88,12 +89,12 @@ export class Grbl extends EventTarget {
 
   leesStatus(r) {
     const delen = r.slice(1, -1).split("|");
-    const s = { ...this.status, staat: delen[0].split(":")[0] };
+    const s = { ...this.status, staat: delen[0].split(":")[0], sub: delen[0].split(":")[1] };
     for (const d of delen.slice(1)) {
       const [k, v] = d.split(":"); const n = (v || "").split(",").map(Number);
       if (k === "MPos") s.mpos = n; if (k === "WPos") s.wpos = n; if (k === "WCO") s.wco = n;
-      if (k === "MPos") s.wpos = [n[0] - s.wco[0], n[1] - s.wco[1]];
-      if (k === "WPos") s.mpos = [n[0] + s.wco[0], n[1] + s.wco[1]];
+      if (k === "MPos") s.wpos = n.map((v, i) => v - (s.wco[i] || 0));
+      if (k === "WPos") s.mpos = n.map((v, i) => v + (s.wco[i] || 0));
     }
     this.status = s; this.meld("status", s);
     if (this.bezig && !this.wachtrij.length && !this.verstuurd.length && s.staat === "Idle") {
@@ -127,12 +128,16 @@ export class Grbl extends EventTarget {
     this.meld("voortgang", { klaar: 0, totaal: this.totaal });
     this.opdracht(r);
   }
+  async uit() {
+    await this.realtime("!");
+    if (this.zacht) for (let i = 0; i < 40 && !(this.status.staat === "Hold" && this.status.sub === "0") && !["Idle", "Alarm"].includes(this.status.staat); i++) await new Promise((r) => setTimeout(r, 25));
+    await this.realtime("\x18");
+  }
   // Storing tijdens een taak: alles weg, machine stil en uit.
   async storing(tekst) {
     if (!this.bezig) return;
     this.wachtrij = []; this.verstuurd = []; this.bezig = false;
-    await this.realtime("!");
-    await this.realtime("\x18");
+    await this.uit();
     this.meld("gestopt", { wasBezig: true, storing: tekst });
     this.meld("melding", { soort: "fout", tekst });
   }
@@ -141,13 +146,14 @@ export class Grbl extends EventTarget {
   // Stop: alles weg, laser direct uit (zachte reset).
   async stop() {
     this.wachtrij = []; this.verstuurd = []; const wasBezig = this.bezig; this.bezig = false;
-    await this.realtime("!");
-    await this.realtime("\x18");
+    await this.uit();
     this.meld("gestopt", { wasBezig });
   }
   ontgrendel() { this.opdracht("$X"); }
   verschuif(dx, dy, snelheid = 3000) { this.opdracht(`$J=G91 G21 X${dx} Y${dy} F${snelheid}`); }
   gaNaar(x, y, snelheid = 3000) { this.opdracht(`$J=G90 G21 X${x} Y${y} F${snelheid}`); }
+  hoogte(dz, snelheid = 300) { this.opdracht(`$J=G91 G21 Z${dz} F${snelheid}`); }
+  nulpuntZ() { this.opdracht("G10 L20 P1 Z0"); }
   nulpuntHier() { this.opdracht("G10 L20 P1 X0 Y0"); }
   nulpuntMachine() { this.opdracht("G10 L2 P1 X0 Y0"); }
 }

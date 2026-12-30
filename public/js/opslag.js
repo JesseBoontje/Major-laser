@@ -49,11 +49,11 @@ export async function ontwerpenLijst() {
   const lokaal = Object.values(lokaalLees("ontwerpen", {}));
   try {
     const opServer = await api("ontwerpen");
-    const map = new Map(lokaal.map((o) => [o.id, { id: o.id, naam: o.naam, bijgewerkt: o.bijgewerkt }]));
+    const map = new Map(lokaal.map((o) => [o.id, { id: o.id, naam: o.naam, bijgewerkt: o.bijgewerkt, soort: o.soort }]));
     for (const o of opServer) if (!map.has(o.id) || map.get(o.id).bijgewerkt < o.bijgewerkt) map.set(o.id, o);
     return [...map.values()].sort((a, b) => b.bijgewerkt - a.bijgewerkt);
   } catch {
-    return lokaal.map((o) => ({ id: o.id, naam: o.naam, bijgewerkt: o.bijgewerkt })).sort((a, b) => b.bijgewerkt - a.bijgewerkt);
+    return lokaal.map((o) => ({ id: o.id, naam: o.naam, bijgewerkt: o.bijgewerkt, soort: o.soort })).sort((a, b) => b.bijgewerkt - a.bijgewerkt);
   }
 }
 export async function ontwerpOphalen(id) {

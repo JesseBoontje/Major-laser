@@ -1,7 +1,7 @@
 # Major Laser
 
 ## Wat het is
-Een eenvoudiger en duidelijker programma dan LightBurn om een Chinese diodelaser (USB, GRBL) aan te sturen. Hobby, kleinschalig, voor Jesse.
+Een eenvoudiger en duidelijker programma dan LightBurn om een Chinese diodelaser (USB, GRBL) aan te sturen, met een eigen tabblad voor een kleine CNC-frees (GRBL). Hobby, kleinschalig, voor Jesse.
 
 ## Gebruikers en situatie
 Alleen Jesse. De laser bedienen gaat via een Windows- of Mac-laptop met een USB-kabel, in Chrome of Edge. Op de iPhone kun je instellen, ontwerpen klaarzetten, volgen, pauzeren en stoppen. Grote knoppen.
@@ -30,9 +30,12 @@ Zie docs/restklussen.md (bouwbeschrijving voor een LLM) en tests/README.md.
 - Nooit direct op main. Volg de skill functie-bouwen.
 - Geen geheime sleutels in de repo.
 - Rekenwerk (maten, tijden) altijd narekenen met een voorbeeld uit de praktijk.
-- AI mag nooit de laser starten. Starten alleen op de laptop bij de laser.
+- AI mag nooit de laser of de frees starten. Starten alleen op de laptop bij de machine.
+- Laser en frees nooit door elkaar: de laser werkt met `$32=1`, de frees met `$32=0`. De app weigert te starten als dat niet klopt.
 
 ## Beslissingen
+- 2026-12-30: frees erbij in een eigen tabblad, werkwijze van EZ-CAM (tekening, bewerkingen, controleren, frezen). Voorbeeldmachine: VEVOR 300W, 400 × 400 × 60 mm; definitieve keuze volgt.
+- 2026-12-30: ClipperLib (Boost-licentie) voor het verschuiven van freesbanen.
 - 2026-12-04: webapp voor Windows en Mac, diodelaser met USB.
 - 2026-12-05: database bij Cloudflare (D1), inloggen via Cloudflare Access met mailcode.
 - 2026-12-05: eerst zonder wifi-kastje, later toe te voegen.

@@ -12,6 +12,8 @@ import proefkaartJs from "../public/js/proefkaart.js";
 import tekstJs from "../public/js/tekst.js";
 import fotoJs from "../public/js/foto.js";
 import omtrekJs from "../public/js/omtrek.js";
+import freesJs from "../public/js/frees.js";
+import clipperJs from "../public/js/clipper.js";
 import opentypeJs from "../public/js/opentype.js";
 import font0 from "../public/fonts/allerta-stencil-latin-400-normal.woff";
 import font1 from "../public/fonts/ibm-plex-sans-latin-400-normal.woff";
@@ -41,6 +43,8 @@ const BESTANDEN = {
   "/js/tekst.js": [tekstJs, JS],
   "/js/foto.js": [fotoJs, JS],
   "/js/omtrek.js": [omtrekJs, JS],
+  "/js/frees.js": [freesJs, JS],
+  "/js/clipper.js": [clipperJs, JS],
   "/js/opentype.js": [opentypeJs, JS],
   "/fonts/allerta-stencil-latin-400-normal.woff": [font0, "font/woff"],
   "/fonts/ibm-plex-sans-latin-400-normal.woff": [font1, "font/woff"],
@@ -67,7 +71,7 @@ async function api(request, env, pad) {
     } catch { return json({ ok: true, database: false }, 503); }
   }
   if (pad === "ontwerpen" && m === "GET") {
-    const r = await env.DB.prepare("SELECT id, naam, bijgewerkt FROM ontwerpen ORDER BY bijgewerkt DESC LIMIT 500").all();
+    const r = await env.DB.prepare("SELECT id, naam, bijgewerkt, json_extract(data, '$.soort') AS soort FROM ontwerpen ORDER BY bijgewerkt DESC LIMIT 500").all();
     return json(r.results);
   }
   const o = /^ontwerpen\/([\w-]{1,40})$/.exec(pad);

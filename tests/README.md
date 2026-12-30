@@ -3,7 +3,7 @@
 Browsertests met Playwright. Ze gebruiken de ingebouwde **proefmodus** (nagebootste GRBL-laser, `public/js/nep-laser.js`) of `tests/nep-grbl.js` (nep Web Serial-poort). Er is geen echte laser nodig.
 
 ## Draaien
-1. Lokale server: `npx wrangler dev --port 8788` (eerst één keer de lokale database: `npx wrangler d1 execute major-laser --local --file migrations/0001_basis.sql`).
+1. Lokale server: `npx wrangler dev --port 8788` (eerst één keer de lokale database: `npx wrangler d1 execute major-laser --local --file migrations/0001_basis.sql`, daarna hetzelfde met `0002_machines_frezen.sql`).
 2. Per test: `node tests/<naam>.js [map-voor-schermafbeeldingen]`. Andere server: `BASIS=https://... node tests/<naam>.js`.
 3. Playwright moet vindbaar zijn (`npm i playwright` of `NODE_PATH=$(npm root -g)`).
 
@@ -15,5 +15,8 @@ Browsertests met Playwright. Ze gebruiken de ingebouwde **proefmodus** (nageboot
 | materialen-proefkaart.js | materiaal maken, proefkaart maken, foto erbij, vakje kiezen → materiaal, materiaal toepassen op lagen |
 | tekst-foto-zoom.js | tekst met lettertype, zoomen en knijpen, foto inladen en instellen, vloeiende kop, start en stop |
 | onderdelen-herkennen.js | foto bijsnijden, omzetten naar losse delen, één/meerdere/alle delen kiezen |
+| storingen-en-opslag.js | storing stopt de taak, volle opslag, werkgebied, gaten eerst, wissen op twee apparaten |
+| frees-banen.js | maten, lipjes, kamer met eiland, boren en foutmeldingen van de freesbanen, nagemeten in de simulatie |
+| frezen-scherm.js | het hele tabblad Frezen in proefmodus, met freeswissel, stop en logboek |
 
-Elke test print zijn bevindingen en eindigt met `fouten: []` als er geen fouten in de browser waren. Lees de uitvoer, er zijn (nog) geen harde asserts.
+Deze drie stoppen met een foutcode als iets niet klopt. Elke andere test print zijn bevindingen en eindigt met `fouten: []` als er geen fouten in de browser waren. Lees de uitvoer, er zijn (nog) geen harde asserts.
