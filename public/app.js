@@ -3,7 +3,7 @@ import { uid, nieuweRechthoek, nieuweCirkel, nieuwPad, wereldLijnen, kaderVan, k
 import { LETTERTYPES, tekstNaarLijnen } from "./js/tekst.js";
 import { zoekOmtrekken } from "./js/omtrek.js";
 import { FOTO_MODI, STANDAARD_FOTO, laadFotoBestand, laadBeeld, rasterVan, voorbeeldUrl, rasterMaat } from "./js/foto.js";
-import { maakTaak, maakProefloop, tijdTekst } from "./js/gcode.js";
+import { maakTaak, maakProefloop, tijdTekst, buitenBed } from "./js/gcode.js";
 import { Grbl } from "./js/grbl.js";
 import * as opslag from "./js/opslag.js";
 import { maakNepPoort } from "./js/nep-laser.js";
@@ -29,8 +29,12 @@ function standaardLagen() {
   ];
 }
 function nieuwOntwerp() {
-  return { id: uid(), naam: "Naamloos", lagen: standaardLagen(), vormen: [], werkgebied: { w: 400, h: 400 }, bijgewerkt: Date.now() };
+  return { id: uid(), naam: "Naamloos", lagen: standaardLagen(), vormen: [], werkgebied: bed(), bijgewerkt: Date.now() };
 }
+// Machines: het werkgebied hoort bij de machine, niet bij het ontwerp.
+const machines = opslag.verzameling("machines");
+const machine = (id = "laser") => machines.lokaal().find((m) => m.id === id) || { id, naam: "Laser", w: 400, h: 400 };
+const bed = (id) => { const { w, h } = machine(id); return { w, h }; };
 let ontwerp = opslag.lokaalLees("huidig", null) || nieuwOntwerp();
 let actieveLaag = ontwerp.lagen[0].id;
 let selectie = new Set();
@@ -56,7 +60,10 @@ function gewijzigd({ tekenen = true } = {}) {
 async function bewaarInDatabase() {
   opslag.lokaalSchrijf("huidig", ontwerp);
   const r = await opslag.ontwerpOpslaan(structuredClone(ontwerp));
-  $("opslag-status").textContent = r.opgeslagen ? "Opgeslagen" : "Op dit apparaat bewaard, database volgt";
+  $("opslag-status").textContent = r.opgeslagen ? "Opgeslagen" : r.vol ? "Niet bewaard" : "Op dit apparaat bewaard, database volgt";
+  $("opslag-status").classList.toggle("mis", !!r.vol);
+  if (r.vol) meld("Dit ontwerp is niet bewaard: de opslag van dit apparaat is vol en de database is niet bereikbaar. Laat de app open tot er weer internet is.", "fout");
+  clearTimeout(syncTimer); if (r.vol) syncTimer = setTimeout(bewaarInDatabase, 15000);
 }
 
 // ---------- Tekenen op het werkvlak ----------
@@ -154,7 +161,7 @@ function teken() {
     el("circle", { id: "kop-stip", cx: x, cy: -y, r: 5 * px, fill: "#FF6A13", "pointer-events": "none" }, svg);
     el("circle", { id: "kop-ring", cx: x, cy: -y, r: 11 * px, fill: "none", stroke: "#FF6A13", "stroke-width": 1.5 * px, "pointer-events": "none" }, svg);
   }
-  $("werkvlak-info").textContent = `Werkgebied ${w} × ${h} mm · raster 10 mm`;
+  $("bed").textContent = `Werkgebied ${w} × ${h} mm`;
   werkTransformBij();
 }
 
@@ -613,12 +620,16 @@ laser.addEventListener("status", ({ detail: s }) => {
 laser.addEventListener("verbonden", () => {
   meld(laser.proef ? "Proefmodus aan: een nagebootste laser. Er wordt niets echt gelaserd." : "Laser verbonden.");
   $("verbind").textContent = "Verbreek"; $("proefmodus").textContent = laser.proef ? "Proefmodus uit" : "Proefmodus (nagebootste laser)";
-  $("paneel-positie").hidden = false; werkKnoppenBij();
+  zetPositie(true); werkKnoppenBij();
 });
 laser.addEventListener("verbroken", () => {
   $("verbind").textContent = "Verbind laser"; $("proefmodus").textContent = "Proefmodus (nagebootste laser)";
-  $("pos-x").textContent = "X –"; $("pos-y").textContent = "Y –"; $("paneel-positie").hidden = !kanUsb; kopPositie = null; teken(); werkKnoppenBij();
+  $("pos-x").textContent = "X –"; $("pos-y").textContent = "Y –"; zetPositie(kanUsb); kopPositie = null; teken(); werkKnoppenBij();
 });
+function zetPositie(aan) {
+  $("paneel-positie").hidden = $("deel-kop").hidden = !aan;
+  if (!aan && $("scherm-laser").dataset.deel === "kop") toonDeel("taak");
+}
 $("proefmodus").addEventListener("click", async () => {
   try {
     if (laser.verbonden) { if (laser.bezig) await laser.stop(); await laser.verbreek(); }
@@ -628,7 +639,7 @@ $("proefmodus").addEventListener("click", async () => {
 laser.addEventListener("melding", ({ detail }) => meld(detail.tekst, detail.soort));
 laser.addEventListener("instellingen", ({ detail: i }) => {
   if (i["30"]) instellingen.sMax = i["30"];
-  if (i["32"] === 0) meld("Let op: de lasermodus staat uit op de laser ($32=0). Vraag mij om hulp voordat je gaat snijden.", "fout");
+  werkKnoppenBij();
 });
 laser.addEventListener("voortgang", ({ detail: { klaar, totaal } }) => {
   $("voortgang").hidden = false; const p = totaal ? Math.round((klaar / totaal) * 100) : 0;
@@ -645,8 +656,8 @@ laser.addEventListener("klaar", () => {
   laatsteTaak = null; werkKnoppenBij();
 });
 laser.addEventListener("gestopt", ({ detail }) => {
-  $("voortgang-tekst").textContent = "Gestopt.";
-  if (detail.wasBezig && laatsteTaak?.echt) opslag.logboekToevoegen({ id: uid(), tijd: Date.now(), proef: laser.proef, ontwerp: ontwerp.naam, materiaal: materialen.lokaal().find((m) => m.id === ontwerp.materiaal)?.naam || null, duurSec: Math.round((Date.now() - taakStart) / 1000), resultaat: "gestopt" });
+  $("voortgang-tekst").textContent = detail.storing ? "Gestopt door een storing. " + detail.storing : "Gestopt.";
+  if (detail.wasBezig && laatsteTaak?.echt) opslag.logboekToevoegen({ id: uid(), tijd: Date.now(), proef: laser.proef, ontwerp: ontwerp.naam, materiaal: materialen.lokaal().find((m) => m.id === ontwerp.materiaal)?.naam || null, duurSec: Math.round((Date.now() - taakStart) / 1000), resultaat: detail.storing ? "storing" : "gestopt", reden: detail.storing || null });
   laatsteTaak = null; gepauzeerd = false; werkKnoppenBij();
 });
 
@@ -684,19 +695,26 @@ $("startpunt").value = opslag.lokaalLees("startpunt", "kop");
 function taakOpties() {
   return { lagen: ontwerp.lagen, vormen: ontwerp.vormen, sMax: instellingen.sMax, startpunt: $("startpunt").value, vastpuntIndex: vastpuntTaak, rasters: fotoRasters() };
 }
+$("stand-om").addEventListener("click", () => { try { laser.opdracht("$32=1"); laser.vraagInstellingen(); } catch (e) { meld(e.message, "fout"); } });
+let taakFout = null;
 function werkTaakInfoBij() {
   bouwNegen($("taak-vast"), vastpuntTaak, (i) => { vastpuntTaak = i; opslag.lokaalSchrijf("vastpuntTaak", i); werkTaakInfoBij(); });
   $("taak-vast").parentElement.hidden = $("startpunt").value !== "kop";
-  try { const t = maakTaak(taakOpties()); $("taak-tijd").textContent = "± " + tijdTekst(t.tijdSec); }
+  taakFout = null;
+  try { const t = maakTaak(taakOpties()); $("taak-tijd").textContent = "± " + tijdTekst(t.tijdSec); taakFout = buitenBed(t.kader, bed(), $("startpunt").value); }
   catch { $("taak-tijd").textContent = "–"; }
   werkKnoppenBij();
 }
 function werkKnoppenBij() {
   const klaar = laser.verbonden && laser.status.staat === "Idle" && !laser.bezig;
   const loopt = laser.verbonden && (laser.bezig || ["Run", "Hold", "Jog"].includes(laser.status.staat));
-  $("start").disabled = !klaar || !ontwerp.vormen.length;
-  $("proef-donker").disabled = !klaar || !ontwerp.vormen.length;
-  $("proef-licht").disabled = !klaar || !ontwerp.vormen.length;
+  // GRBL kent een stand voor laser en een voor frees. In de freesstand blijft de laser branden tussen de lijnen.
+  const verkeerd = laser.verbonden && laser.instellingen["32"] === 0;
+  $("stand-om").hidden = !verkeerd; $("stand-om").disabled = !klaar;
+  const fout = verkeerd ? "De machine staat in de freesstand. Zet hem eerst op laser." : taakFout;
+  const mag = klaar && !!ontwerp.vormen.length && !fout;
+  $("start").disabled = $("proef-donker").disabled = $("proef-licht").disabled = !mag;
+  $("taak-fout").hidden = !fout; $("taak-fout").textContent = fout || "";
   $("pauze").disabled = !loopt;
   $("pauze").textContent = gepauzeerd ? "VERDER" : "PAUZE";
   $("stop").disabled = !laser.verbonden;
@@ -706,9 +724,16 @@ function werkKnoppenBij() {
     : !laser.verbonden ? "Tik bovenaan op Verbind laser en kies de USB-poort van de laser."
     : !ontwerp.vormen.length ? "Teken of laad eerst iets in." : "";
 }
+// De laptop mag tijdens een taak niet in slaap vallen.
+let wakker = null;
+async function houdWakker() { try { if (!wakker || wakker.released) wakker = await navigator.wakeLock?.request("screen"); } catch {} }
+const laatSlapen = () => { try { wakker?.release(); } catch {} wakker = null; };
+laser.addEventListener("klaar", laatSlapen); laser.addEventListener("gestopt", laatSlapen);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && laser.bezig) houdWakker(); });
+
 function draai(regels, echt) {
   taakAnker = ontwerp.vormen.length ? vastpunt(kaderVanVormen(ontwerp.vormen), vastpuntTaak) : null;
-  try { laatsteTaak = { ...(echt || {}), echt: !!echt }; taakStart = Date.now(); gepauzeerd = false; laser.startTaak(regels); werkKnoppenBij(); }
+  try { laatsteTaak = { ...(echt || {}), echt: !!echt }; taakStart = Date.now(); gepauzeerd = false; laser.startTaak(regels); houdWakker(); toonDeel("taak"); werkKnoppenBij(); }
   catch (e) { laatsteTaak = null; meld(e.message, "fout"); }
 }
 $("proef-donker").addEventListener("click", () => { try { const t = maakTaak(taakOpties()); draai(maakProefloop(t.kader, { licht: false, snelheid: instellingen.proefSnelheid, startpunt: $("startpunt").value })); } catch (e) { meld(e.message, "fout"); } });
@@ -744,7 +769,7 @@ async function tekenOntwerpen() {
   }
 }
 function laadOntwerp(o) {
-  ontwerp = o; actieveLaag = o.lagen[0].id; selectie.clear(); beeld = null;
+  ontwerp = o; ontwerp.werkgebied = bed(); actieveLaag = o.lagen[0].id; selectie.clear(); beeld = null;
   $("ontwerp-naam").value = o.naam; opslag.lokaalSchrijf("huidig", o); vulMateriaalKeuze();
   tekenLagen(); pasZichtAan(); teken(); werkTaakInfoBij();
 }
@@ -757,7 +782,7 @@ async function tekenLogboek() {
   for (const r of lijst) {
     const d = document.createElement("div"); d.className = "item";
     d.innerHTML = `<div class="tekst"><b></b><span></span></div>`;
-    d.querySelector("b").textContent = r.ontwerp + (r.resultaat === "gestopt" ? " (gestopt)" : "") + (r.proef ? " · proefmodus" : "");
+    d.querySelector("b").textContent = r.ontwerp + (r.resultaat === "gestopt" ? " (gestopt)" : r.resultaat === "storing" ? " (storing)" : "") + (r.proef ? " · proefmodus" : "");
     const lagen = (r.materiaal ? r.materiaal + " · " : "") + (r.lagen || []).map((l) => `${l.naam} ${l.vermogen}% ${l.snelheid}`).join(" · ");
     d.querySelector("span").textContent = `${new Date(r.tijd).toLocaleString("nl-NL", { dateStyle: "medium", timeStyle: "short" })} · ${tijdTekst(r.duurSec || 0)}${lagen ? " · " + lagen : ""}`;
     houder.appendChild(d);
@@ -910,6 +935,27 @@ function openKies(k) {
   $("dlg-kies").showModal();
 }
 
+// ---------- Werkgebied ----------
+$("bed").addEventListener("click", () => { const f = $("form-bed"), b = bed(); f.w.value = b.w; f.h.value = b.h; $("dlg-bed").showModal(); });
+$("form-bed").addEventListener("submit", async (e) => {
+  if (e.submitter?.value !== "ok") return;
+  const w = getal(e.target.w.value), h = getal(e.target.h.value);
+  if (!(w >= 50 && w <= 3000 && h >= 50 && h <= 3000)) { e.preventDefault(); return meld("Vul maten in tussen 50 en 3000 mm."); }
+  await machines.opslaan({ ...machine(), w, h }); zetBed();
+});
+function zetBed() {
+  const b = bed(); if (b.w === ontwerp.werkgebied.w && b.h === ontwerp.werkgebied.h) return;
+  ontwerp.werkgebied = b; beeld = null; pasZichtAan(); teken(); werkTaakInfoBij();
+}
+
+// ---------- Delen op de telefoon: één paneel tegelijk ----------
+function toonDeel(d) {
+  $("scherm-laser").dataset.deel = d;
+  document.querySelectorAll("#delen button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.deel === d));
+}
+$("delen").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) toonDeel(b.dataset.deel); });
+toonDeel("maten");
+
 // ---------- Schermen ----------
 function toonScherm() {
   const tab = (location.hash || "#laser").slice(1);
@@ -935,8 +981,8 @@ window.addEventListener("offline", checkDatabase);
 window.addEventListener("beforeunload", (e) => { if (laser.bezig) { e.preventDefault(); e.returnValue = ""; } });
 
 // Start
-if (!kanUsb) $("paneel-positie").hidden = true;
+zetPositie(kanUsb);
 $("ontwerp-naam").value = ontwerp.naam;
-tekenLagen(); toonScherm(); werkTaakInfoBij(); checkDatabase(); vulMateriaalKeuze(); materialen.lijst().then(vulMateriaalKeuze);
+tekenLagen(); toonScherm(); werkTaakInfoBij(); checkDatabase(); vulMateriaalKeuze(); zetBed(); machines.lijst().then(zetBed); materialen.lijst().then(vulMateriaalKeuze);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 window.__majorLaser = { laser, get ontwerp() { return ontwerp; } }; // voor testen

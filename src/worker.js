@@ -89,8 +89,8 @@ async function api(request, env, pad) {
     }
     if (m === "DELETE") { await env.DB.prepare("DELETE FROM ontwerpen WHERE id = ?").bind(id).run(); return json({ ok: true }); }
   }
-  // Materialen en proefkaarten: lijst, opslaan, wissen.
-  const v = /^(materialen|proefkaarten)(?:\/([\w-]{1,40}))?$/.exec(pad);
+  // Materialen, proefkaarten, machines en frezen: lijst, opslaan, wissen.
+  const v = /^(materialen|proefkaarten|machines|frezen)(?:\/([\w-]{1,40}))?$/.exec(pad);
   if (v) {
     const tabel = v[1], id = v[2];
     if (!id && m === "GET") {
@@ -102,9 +102,9 @@ async function api(request, env, pad) {
       if (tekst.length > 1_500_000) return json({ fout: "Te groot" }, 413);
       let d; try { d = JSON.parse(tekst); } catch { return json({ fout: "Ongeldig" }, 400); }
       const tijd = Number(d.bijgewerkt) || Date.now();
-      if (tabel === "materialen")
-        await env.DB.prepare("INSERT INTO materialen (id, naam, data, bijgewerkt) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET naam = ?2, data = ?3, bijgewerkt = ?4 WHERE excluded.bijgewerkt >= materialen.bijgewerkt")
-          .bind(id, String(d.naam || "Materiaal").slice(0, 120), tekst, tijd).run();
+      if (tabel !== "proefkaarten")
+        await env.DB.prepare(`INSERT INTO ${tabel} (id, naam, data, bijgewerkt) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET naam = ?2, data = ?3, bijgewerkt = ?4 WHERE excluded.bijgewerkt >= ${tabel}.bijgewerkt`)
+          .bind(id, String(d.naam || "Naamloos").slice(0, 120), tekst, tijd).run();
       else
         await env.DB.prepare("INSERT INTO proefkaarten (id, nummer, data, bijgewerkt) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET nummer = ?2, data = ?3, bijgewerkt = ?4 WHERE excluded.bijgewerkt >= proefkaarten.bijgewerkt")
           .bind(id, Number(d.nummer) || 0, tekst, tijd).run();

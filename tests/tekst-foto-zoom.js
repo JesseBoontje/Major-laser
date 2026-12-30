@@ -41,7 +41,7 @@ const S = process.argv[2] || os.tmpdir();
   console.log('lagen:', await p.evaluate(() => window.__majorLaser.ontwerp.lagen.map(l => l.naam)), '| plaatjes:', await p.evaluate(() => document.querySelectorAll('#tekening image').length), '| tijd:', await p.innerText('#taak-tijd'));
   await p.screenshot({ path: S + '/f6-foto.png' });
   // Proefmodus, proefloop, vloeiende kop
-  await p.click('#proefmodus'); await p.waitForTimeout(800);
+  await p.click('[data-deel=taak]'); await p.click('#proefmodus'); await p.waitForTimeout(800);
   await p.click('#proef-donker'); await p.waitForTimeout(300);
   const xs = []; for (let i = 0; i < 20; i++) { xs.push(await p.evaluate(() => document.getElementById('kop-stip')?.getAttribute('cx'))); await p.waitForTimeout(50); }
   console.log('kop-standen in 1 s:', new Set(xs).size, 'verschillend');

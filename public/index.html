@@ -56,13 +56,16 @@
     </div>
     <div class="werkvlak" id="werkvlak">
       <svg id="tekening" xmlns="http://www.w3.org/2000/svg"></svg>
-      <div class="werkvlak-info num" id="werkvlak-info"></div>
+      <button type="button" class="werkvlak-info num" id="bed" aria-label="Werkgebied instellen"></button>
       <div class="zoom" aria-label="Zoomen">
         <button type="button" id="zoom-uit" aria-label="Uitzoomen">−</button>
         <button type="button" id="zoom-in" aria-label="Inzoomen">+</button>
         <button type="button" id="zoom-werkstuk">Werkstuk</button>
         <button type="button" id="zoom-alles">Alles</button>
       </div>
+    </div>
+    <div class="delen" id="delen">
+      <button type="button" data-deel="maten">Maten</button><button type="button" data-deel="lagen">Lagen</button><button type="button" data-deel="kop" id="deel-kop">Kop</button><button type="button" data-deel="taak">Taak</button>
     </div>
     <div class="transform" id="transform">
       <span class="sel-naam" id="sel-naam">Niets geselecteerd</span>
@@ -79,7 +82,7 @@
   </div>
 
   <aside class="paneel-kolom">
-    <section class="paneel">
+    <section class="paneel" id="paneel-lagen">
       <div class="paneel-kop"><h2>LAGEN</h2><button type="button" class="klein" id="laag-erbij">+ Laag</button></div>
       <div id="lagen"></div>
       <button type="button" class="knop-licht" id="naar-laag">Selectie naar actieve laag</button>
@@ -123,6 +126,8 @@
         <button type="button" class="start" id="start">START</button>
         <button type="button" class="pauze" id="pauze">PAUZE</button>
       </div>
+      <p class="fout-tekst" id="taak-fout" role="alert" hidden></p>
+      <button type="button" class="knop-licht" id="stand-om" hidden>Zet machine op laser</button>
       <p class="zacht klein-tekst" id="taak-uitleg"></p>
       <button type="button" class="knop-licht" id="proefmodus">Proefmodus (nagebootste laser)</button>
     </section>
@@ -140,6 +145,14 @@
   <p class="zacht klein-tekst uitleg-blok">Een proefkaart is een raster vakjes met elk een eigen vermogen en snelheid. De stand wordt erbij gegraveerd. Maak er een foto van en kies het mooiste vakje: dat wordt je vaste instelling.</p>
   <div id="proefkaarten-lijst"></div>
 </section>
+
+<dialog id="dlg-bed" class="dialoog">
+  <form method="dialog" id="form-bed">
+    <h2>Werkgebied</h2>
+    <div class="twee"><label>Breedte mm<input name="w" inputmode="decimal"></label><label>Diepte mm<input name="h" inputmode="decimal"></label></div>
+    <div class="rij"><button type="button" class="knop-licht" data-sluit>Annuleren</button><button class="knop" value="ok">Bewaren</button></div>
+  </form>
+</dialog>
 
 <dialog id="dlg-tekst" class="dialoog">
   <form method="dialog" id="form-tekst">

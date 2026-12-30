@@ -35,7 +35,9 @@ export class Grbl extends EventTarget {
     try { this.schrijver && this.schrijver.releaseLock(); } catch {}
     try { this.poort && (await this.poort.close()); } catch {}
     this.poort = null; this.schrijver = null; this.lezer = null;
+    const wasBezig = this.bezig;
     this.wachtrij = []; this.verstuurd = []; this.bezig = false;
+    if (wasBezig) this.meld("gestopt", { wasBezig, storing: "De verbinding met de machine viel weg." });
     this.status = { ...this.status, staat: "Niet verbonden" };
     this.meld("status", this.status); this.meld("verbroken");
   }
@@ -63,6 +65,8 @@ export class Grbl extends EventTarget {
     if (regel.startsWith("<")) return this.leesStatus(regel);
     if (regel === "ok" || regel.startsWith("error")) {
       this.verstuurd.shift();
+      // Een geweigerde regel tijdens een taak: niet doorgaan met de rest.
+      if (regel.startsWith("error") && this.bezig) return this.storing(`De machine weigerde een opdracht (${regel}). De taak is gestopt.`);
       if (this.bezig) { this.klaar++; this.meld("voortgang", { klaar: this.klaar, totaal: this.totaal }); }
       if (regel.startsWith("error")) this.meld("melding", { soort: "fout", tekst: `Laser meldt ${regel}` });
       this.pomp();
@@ -70,8 +74,16 @@ export class Grbl extends EventTarget {
     }
     const m = /^\$(\d+)=([\d.]+)/.exec(regel);
     if (m) { this.instellingen[m[1]] = parseFloat(m[2]); this.meld("instellingen", this.instellingen); return; }
-    if (regel.startsWith("ALARM")) this.meld("melding", { soort: "fout", tekst: "De laser staat in alarm. Tik op Ontgrendelen." });
-    if (regel.startsWith("Grbl")) { this.verstuurd = []; }
+    if (regel.startsWith("ALARM")) {
+      if (this.bezig) return this.storing("De machine staat in alarm. De taak is gestopt. Controleer de positie en tik op Ontgrendelen.");
+      this.wachtrij = [];
+      this.meld("melding", { soort: "fout", tekst: "De machine staat in alarm. Tik op Ontgrendelen." });
+    }
+    if (regel.startsWith("Grbl")) {
+      // Onverwacht opnieuw opgestart (stroom of kabel): de taak is dan weg.
+      if (this.bezig && this.klaar + this.verstuurd.length > 0) return this.storing("De machine is opnieuw opgestart. De taak is gestopt.");
+      this.verstuurd = [];
+    }
   }
 
   leesStatus(r) {
@@ -114,6 +126,15 @@ export class Grbl extends EventTarget {
     this.totaal = r.length; this.klaar = 0; this.bezig = true;
     this.meld("voortgang", { klaar: 0, totaal: this.totaal });
     this.opdracht(r);
+  }
+  // Storing tijdens een taak: alles weg, machine stil en uit.
+  async storing(tekst) {
+    if (!this.bezig) return;
+    this.wachtrij = []; this.verstuurd = []; this.bezig = false;
+    await this.realtime("!");
+    await this.realtime("\x18");
+    this.meld("gestopt", { wasBezig: true, storing: tekst });
+    this.meld("melding", { soort: "fout", tekst });
   }
   pauze() { this.realtime("!"); }
   verder() { this.realtime("~"); }

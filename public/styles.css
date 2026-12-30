@@ -42,7 +42,10 @@ label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--zach
 .ontwerpbalk .naam{flex:1;max-width:380px}
 .werkvlak{position:relative;background:#fff;border:1px solid var(--lijn);height:min(62vh,640px);min-height:320px;overflow:hidden;touch-action:none}
 #tekening{width:100%;height:100%;display:block;user-select:none}
-.werkvlak-info{position:absolute;left:10px;top:8px;font-size:12px;color:var(--zacht);pointer-events:none}
+.werkvlak-info{position:absolute;left:8px;top:8px;height:44px;padding:0 10px;font-size:13px;background:#fff;border:1px solid var(--rand)}
+.delen{display:none}
+.fout-tekst{margin:0;font-size:14px;font-weight:600;color:var(--rood)}
+.mis{color:var(--rood);font-weight:600}
 .transform{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:12px;background:#fff;border:1px solid var(--lijn)}
 .transform label{width:86px}
 .sel-naam{font-weight:600;font-size:14px;align-self:center;min-width:130px}
@@ -148,7 +151,13 @@ input[type=range]{height:44px;padding:0;border:0;accent-color:var(--oranje)}
   .werk{padding:10px 10px 100px;gap:10px}
   .gereedschap{flex:1 1 100%;flex-direction:row}
   .gereedschap button,.knop-label{flex:1;height:58px;font-size:11px}
-  .werkvlak{height:52vh}
+  .werkvlak{height:36vh;min-height:230px}
+  .ontwerpbalk .naam,.ontwerpbalk .mat-keuze{flex:1 1 40%;width:auto;min-width:0}
+  #opslag-status:not(.mis){display:none}
+  .delen{display:flex;gap:4px}
+  .delen button{flex:1;height:44px;background:#fff;border:1px solid var(--rand);font-size:15px}
+  .delen button[aria-pressed="true"]{background:var(--tekst);color:#fff;border-color:var(--tekst)}
+  .werk:not([data-deel="maten"]) .transform,.werk:not([data-deel="lagen"]) #paneel-lagen,.werk:not([data-deel="kop"]) #paneel-positie,.werk:not([data-deel="taak"]) #paneel-taak{display:none}
   .transform label{width:calc(50% - 5px)}
   .sel-naam{flex:1 1 100%}
   .kies-knoppen{flex:1 1 100%}
