@@ -5,11 +5,12 @@ export function lokaalLees(sleutel, standaard) {
   try { const v = localStorage.getItem(LOKAAL + sleutel); return v ? JSON.parse(v) : standaard; } catch { return standaard; }
 }
 export function lokaalSchrijf(sleutel, waarde) {
-  try { localStorage.setItem(LOKAAL + sleutel, JSON.stringify(waarde)); } catch {}
+  try { localStorage.setItem(LOKAAL + sleutel, JSON.stringify(waarde)); return true; } catch { return false; }
 }
 
 async function api(pad, opties = {}) {
   const r = await fetch("/api/" + pad, { headers: { "content-type": "application/json" }, ...opties });
+  if (r.status === 401) window.dispatchEvent(new Event("niet-ingelogd"));
   if (!r.ok) throw new Error("Database niet bereikbaar");
   return r.json();
 }
@@ -17,9 +18,22 @@ async function api(pad, opties = {}) {
 // Ontwerpen. Wat nog niet naar de database kon, staat in de lijst 'teVersturen'.
 export async function ontwerpOpslaan(ontwerp) {
   ontwerp.bijgewerkt = Date.now();
-  const alle = lokaalLees("ontwerpen", {}); alle[ontwerp.id] = ontwerp; lokaalSchrijf("ontwerpen", alle);
-  const wacht = new Set(lokaalLees("teVersturen", [])); wacht.add(ontwerp.id); lokaalSchrijf("teVersturen", [...wacht]);
-  return synchroniseer();
+  const wacht = new Set(lokaalLees("teVersturen", [])); wacht.add(ontwerp.id);
+  const alle = lokaalLees("ontwerpen", {}); alle[ontwerp.id] = ontwerp;
+  let past = lokaalSchrijf("ontwerpen", alle);
+  if (!past) {
+    // Vol: ontwerpen die al in de database staan hoeven hier niet bewaard te blijven.
+    for (const o of Object.values(alle).sort((a, b) => a.bijgewerkt - b.bijgewerkt)) {
+      if (wacht.has(o.id)) continue;
+      try { const s = await api("ontwerpen/" + o.id); if (!(s.bijgewerkt >= o.bijgewerkt)) continue; } catch { continue; }
+      delete alle[o.id];
+      if ((past = lokaalSchrijf("ontwerpen", alle))) break;
+    }
+  }
+  if (past) { lokaalSchrijf("teVersturen", [...wacht]); return synchroniseer(); }
+  // Past echt niet op dit apparaat: dan rechtstreeks naar de database.
+  try { await api("ontwerpen/" + ontwerp.id, { method: "PUT", body: JSON.stringify(ontwerp) }); return { opgeslagen: true, wachtend: 0 }; }
+  catch { return { opgeslagen: false, vol: true, wachtend: 1 }; }
 }
 export async function synchroniseer() {
   const wacht = lokaalLees("teVersturen", []), alle = lokaalLees("ontwerpen", {}), over = [];
@@ -36,11 +50,11 @@ export async function ontwerpenLijst() {
   const lokaal = Object.values(lokaalLees("ontwerpen", {}));
   try {
     const opServer = await api("ontwerpen");
-    const map = new Map(lokaal.map((o) => [o.id, { id: o.id, naam: o.naam, bijgewerkt: o.bijgewerkt }]));
+    const map = new Map(lokaal.map((o) => [o.id, { id: o.id, naam: o.naam, bijgewerkt: o.bijgewerkt, soort: o.soort }]));
     for (const o of opServer) if (!map.has(o.id) || map.get(o.id).bijgewerkt < o.bijgewerkt) map.set(o.id, o);
     return [...map.values()].sort((a, b) => b.bijgewerkt - a.bijgewerkt);
   } catch {
-    return lokaal.map((o) => ({ id: o.id, naam: o.naam, bijgewerkt: o.bijgewerkt })).sort((a, b) => b.bijgewerkt - a.bijgewerkt);
+    return lokaal.map((o) => ({ id: o.id, naam: o.naam, bijgewerkt: o.bijgewerkt, soort: o.soort })).sort((a, b) => b.bijgewerkt - a.bijgewerkt);
   }
 }
 export async function ontwerpOphalen(id) {
@@ -84,11 +98,12 @@ export function verzameling(naam) {
       await sync();
       const alle = lees();
       try {
-        for (const o of await api(naam)) if (!alle[o.id] || alle[o.id].bijgewerkt < o.bijgewerkt) alle[o.id] = o;
-        const wacht = new Set(lokaalLees(wachtSleutel, []));
-        // Wat op de server gewist is en hier niet meer wacht, ook hier weg.
+        const server = await api(naam), wacht = new Set(lokaalLees(wachtSleutel, []));
+        for (const o of server) if (!wacht.has(o.id) && (!alle[o.id] || alle[o.id].bijgewerkt < o.bijgewerkt)) alle[o.id] = o;
+        // Op een ander apparaat gewist en hier niet meer in de wacht: ook hier weg.
+        // De server geeft er hooguit 500; bij een volle lijst weten we niet wat er ontbreekt.
+        if (server.length < 500) { const ids = new Set(server.map((o) => o.id)); for (const id of Object.keys(alle)) if (!ids.has(id) && !wacht.has(id)) delete alle[id]; }
         schrijf(alle);
-        void wacht;
       } catch {}
       return Object.values(alle).sort((a, b) => b.bijgewerkt - a.bijgewerkt);
     },

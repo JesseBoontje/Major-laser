@@ -46,3 +46,19 @@ Af (getest met nagebootste laser, iPhone-formaat, geen fouten):
 - Proefkaart: raster met vermogen x snelheid, elk vakje met eigen instelling, waarden erbij gegraveerd. Voorbeeld 5x5: ca. 79 x 77 mm, ± 12 min.
 - Foto van de proefkaart toevoegen, mooiste vakje kiezen: het materiaal krijgt die instelling.
 Nog te doen: DXF, extra vulpatronen, logboek-filters, live volgen op iPhone, nulpunt bewaren, slim op de plaat, AI-koppeling.
+
+## 30-12-2026 Fouten hersteld en tabblad Frezen – gebouwd, nog niet op de testlink of live
+Getest met een nagebootste laser en frees op iPhone- en laptopformaat, niet met een echte machine.
+- Storing, alarm, herstart of losse kabel stopt de taak; het logboek zegt "storing".
+- Volle opslag: het ontwerp gaat naar de database, of er staat eerlijk dat het niet bewaard is.
+- Werkgebied instelbaar; START blijft dicht als het ontwerp er niet op past.
+- Gaten voor buitenranden, per laag. Gewiste materialen verdwijnen op elk apparaat. Het scherm blijft aan tijdens een taak.
+- Telefoon: één paneel tegelijk (Maten, Lagen, Kop, Taak).
+- Frezen: eigen ontwerp, hout, frezenbak, Contour / Kamer / Boren, lipjes, simulatie, proefloop in de lucht, freeswissel per ronde, verplichte nulpunten, controle op laser- of freesstand.
+- Som: zie docs/plan-frezen.md. Een contour van 100 × 60 mm meet in de simulatie 99,9 × 59,9 mm bij een raster van 0,16 mm.
+Vóór het uitrollen: `migrations/0002_machines_frezen.sql` uitvoeren op beide databases.
+Nog niet: inloggen (Cloudflare-sleutel ontbreekt in deze omgeving), DXF, vlakken, V-groef, meetplaatje voor Z, 3D, eerste proef op een echte machine.
+
+## Dashboard – gebouwd op 31-12-2026, nog niet op de testlink
+- De app opent op het dashboard: laser en frees van boven, op dezelfde schaal, met het echte ontwerp erop. Tijdens een taak beweegt de brug mee en staan voortgang en pauze erbij.
+- Letterfout hersteld: bij sommige letterhoogtes viel een letter weg. Tekst die eerder is geplaatst en een letter mist: Aanpassen en opnieuw Plaatsen.

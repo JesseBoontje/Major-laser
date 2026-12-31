@@ -1,7 +1,7 @@
 # Major Laser
 
 ## Wat het is
-Een eenvoudiger en duidelijker programma dan LightBurn om een Chinese diodelaser (USB, GRBL) aan te sturen. Hobby, kleinschalig, voor Jesse.
+Een eenvoudiger en duidelijker programma dan LightBurn om een Chinese diodelaser (USB, GRBL) aan te sturen, met een eigen tabblad voor een kleine CNC-frees (GRBL). Hobby, kleinschalig, voor Jesse.
 
 ## Gebruikers en situatie
 Alleen Jesse. De laser bedienen gaat via een Windows- of Mac-laptop met een USB-kabel, in Chrome of Edge. Op de iPhone kun je instellen, ontwerpen klaarzetten, volgen, pauzeren en stoppen. Grote knoppen.
@@ -23,6 +23,10 @@ Alleen Jesse. De laser bedienen gaat via een Windows- of Mac-laptop met een USB-
 ## Ontwerp
 Licht dashboard: grond #F3F2EE, witte panelen, tekst #23272D, oranje #FF6A13 voor laser en START, rood #E5241B alleen voor STOP. IBM Plex Sans, en IBM Plex Mono voor cijfers. Geen AI-uitstraling: geen kleurverlopen, geen gloed. Ontwerp: https://claude.ai/artifact/MB2wJcg45ih6aLUswBaMpR
 
+**Gekozen uiterlijk: ontwerp A, zie docs/ontwerp-a.md.** Stap 1 tot en met 5 staan live (31-12-2026); het 3D-model (stap 6) volgt. Waar het afwijkt van de regel hierboven gaat ontwerp A voor.
+
+Schermteksten volgens de skill ai-slop-schrappen. De app opent op Start: beide machines schuin van boven, op schaal, met het echte ontwerp erop (`public/js/dashboard.js`).
+
 ## Verder bouwen
 Zie docs/restklussen.md (bouwbeschrijving voor een LLM) en tests/README.md.
 
@@ -30,11 +34,18 @@ Zie docs/restklussen.md (bouwbeschrijving voor een LLM) en tests/README.md.
 - Nooit direct op main. Volg de skill functie-bouwen.
 - Geen geheime sleutels in de repo.
 - Rekenwerk (maten, tijden) altijd narekenen met een voorbeeld uit de praktijk.
-- AI mag nooit de laser starten. Starten alleen op de laptop bij de laser.
+- AI mag nooit de laser of de frees starten. Starten alleen op de laptop bij de machine.
+- Laser en frees nooit door elkaar: de laser werkt met `$32=1`, de frees met `$32=0`. De app weigert te starten als dat niet klopt.
 
 ## Beslissingen
+- 2026-12-31: Jesse gaf akkoord om ontwerp A, Frezen en het foutherstel live te zetten. Terug kan: `wrangler rollback a503b2a1-e76a-48cd-a4ad-ebde030f5693`. Reservekopie van de opslag in de projectmap onder reservekopie/.
+- 2026-12-31: geen afvinklijstje voor START (Jesse liet het weghalen). De controles op machine, stand, maat en nulpunt blijven.
+- 2026-12-31: Jesse koos ontwerp A als uiterlijk (docs/ontwerp-a.md). Bouwen pas na akkoord.
+- 2026-12-31: eigen inlog in de app (code per mail via Cloudflare, zoals Frits en Panklaar), niet Cloudflare Access: dat staat niet aan op het account en zou betaalgegevens vragen. Adressen staan als geheim `TOEGESTAAN` bij de Worker, nooit in de repo.
+- 2026-12-30: frees erbij in een eigen tabblad, werkwijze van EZ-CAM (tekening, bewerkingen, controleren, frezen). Voorbeeldmachine: VEVOR 300W, 400 × 400 × 60 mm; definitieve keuze volgt.
+- 2026-12-30: ClipperLib (Boost-licentie) voor het verschuiven van freesbanen.
 - 2026-12-04: webapp voor Windows en Mac, diodelaser met USB.
-- 2026-12-05: database bij Cloudflare (D1), inloggen via Cloudflare Access met mailcode.
+- 2026-12-05: database bij Cloudflare (D1), inloggen met mailcode.
 - 2026-12-05: eerst zonder wifi-kastje, later toe te voegen.
 - 2026-12-05: licht ontwerp gekozen.
 - 2026-12-05: Worker in plaats van Cloudflare Pages, omdat Pages-uploads vanuit de Claude-omgeving niet lukken.

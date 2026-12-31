@@ -24,6 +24,16 @@ export function vulSegmenten(lijnen, afstand) {
   return segs;
 }
 
+// Van binnen naar buiten: een gat eerst, daarna de rand eromheen. Anders ligt het deel al los.
+export function binnenEerst(lijnen) {
+  const opp = (p) => { let a = 0; for (let i = 0; i + 1 < p.length; i++) a += p[i][0] * p[i + 1][1] - p[i + 1][0] * p[i][1]; return Math.abs(a) / 2; };
+  const inVorm = ([x, y], p) => { let in_ = false; for (let i = 0; i + 1 < p.length; i++) { const [x1, y1] = p[i], [x2, y2] = p[i + 1]; if ((y1 > y) !== (y2 > y) && x < x1 + ((y - y1) * (x2 - x1)) / (y2 - y1)) in_ = !in_; } return in_; };
+  const l = lijnen.map((x, i) => ({ x, i, k: kaderVan([x]), o: x.dicht ? opp(x.p) : 0 }));
+  const ligtIn = (a, b) => b.x.dicht && b.o > a.o && a.k.x1 >= b.k.x1 && a.k.x2 <= b.k.x2 && a.k.y1 >= b.k.y1 && a.k.y2 <= b.k.y2 && inVorm(a.x.p[0], b.x.p);
+  for (const a of l) a.diep = l.reduce((n, b) => n + (b !== a && ligtIn(a, b) ? 1 : 0), 0);
+  return l.sort((a, b) => b.diep - a.diep || a.i - b.i).map((a) => a.x);
+}
+
 // Bouwt de taak. Geeft { regels, kader, tijdSec, lengte } terug.
 // opties: { lagen, vormen, sMax, startpunt: 'kop'|'machine', vastpunt: 0..8, snelGang }
 export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpuntIndex = 6, snelGang = 3000, rasters = {} }) {
@@ -87,7 +97,7 @@ export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpu
           for (const [[x1, y1], [x2, y2]] of vulSegmenten(lijnen, inst.interval || 0.1)) { g0(x1, y1); g1(x2, y2, s, inst.snelheid); }
         }
         if (inst.modus === "lijn" || inst.modus === "beide") {
-          for (const l of lijnen) { g0(l.p[0][0], l.p[0][1]); for (let i = 1; i < l.p.length; i++) g1(l.p[i][0], l.p[i][1], s, inst.snelheid); }
+          for (const l of binnenEerst(lijnen)) { g0(l.p[0][0], l.p[0][1]); for (let i = 1; i < l.p.length; i++) g1(l.p[i][0], l.p[i][1], s, inst.snelheid); }
         }
       }
     }
@@ -96,6 +106,14 @@ export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpu
   if (px !== null) tijd += (Math.hypot(px, py) / snelGang) * 60;
   const k = { x1: kader.x1 - ox, y1: kader.y1 - oy, x2: kader.x2 - ox, y2: kader.y2 - oy };
   return { regels, kader: k, tijdSec: Math.round(tijd), lengte };
+}
+
+// Past de taak op het bed? Geeft een melding in gewone taal, of null.
+export function buitenBed(kader, bed, startpunt) {
+  const n = (x) => String(Math.round(x * 10) / 10).replace(".", ","), b = kader.x2 - kader.x1, h = kader.y2 - kader.y1;
+  if (b > bed.w + 0.01 || h > bed.h + 0.01) return `Het ontwerp is ${n(b)} × ${n(h)} mm en past niet op het werkgebied van ${n(bed.w)} × ${n(bed.h)} mm.`;
+  if (startpunt === "machine" && (kader.x1 < -0.01 || kader.y1 < -0.01 || kader.x2 > bed.w + 0.01 || kader.y2 > bed.h + 0.01)) return "Het ontwerp steekt buiten het werkgebied. Verplaats het of maak het kleiner.";
+  return null;
 }
 
 // Proefloop: het kader langzaam aflopen. Met zacht licht (constant vermogen) of zonder licht.

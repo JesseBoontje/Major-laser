@@ -30,9 +30,11 @@ function breedte(font, tekst, grootte) {
   const g = glyphs(font, tekst), f = grootte / font.unitsPerEm;
   return g.reduce((som, gl, i) => som + (gl.advanceWidth || 0) * f + (i ? kern(font, g[i - 1], gl) * f : 0), 0);
 }
+// Zelf uitschrijven: toPathData van opentype.js geeft bij sommige maten NaN (afrondfout), en dan valt een letter weg.
+const padTekst = (cs) => cs.map((c) => c.type + ["x1", "y1", "x2", "y2", "x", "y"].filter((k) => c[k] !== undefined).map((k) => c[k].toFixed(3)).join(" ")).join("");
 function pad(font, tekst, x, y, grootte) {
   const g = glyphs(font, tekst), f = grootte / font.unitsPerEm; let d = "";
-  g.forEach((gl, i) => { if (i) x += kern(font, g[i - 1], gl) * f; d += gl.getPath(x, y, grootte).toPathData(3); x += (gl.advanceWidth || 0) * f; });
+  g.forEach((gl, i) => { if (i) x += kern(font, g[i - 1], gl) * f; d += padTekst(gl.getPath(x, y, grootte).commands); x += (gl.advanceWidth || 0) * f; });
   return d;
 }
 
