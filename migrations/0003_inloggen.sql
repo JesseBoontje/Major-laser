@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS inlogcodes (id TEXT PRIMARY KEY, email TEXT NOT NULL, hash TEXT NOT NULL, gemaakt INTEGER NOT NULL, verloopt INTEGER NOT NULL, pogingen INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS inlogcodes_email ON inlogcodes(email, gemaakt);
+CREATE TABLE IF NOT EXISTS sessies (hash TEXT PRIMARY KEY, email TEXT NOT NULL, verloopt INTEGER NOT NULL);

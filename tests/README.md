@@ -3,13 +3,15 @@
 Browsertests met Playwright. Ze gebruiken de ingebouwde **proefmodus** (nagebootste GRBL-laser, `public/js/nep-laser.js`) of `tests/nep-grbl.js` (nep Web Serial-poort). Er is geen echte laser nodig.
 
 ## Draaien
-1. Lokale server: `npx wrangler dev --port 8788` (eerst één keer de lokale database: `npx wrangler d1 execute major-laser --local --file migrations/0001_basis.sql`, daarna hetzelfde met `0002_machines_frezen.sql`).
+1. Lokale server: `npx wrangler dev --port 8788 --local-upstream localhost:8788`, met `GEEN_INLOG=1` in `.dev.vars` (alleen op de eigen computer; inloggen staat dan uit). Voor `inloggen.js` juist `TOEGESTAAN=test@example.com` in `.dev.vars`, zie bovenaan dat bestand.
+   Database (eerst één keer de lokale database: `npx wrangler d1 execute major-laser --local --file migrations/0001_basis.sql`, daarna hetzelfde met `0002_machines_frezen.sql` en `0003_inloggen.sql`).
 2. Per test: `node tests/<naam>.js [map-voor-schermafbeeldingen]`. Andere server: `BASIS=https://... node tests/<naam>.js`.
 3. Playwright moet vindbaar zijn (`npm i playwright` of `NODE_PATH=$(npm root -g)`).
 
 ## Wat ze controleren
 | Test | Controleert |
 |---|---|
+| inloggen.js | code per mail, eenmalig, maximaal 5 pogingen en 3 codes per kwartier, uitloggen, niets te lezen of te wissen zonder inlog |
 | laptop-en-iphone.js | tekenen, maten, SVG inladen, verbinden (nep), pijltjes, nulpunt, proefloop, start/pauze/stop, logboek, ontwerpen bewaren; iPhone-weergave |
 | proefmodus-iphone.js | proefmodus op iPhone-formaat: pijltjes, ga naar, proefloop, pauze, stop, logboek |
 | materialen-proefkaart.js | materiaal maken, proefkaart maken, foto erbij, vakje kiezen → materiaal, materiaal toepassen op lagen |
@@ -17,7 +19,7 @@ Browsertests met Playwright. Ze gebruiken de ingebouwde **proefmodus** (nageboot
 | onderdelen-herkennen.js | foto bijsnijden, omzetten naar losse delen, één/meerdere/alle delen kiezen |
 | storingen-en-opslag.js | storing stopt de taak, volle opslag, werkgebied, gaten eerst, wissen op twee apparaten |
 | frees-banen.js | maten, lipjes, kamer met eiland, boren en foutmeldingen van de freesbanen, nagemeten in de simulatie |
-| dashboard.js | leeg begin, ontwerp op schaal op de machine, lopende taak met pauze en stop, eerder gemaakt openen, smalle telefoon, offline |
+| dashboard.js | Start en Ontwerpen: leeg begin, ontwerp op schaal op de machine, lopende taak met pauze en stop, filter en openen, smalle telefoon, offline |
 | letters.js | elke letter in elk lettertype op 41 hoogtes: niets valt weg, de vorm blijft gelijk |
 | frezen-scherm.js | het hele tabblad Frezen in proefmodus, met freeswissel, stop en logboek |
 

@@ -1,4 +1,5 @@
 // Major Laser – fase 4: tekenen, lagen, laser bedienen.
+import { zetInlog } from "./js/inlog.js";
 import { uid, nieuweRechthoek, nieuweCirkel, nieuwPad, wereldLijnen, kaderVan, kaderVanVormen, vastpunt, leesSvg, naarWereld } from "./js/geo.js";
 import { LETTERTYPES, tekstNaarLijnen } from "./js/tekst.js";
 import { zoekOmtrekken } from "./js/omtrek.js";
@@ -125,6 +126,7 @@ function animeerKop(t) {
   if (!kopNaar || !kopPositie) { kopAnimatie = false; return; }
   const f = Math.min(1, Math.max(0, (t - kopT0) / 260));
   kopPositie = [kopVan[0] + (kopNaar[0] - kopVan[0]) * f, kopVan[1] + (kopNaar[1] - kopVan[1]) * f];
+  zetBrug($("draai-beeld"), machine(), kopPositie);
   for (const id of ["kop-stip", "kop-ring"]) { const c = document.getElementById(id); if (c) { c.setAttribute("cx", kopPositie[0]); c.setAttribute("cy", -kopPositie[1]); } }
   if (f < 1) requestAnimationFrame(animeerKop); else kopAnimatie = false;
 }
@@ -132,12 +134,16 @@ const laatsteFotoUrl = new Map();
 function teken() {
   svg.replaceChildren();
   const { w, h } = ontwerp.werkgebied, px = zicht.w / Math.max(1, svg.clientWidth);
-  el("rect", { x: 0, y: -h, width: w, height: h, fill: "#FBFAF7", stroke: "#B9B7B0", "stroke-width": px }, svg);
-  const raster = el("g", { stroke: "#E7E5DF", "stroke-width": px }, svg);
-  for (let x = 10; x < w; x += 10) el("line", { x1: x, y1: 0, x2: x, y2: -h, stroke: x % 50 ? "#EEECE7" : "#DEDBD4" }, raster);
-  for (let y = 10; y < h; y += 10) el("line", { x1: 0, y1: -y, x2: w, y2: -y, stroke: y % 50 ? "#EEECE7" : "#DEDBD4" }, raster);
+  $("scherm-laser").classList.toggle("sim", !!simulatie);
+  // Het werkgebied als plank hout: berk onder de laser, eik onder de frees.
+  const patroon = el("pattern", { id: "vlak-hout", patternUnits: "userSpaceOnUse", width: 640, height: 407 }, el("defs", {}, svg));
+  el("image", { href: `/img/${isFrees() ? "eik" : "berk"}.jpg`, width: 640, height: 407 }, patroon);
+  el("rect", { x: 0, y: -h, width: w, height: h, fill: "url(#vlak-hout)", stroke: "#8A6B45", "stroke-width": px }, svg);
+  const raster = el("g", { stroke: "#5A3418", "stroke-width": px }, svg);
+  for (let x = 10; x < w; x += 10) el("line", { x1: x, y1: 0, x2: x, y2: -h, "stroke-opacity": x % 50 ? 0.08 : 0.2 }, raster);
+  for (let y = 10; y < h; y += 10) el("line", { x1: 0, y1: -y, x2: w, y2: -y, "stroke-opacity": y % 50 ? 0.08 : 0.2 }, raster);
   // Nulpunt
-  el("path", { d: `M${-6 * px * 2},0H${12 * px * 2}M0,${6 * px * 2}V${-12 * px * 2}`, stroke: "#23272D", "stroke-width": 2 * px }, svg);
+  el("path", { d: `M${-6 * px * 2},0H${12 * px * 2}M0,${6 * px * 2}V${-12 * px * 2}`, stroke: "#FF6A13", "stroke-width": 2 * px }, svg);
 
   if (isFrees()) tekenBanen(px);
   for (const laag of ontwerp.lagen) {
@@ -553,6 +559,7 @@ function tekenLagen() {
     const aantal = ontwerp.vormen.filter((v) => v.laag === laag.id).length;
     d.innerHTML = `
       <div class="laag-kop">
+        <svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><use href="#k-${laag.modus === "lijn" ? "snijden" : "graveren"}"/></svg>
         <input type="color" class="laag-kleur" aria-label="Kleur van de laag">
         <input class="laag-naam" aria-label="Naam van de laag">
         <button type="button" class="aanuit"></button>
@@ -572,6 +579,13 @@ function tekenLagen() {
     q(".laag-samenvatting").textContent = `${aantal} ${aantal === 1 ? "deel" : "delen"} · ${laag.vermogen}% · ${laag.snelheid} mm/min${laag.passes > 1 ? " · " + laag.passes + "×" : ""}`;
     d.querySelectorAll("[data-v]").forEach((inp) => { inp.value = String(laag[inp.dataset.v]).replace(".", ","); });
     q("[data-alleen-vullen]").hidden = laag.modus === "lijn";
+    for (const [k, min, max, stap, naam] of [["vermogen", 0, 100, 1, "Vermogen"], ["snelheid", 100, 6000, 100, "Snelheid"]]) {
+      const inp = q(`[data-v="${k}"]`), r = document.createElement("input");
+      r.type = "range"; r.min = min; r.max = Math.max(max, laag[k]); r.step = stap; r.value = laag[k]; r.setAttribute("aria-label", `${naam} schuiven`);
+      r.addEventListener("input", () => { inp.value = r.value; });
+      r.addEventListener("change", () => inp.dispatchEvent(new Event("change")));
+      inp.parentElement.append(r);
+    }
     d.addEventListener("pointerdown", () => { if (actieveLaag !== laag.id) { actieveLaag = laag.id; d.parentElement.querySelectorAll(".laag").forEach((x) => x.classList.remove("actief")); d.classList.add("actief"); } });
     q(".laag-kleur").addEventListener("input", (e) => { laag.kleur = e.target.value; gewijzigd(); });
     q(".laag-naam").addEventListener("change", (e) => { laag.naam = e.target.value.trim() || "Laag"; gewijzigd({ tekenen: false }); });
@@ -642,8 +656,7 @@ laser.addEventListener("verbroken", () => {
   $("pos-x").textContent = "X –"; $("pos-y").textContent = "Y –"; $("pos-z").textContent = "Z –"; zetPositie(kanUsb); kopPositie = null; teken(); werkKnoppenBij();
 });
 function zetPositie(aan) {
-  $("paneel-positie").hidden = $("deel-kop").hidden = !aan;
-  if (!aan && $("scherm-laser").dataset.deel === "kop") toonDeel("taak");
+  $("paneel-positie").hidden = !aan;
 }
 $("proefmodus").addEventListener("click", async () => {
   try {
@@ -735,9 +748,12 @@ function werkKnoppenBij() {
   $("stand-om").hidden = !verkeerd; $("stand-om").disabled = !klaar; $("stand-om").textContent = frees ? "Zet machine op frezen" : "Zet machine op laser";
   const fout = ander ? `De ${verbondenMet} is nog verbonden. Verbreek die eerst.` : verkeerd ? (frees ? "De machine staat in de laserstand. Zet hem eerst op frezen." : "De machine staat in de freesstand. Zet hem eerst op laser.") : taakFout;
   const nulOk = !frees || (nul.xy && nul.z && st === 0);
+  const echt = laser.verbonden && !laser.proef && !ander;
+  zetVinken(echt ? verbondenMet : null);
   const mag = klaar && (frees ? !!plan?.rondes.length : !!ontwerp.vormen.length) && !fout && nulOk;
   $("verbind").textContent = laser.verbonden ? "Verbreek" : frees ? "Verbind frees" : "Verbind laser";
-  $("start").disabled = $("proef-donker").disabled = $("proef-licht").disabled = !mag;
+  $("proef-donker").disabled = $("proef-licht").disabled = !mag;
+  $("start").disabled = !mag || (echt && vinken.size < VINKEN[verbondenMet].length);
   $("taak-fout").hidden = !fout; $("taak-fout").textContent = fout || "";
   $("pauze").disabled = !loopt;
   $("pauze").textContent = gepauzeerd ? "VERDER" : "PAUZE";
@@ -751,8 +767,25 @@ function werkKnoppenBij() {
     : laser.proef ? "Proefmodus: de machine is nagebootst en beweegt 5× sneller dan echt."
     : !kanUsb ? "Op dit apparaat kun je ontwerpen en instellen. De machine bedien je op de laptop in Chrome of Edge. Met Proefmodus kun je alles hier uitproberen."
     : !laser.verbonden ? "Tik bovenaan op Verbind laser en kies de USB-poort van de laser."
-    : !ontwerp.vormen.length ? "Teken of laad eerst iets in." : "";
+    : !ontwerp.vormen.length ? "Teken of laad eerst iets in." : echt && vinken.size < VINKEN[verbondenMet].length ? "Vink eerst alles aan, dan kan START." : "";
 }
+// Drie controles die je zelf afvinkt voordat START aan gaat. Na elke taak en elke nieuwe verbinding opnieuw.
+const VINKEN = { laser: ["Laserbril op", "Hout ligt vlak", "Afzuiging aan"], frees: ["Veiligheidsbril op", "Hout zit vast", "Z op nul gezet"] };
+const vinken = new Set();
+function zetVinken(soort) {
+  const houder = $("vinken");
+  houder.hidden = !soort;
+  if (!soort) { vinken.clear(); houder.replaceChildren(); houder.dataset.soort = ""; return; }
+  if (houder.dataset.soort !== soort) {
+    vinken.clear(); houder.dataset.soort = soort;
+    houder.replaceChildren(...VINKEN[soort].map((t, i) => {
+      const l = document.createElement("label"); l.className = "vinkje"; l.innerHTML = '<input type="checkbox">'; l.append(t);
+      l.firstChild.addEventListener("change", (e) => { e.target.checked ? vinken.add(i) : vinken.delete(i); werkKnoppenBij(); });
+      return l;
+    }));
+  }
+}
+function wisVinken() { vinken.clear(); $("vinken").querySelectorAll("input").forEach((i) => (i.checked = false)); }
 // De laptop mag tijdens een taak niet in slaap vallen.
 let wakker = null;
 async function houdWakker() { try { if (!wakker || wakker.released) wakker = await navigator.wakeLock?.request("screen"); } catch {} }
@@ -762,7 +795,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 
 function draai(regels, echt) {
   taakAnker = ontwerp.vormen.length ? vastpunt(kaderVanVormen(ontwerp.vormen), vastpuntTaak) : null;
-  try { laatsteTaak = { ...(echt || {}), echt: !!echt }; taakStart = Date.now(); gepauzeerd = false; laser.startTaak(regels); houdWakker(); toonDeel("taak"); werkKnoppenBij(); }
+  try { laatsteTaak = { ...(echt || {}), echt: !!echt }; taakStart = Date.now(); gepauzeerd = false; laser.startTaak(regels); wisVinken(); houdWakker(); toonDeel("taak"); werkKnoppenBij(); }
   catch (e) { laatsteTaak = null; meld(e.message, "fout"); }
 }
 $("proef-donker").addEventListener("click", () => { if (isFrees()) { const r = plan?.rondes[ronde]; return r && draai(r.proef); } try { const t = maakTaak(taakOpties()); draai(maakProefloop(t.kader, { licht: false, snelheid: instellingen.proefSnelheid, startpunt: $("startpunt").value })); } catch (e) { meld(e.message, "fout"); } });
@@ -774,23 +807,34 @@ $("start").addEventListener("click", () => {
 $("pauze").addEventListener("click", () => { if (gepauzeerd) { laser.verder(); gepauzeerd = false; } else { laser.pauze(); gepauzeerd = true; } werkKnoppenBij(); });
 
 // ---------- Ontwerpen-scherm ----------
+function laadOntwerp(o) {
+  modus = o.soort === "frees" ? "frees" : "laser";
+  ontwerp = o; ontwerp.werkgebied = isFrees() ? { w: o.hout.w, h: o.hout.h } : bed(); vuil = false; actieveLaag = o.lagen[0].id; selectie.clear(); beeld = null;
+  $("ontwerp-naam").value = o.naam; opslag.lokaalSchrijf(huidigSleutel(o), o); vulMateriaalKeuze(); toonModus();
+  tekenLagen(); pasZichtAan(); teken(); werkTaakInfoBij();
+  // Een ander ontwerp begint bij Tekenen, behalve als er net een taak loopt.
+  toonDeel(laser.bezig ? "taak" : "maten");
+}
+let ontwerpFilter = "alles";
 async function tekenOntwerpen() {
-  const lijst = await opslag.ontwerpenLijst(), houder = $("ontwerpen-lijst");
+  const alles = await opslag.ontwerpenLijst(), houder = $("ontwerpen-lijst");
+  const soort = (o) => (o.soort === "frees" ? "frees" : "laser"), lijst = alles.filter((o) => ontwerpFilter === "alles" || soort(o) === ontwerpFilter);
   houder.replaceChildren();
-  if (!lijst.length) { houder.innerHTML = '<div class="leeg">Nog geen ontwerpen. Begin op het scherm Laser met een rechthoek, cirkel of SVG.</div>'; return; }
+  if (!lijst.length) { houder.innerHTML = `<div class="leeg">${alles.length ? "Niets in dit filter." : "Nog geen ontwerpen. Tik op Nieuw."}</div>`; return; }
   for (const o of lijst) {
     const open = o.id === ontwerp.id;
     const d = document.createElement("div"); d.className = "item";
-    d.innerHTML = `<div class="tekst"><b></b><span></span></div><button type="button" class="knop">Open</button><button type="button" class="klein">Wis</button>`;
+    d.innerHTML = `<button type="button" class="open"><svg aria-hidden="true"></svg><b></b><span></span></button><button type="button" class="wis"><svg class="i" aria-hidden="true"><use href="#i-wis"/></svg></button>`;
     d.querySelector("b").textContent = o.naam + (open ? " (open)" : "");
-    d.querySelector("span").textContent = (o.soort === "frees" ? "Frezen · " : "Laser · ") + new Date(o.bijgewerkt).toLocaleString("nl-NL", { dateStyle: "medium", timeStyle: "short" });
-    d.querySelector(".knop").addEventListener("click", async () => {
+    d.querySelector("span").textContent = (soort(o) === "frees" ? "Frees · " : "Laser · ") + new Date(o.bijgewerkt).toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
+    d.querySelector(".wis").setAttribute("aria-label", `Wis ${o.naam}`);
+    d.querySelector(".open").addEventListener("click", async () => {
       await bewaarInDatabase();
       const n = await opslag.ontwerpOphalen(o.id);
       if (!n) return meld("Dit ontwerp kon niet worden geladen.", "fout");
       openOntwerp(n);
     });
-    d.querySelector(".klein").addEventListener("click", async () => {
+    d.querySelector(".wis").addEventListener("click", async () => {
       if (!confirm(`"${o.naam}" wissen? Dit kan niet terug.`)) return;
       await opslag.ontwerpVerwijderen(o.id);
       const s = o.soort === "frees" ? "huidigFrees" : "huidig";
@@ -799,15 +843,20 @@ async function tekenOntwerpen() {
       tekenOntwerpen();
     });
     houder.appendChild(d);
+    // Het plaatje komt erbij zodra het ontwerp geladen is.
+    (open ? Promise.resolve(ontwerp) : opslag.ontwerpOphalen(o.id)).then((n) => { if (n && d.isConnected) tekenMiniatuur(d.querySelector(".open svg"), n); }).catch(() => {});
   }
 }
-function laadOntwerp(o) {
-  modus = o.soort === "frees" ? "frees" : "laser";
-  ontwerp = o; ontwerp.werkgebied = isFrees() ? { w: o.hout.w, h: o.hout.h } : bed(); vuil = false; actieveLaag = o.lagen[0].id; selectie.clear(); beeld = null;
-  $("ontwerp-naam").value = o.naam; opslag.lokaalSchrijf(huidigSleutel(o), o); vulMateriaalKeuze(); toonModus();
-  tekenLagen(); pasZichtAan(); teken(); werkTaakInfoBij();
-}
-$("nieuw").addEventListener("click", async () => { await bewaarInDatabase(); openOntwerp(isFrees() ? nieuwFreesontwerp() : nieuwOntwerp()); meld(isFrees() ? "Nieuw freesontwerp gestart." : "Nieuw laserontwerp gestart."); });
+document.querySelectorAll("#filter button").forEach((b) => b.addEventListener("click", () => {
+  ontwerpFilter = b.dataset.filter;
+  document.querySelectorAll("#filter button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  tekenOntwerpen();
+}));
+$("nieuw").addEventListener("click", () => { const d = $("dlg-nieuw"); d.returnValue = ""; d.showModal(); });
+$("dlg-nieuw").addEventListener("close", async () => {
+  const soort = $("dlg-nieuw").returnValue; if (soort !== "laser" && soort !== "frees") return;
+  await bewaarInDatabase(); openOntwerp(soort === "frees" ? nieuwFreesontwerp() : nieuwOntwerp()); meld(soort === "frees" ? "Nieuw freesontwerp gestart." : "Nieuw laserontwerp gestart.");
+});
 
 async function tekenLogboek() {
   const lijst = await opslag.logboekLijst(), houder = $("logboek-lijst");
@@ -991,9 +1040,17 @@ function zetBed() {
 function toonDeel(d) {
   $("scherm-laser").dataset.deel = d;
   document.querySelectorAll("#delen button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.deel === d));
+  if (d === "taak") tekenDraaiBeeld(); else { pasZichtAan(); teken(); }
+}
+// Op Draaien staat de machine schuin getekend, met de kop op zijn plek.
+function tekenDraaiBeeld() {
+  const m = machine();
+  tekenMachine($("draai-beeld"), { machine: m, ontwerp, maat: m });
+  zetBrug($("draai-beeld"), m, kopPositie);
 }
 $("delen").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) toonDeel(b.dataset.deel); });
-toonDeel("maten");
+$("scherm-laser").dataset.deel = "maten";
+document.querySelectorAll("#delen button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.deel === "maten"));
 
 // ---------- Frezen ----------
 const frezen = opslag.verzameling("frezen");
@@ -1019,7 +1076,7 @@ function toonModus() {
   $("proef-donker").textContent = isFrees() ? "Proefloop in de lucht" : "Proefloop zonder licht";
   zetStap(isFrees() ? 1 : 10); // de frees kan in het hout of de tafel lopen: begin klein
   $("nul-hier").textContent = isFrees() ? "X/Y-nul hier" : "Zet nulpunt hier";
-  $("paneel-taak").querySelector("h2").textContent = "TAAK";
+  $("paneel-taak").querySelector("h2").textContent = "Taak";
   if (isFrees()) { $("hout").textContent = `${komma(ontwerp.hout.w)} × ${komma(ontwerp.hout.h)} × ${komma(ontwerp.hout.dikte)} mm`; tekenBewerkingen(); }
   if (!laser.verbonden) zetChip("chip-laser", "", (isFrees() ? "Frees" : "Laser") + " niet verbonden");
 }
@@ -1105,7 +1162,7 @@ function tekenBewerkingen() {
   if (!ontwerp.bewerkingen.length) houder.innerHTML = '<p class="zacht klein-tekst">Tik op een vorm in de tekening en kies hieronder wat ermee moet gebeuren.</p>';
   ontwerp.bewerkingen.forEach((op, i) => {
     const d = document.createElement("div"); d.className = "laag bewerking"; d.dataset.op = op.id; const fr = alleFrezen().find((x) => x.id === op.frees);
-    d.innerHTML = `<button type="button" class="op-tekst"><b></b><span></span></button><p class="fout-tekst" hidden></p>
+    d.innerHTML = `<div class="op-kop"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><use href="#k-${op.soort}"/></svg><button type="button" class="op-tekst"><b></b><span></span></button></div><p class="fout-tekst" hidden></p>
       <div class="rij"><button type="button" class="klein" data-a="op" aria-label="Eerder">▲</button><button type="button" class="klein" data-a="neer" aria-label="Later">▼</button><button type="button" class="klein" data-a="aan"></button><button type="button" class="klein" data-a="bewerk">Aanpassen</button><button type="button" class="klein" data-a="wis">Wis</button></div>`;
     const n = op.vormen.filter((id) => vind(id)).length, kant = { buiten: " buitenom", binnen: " binnenom", op: " op de lijn" }[op.kant];
     d.querySelector("b").textContent = `${i + 1}. ${SOORTEN[op.soort]}${op.soort === "contour" ? kant : ""}`;
@@ -1210,9 +1267,8 @@ function dashTijd(id, o) {
 let dashBeurt = 0;
 async function tekenDashboard() {
   const beurt = ++dashBeurt, ml = machine("laser"), mf = machine("frees"), maat = { w: Math.max(ml.w, mf.w), h: Math.max(ml.h, mf.h) };
-  const open = new Set();
   for (const m of [ml, mf]) {
-    const d = $("dash-" + m.id), o = dashOntwerp(m.id), leeg = !o.vormen.length; if (!leeg) open.add(o.id);
+    const d = $("dash-" + m.id), o = dashOntwerp(m.id), leeg = !o.vormen.length;
     tekenMachine(d.querySelector("svg"), { machine: m, ontwerp: o, maat });
     const wat = m.id === "frees" ? `${komma(o.hout.w)} × ${komma(o.hout.h)} × ${komma(o.hout.dikte)} mm` : materialen.lokaal().find((x) => x.id === o.materiaal)?.naam;
     d.querySelector(".machine-werk b").textContent = leeg ? "Nog leeg" : o.naam;
@@ -1221,34 +1277,14 @@ async function tekenDashboard() {
     d.dataset.leeg = leeg ? "1" : "";
   }
   werkDashboardBij();
-  const [lijst, log, kaarten] = await Promise.all([opslag.ontwerpenLijst(), opslag.logboekLijst(), proefkaarten.lijst()]);
-  const vol = (await Promise.all(lijst.filter((o) => !open.has(o.id)).slice(0, 8).map((o) => opslag.ontwerpOphalen(o.id).catch(() => null)))).filter((o) => o?.vormen?.length).slice(0, 4);
+  const [log, kaarten] = await Promise.all([opslag.logboekLijst(), proefkaarten.lijst()]);
   if (beurt !== dashBeurt) return;
-  $("dash-ontwerpen").hidden = !vol.length;
-  $("dash-ontwerpen").querySelector(".minis").replaceChildren(...vol.map((o) => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "mini";
-    b.innerHTML = '<svg aria-hidden="true"></svg><b></b><span></span>';
-    tekenMiniatuur(b.querySelector("svg"), o); b.querySelector("b").textContent = o.naam; b.querySelector("span").textContent = o.soort === "frees" ? "Frees" : "Laser";
-    b.addEventListener("click", async () => { if (vuil) await bewaarInDatabase(); openOntwerp(o); });
-    return b;
-  }));
-  $("dash-log").hidden = !log.length;
-  $("dash-log").querySelector("ul").replaceChildren(...log.slice(0, 3).map((r) => {
-    const li = document.createElement("li"); li.innerHTML = '<b></b><span class="num"></span><span></span>';
-    const [naam, duur, wanneer] = li.children, mis = r.resultaat === "storing" || r.resultaat === "gestopt";
-    naam.textContent = r.ontwerp; duur.textContent = tijdTekst(r.duurSec || 0); wanneer.textContent = dagTekst(r.tijd) + (r.proef ? ", proefmodus" : "") + (mis ? `, ${r.resultaat}` : ""); li.classList.toggle("storing", r.resultaat === "storing");
-    return li;
-  }));
   // Een gemaakte proefkaart zonder keuze is nog geen instelling.
   const kaart = kaarten.sort((a, b) => b.nummer - a.nummer).find((k) => !k.gekozen && (k.foto || log.some((r) => !r.proef && r.resultaat === "klaar" && r.ontwerp.startsWith(`Proefkaart #${k.nummer} `))));
   $("dash-kaart").hidden = !kaart;
   if (kaart) { $("dash-kaart").querySelector("span").textContent = `Proefkaart #${kaart.nummer}, ${kaart.materiaal}: nog geen vakje gekozen`; $("dash-kaart").querySelector("button").onclick = () => openKies(kaart); }
 }
 $("dlg-kies").addEventListener("close", () => { if (dashZichtbaar()) tekenDashboard(); });
-function dagTekst(t) {
-  const d = new Date(t), dag = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((dag(new Date()) - dag(d)) / 864e5);
-  return (n === 0 ? "Vandaag" : n === 1 ? "Gisteren" : d.toLocaleDateString("nl-NL", { day: "numeric", month: "long" })) + " " + d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
-}
 // Stand, voortgang en plek van de kop: vier keer per seconde, dus alleen wat verandert.
 function werkDashboardBij() {
   if (!dashZichtbaar()) return;
@@ -1259,7 +1295,6 @@ function werkDashboardBij() {
     st.textContent = hier ? (laser.proef ? "Proef: " : "") + (STAAT_NL[staat] || staat) : "Niet verbonden";
     st.className = "machine-staat " + (!hier ? "" : staat === "Alarm" ? "fout" : staat === "Idle" ? "goed" : "let");
     d.querySelector(".machine-loopt").hidden = d.querySelector(".machine-pauze").hidden = !loopt;
-    d.querySelector(".machine-nieuw").hidden = laser.bezig || !!d.dataset.leeg;
     // Tijdens een taak kan de andere machine niet open.
     d.querySelector(".machine-verder").hidden = laser.bezig && !loopt;
     if (loopt) {
@@ -1271,28 +1306,42 @@ function werkDashboardBij() {
 }
 for (const id of ["laser", "frees"]) {
   $("dash-" + id).querySelector(".machine-pauze").addEventListener("click", () => { $("pauze").click(); werkDashboardBij(); });
-  $("dash-" + id).querySelector(".machine-nieuw").addEventListener("click", async () => { if (vuil) await bewaarInDatabase(); openOntwerp(id === "frees" ? nieuwFreesontwerp() : nieuwOntwerp()); });
 }
 for (const t of ["status", "voortgang", "klaar", "gestopt", "verbroken"]) laser.addEventListener(t, werkDashboardBij);
 for (const t of ["klaar", "gestopt"]) laser.addEventListener(t, () => { if (dashZichtbaar()) tekenDashboard(); });
 
+// ---------- Meer ----------
+async function tekenMeer() {
+  const [mat, kaarten, , log] = await Promise.all([materialen.lijst(), proefkaarten.lijst(), frezen.lijst(), opslag.logboekLijst()]);
+  const open = kaarten.filter((k) => !k.gekozen).length;
+  $("meer-materialen").textContent = mat.length ? `${mat.length} ${mat.length === 1 ? "soort" : "soorten"}` : "Nog geen";
+  $("meer-proefkaarten").textContent = open ? `${open} zonder keuze` : kaarten.length ? `${kaarten.length} gemaakt` : "Nog geen";
+  $("meer-freesjes").textContent = `${alleFrezen().length} in de bak`;
+  $("meer-logboek").textContent = log[0] ? `Laatst: ${log[0].ontwerp}` : "Nog leeg";
+}
+
 // ---------- Schermen ----------
 function toonScherm() {
   let tab = (location.hash || "#dashboard").slice(1);
-  if (!$("scherm-" + tab) && tab !== "frezen") tab = "dashboard";
+  // Materialen, proefkaarten en freesjes delen een scherm onder Meer.
+  const inMaterialen = ["materialen", "proefkaarten", "freesjes"].includes(tab);
+  if (!$("scherm-" + tab) && tab !== "frezen" && !inMaterialen) tab = "dashboard";
   if (document.body.dataset.tab !== tab) window.scrollTo(0, 0);
   document.body.dataset.tab = tab;
   if (tab === "frezen" || tab === "laser") {
     if (laser.bezig && (tab === "frezen") !== isFrees()) { meld("Er loopt nog een taak. Stop die eerst."); location.hash = isFrees() ? "#frezen" : "#laser"; return; }
     if ((tab === "frezen") !== isFrees()) wisselModus(tab === "frezen" ? "frees" : "laser");
   }
-  document.querySelectorAll(".scherm").forEach((s) => (s.hidden = s.id !== "scherm-" + (tab === "frezen" ? "laser" : tab)));
-  document.querySelectorAll(".tabs a").forEach((a) => (a.dataset.tab === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  const scherm = tab === "frezen" ? "laser" : inMaterialen ? "materialen" : tab, knop = inMaterialen || tab === "logboek" ? "meer" : tab;
+  document.querySelectorAll(".scherm").forEach((s) => (s.hidden = s.id !== "scherm-" + scherm));
+  document.querySelectorAll("#scherm-materialen .blok").forEach((b) => (b.hidden = b.dataset.blok !== tab));
+  document.querySelectorAll(".tabs a").forEach((a) => (a.dataset.tab === knop ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   if (tab === "laser" || tab === "frezen") { pasZichtAan(); teken(); }
   if (tab === "dashboard") tekenDashboard();
   if (tab === "ontwerpen") tekenOntwerpen();
   if (tab === "logboek") tekenLogboek();
-  if (tab === "materialen") { tekenMaterialen(); tekenProefkaarten(); tekenFrezen(); }
+  if (inMaterialen) { tekenMaterialen(); tekenProefkaarten(); tekenFrezen(); }
+  if (tab === "meer") tekenMeer();
 }
 window.addEventListener("hashchange", toonScherm);
 window.addEventListener("resize", () => { pasZichtAan(); teken(); });
@@ -1312,5 +1361,6 @@ window.addEventListener("beforeunload", (e) => { if (laser.bezig) { e.preventDef
 zetPositie(kanUsb);
 $("ontwerp-naam").value = ontwerp.naam;
 tekenLagen(); toonScherm(); werkTaakInfoBij(); checkDatabase(); vulMateriaalKeuze(); zetBed(); machines.lijst().then(() => { zetBed(); if (dashZichtbaar()) tekenDashboard(); }); frezen.lijst().then(() => { if (isFrees()) { freesGewijzigd(); tekenBewerkingen(); werkTaakInfoBij(); } }); materialen.lijst().then(vulMateriaalKeuze);
+zetInlog({ bezig: () => laser.bezig, meld, klaar: () => { checkDatabase(); machines.lijst().then(() => { zetBed(); if (dashZichtbaar()) tekenDashboard(); }); frezen.lijst().then(() => { if (isFrees()) freesGewijzigd(); }); materialen.lijst().then(vulMateriaalKeuze); toonScherm(); } });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 window.__majorLaser = { laser, nul, get plan() { return plan; }, get ontwerp() { return ontwerp; } }; // voor testen

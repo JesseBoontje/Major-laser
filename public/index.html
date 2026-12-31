@@ -11,15 +11,34 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="icon" href="/icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+<svg class="symbolen" width="0" height="0" aria-hidden="true"><defs>
+<symbol id="i-start" viewBox="0 0 32 32"><path class="h" d="M6 15h20v12H6z"/><path d="M4 15 16 5l12 10M7 13v14h18V13M13 27v-8h6v8"/></symbol>
+<symbol id="i-laser" viewBox="0 0 32 32"><path class="h" d="M4 23h24v5H4z"/><path d="M11 4h10v7l-3 4h-4l-3-4zM4 23h9m6 0h9M4 28h24M4 23v5m24-5v5"/><path class="o" d="M16 18v7"/></symbol>
+<symbol id="i-frees" viewBox="0 0 32 32"><path class="h" d="M4 20h7v4h10v-4h7v8H4z"/><path d="M12 3h8v6h-8zM13.5 9v12l2.5 3 2.5-3V9M13.5 14l5-2.5M13.5 19l5-2.5M4 20h6v4m18-4h-6v4M4 20v8h24v-8"/></symbol>
+<symbol id="i-ontwerp" viewBox="0 0 32 32"><path class="h" d="M5 8h15v15H5z"/><path d="M5 8h15v15H5z"/><circle cx="20" cy="20" r="7.5" class="w"/><path d="M20 17v6m-3-3h6"/></symbol>
+<symbol id="i-meer" viewBox="0 0 32 32"><path class="h" d="m16 5 11 6-11 6L5 11z"/><path d="m16 5 11 6-11 6L5 11zM5 16.5l11 6 11-6M5 22l11 6 11-6"/></symbol>
+<symbol id="i-rect" viewBox="0 0 32 32"><path class="h" d="M5 9h22v15H5z"/><path d="M5 9h22v15H5z"/></symbol>
+<symbol id="i-cirkel" viewBox="0 0 32 32"><circle class="h" cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="11"/></symbol>
+<symbol id="i-tekst" viewBox="0 0 32 32"><path d="M7 9V6h18v3M16 6v20M12 26h8"/></symbol>
+<symbol id="i-foto" viewBox="0 0 32 32"><path class="h" d="m5 24 7-8 5 5 4-4 6 6v2H5z"/><rect x="4" y="6" width="24" height="20" rx="2"/><circle cx="21" cy="12" r="2.2"/><path d="m5 24 7-8 5 5 4-4 6 6"/></symbol>
+<symbol id="i-inladen" viewBox="0 0 32 32"><path class="h" d="M4 20h24v7H4z"/><path d="M16 4v15m-6-6 6 6 6-6M4 20v7h24v-7"/></symbol>
+<symbol id="i-kopie" viewBox="0 0 32 32"><path class="h" d="M11 11h16v16H11z"/><path d="M11 11h16v16H11zM21 11V5H5v16h6"/></symbol>
+<symbol id="i-wis" viewBox="0 0 32 32"><path class="h" d="M8 10h16l-1.5 17h-13z"/><path d="M5 9h22M12 9V5h8v4M8 9l1.5 18h13L24 9M13.5 14v8m5-8v8"/></symbol>
+<symbol id="i-pijl" viewBox="0 0 32 32"><path d="m12 7 9 9-9 9"/></symbol>
+<symbol id="i-terug" viewBox="0 0 32 32"><path d="m20 7-9 9 9 9"/></symbol>
+<symbol id="k-graveren" viewBox="0 0 100 78"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#E9D2A8"/><g transform="translate(50 38) matrix(.866 .433 -.866 .433 0 0)"><circle r="15" stroke="#5A3418" stroke-width="2.2" fill="none"/><circle r="9.5" stroke="#5A3418" stroke-width="2.2" fill="none"/><path d="m0-6 1.8 4.2L6 0 1.8 1.8 0 6l-1.8-4.2L-6 0l4.2-1.8z" fill="#5A3418"/></g></symbol>
+<symbol id="k-snijden" viewBox="0 0 100 78"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#E9D2A8"/><g transform="translate(50 38) matrix(.866 .433 -.866 .433 0 0)"><path d="M-11-11h22v22h-22z" fill="#fff"/></g><path d="m38 25 12-6 12 6-12 6z" transform="translate(0 -13)" fill="#E9D2A8"/><path d="M38 12v5l12 6 12-6v-5l-12 6z" fill="#B98F58"/></symbol>
+<symbol id="k-kamer" viewBox="0 0 100 78"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#E9D2A8"/><path d="m50 25 26 13-26 13-26-13z" fill="#7A542E"/><path d="m50 34 18 9-18 8-18-8z" fill="#B98850"/><path d="M46 2h8v14h-8z" fill="#33383F"/><path d="M47.5 16h5v24l-2.5 3-2.5-3z" fill="#9A9FA5"/><path d="m47.5 24 5-3m-5 9 5-3m-5 9 5-3" stroke="#5A616A" stroke-width="1.3" fill="none"/></symbol>
+<symbol id="k-contour" viewBox="0 0 100 78"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#E9D2A8"/><g transform="translate(50 38) matrix(.866 .433 -.866 .433 0 0)"><rect x="-15" y="-15" width="30" height="30" rx="4" fill="none" stroke="#7A542E" stroke-width="3.5"/></g></symbol>
+<symbol id="k-boren" viewBox="0 0 100 78"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#E9D2A8"/><g transform="translate(50 38) matrix(.866 .433 -.866 .433 0 0)"><circle cx="-9" cy="-9" r="5" fill="#4B3019"/><circle cx="-9" cy="9" r="5" fill="#4B3019"/><circle cx="9" cy="-9" r="5" fill="#4B3019"/><circle cx="9" cy="9" r="5" fill="#4B3019"/></g></symbol>
+</defs></svg>
 <header class="kop">
   <div class="merk">
     <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="2" width="24" height="24" fill="none" stroke="#23272D" stroke-width="2"/><path d="M14 2v24M2 14h24" stroke="#FF6A13" stroke-width="2"/></svg>
-    <span>MAJOR LASER</span>
+    <span>Major Laser</span>
   </div>
   <div class="chip" id="chip-laser"><span class="stip"></span><span>Laser niet verbonden</span></div>
   <div class="chip verberg-mobiel" id="chip-db"><span class="stip"></span><span>Database…</span></div>
@@ -29,60 +48,73 @@
 </header>
 
 <nav class="tabs" aria-label="Menu">
-  <a href="#dashboard" data-tab="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h8v9H3zM13 4h8v9h-8zM3 17h18M3 21h12"/></svg>Dashboard</a>
-  <a href="#laser" data-tab="laser"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Laser</a>
-  <a href="#frezen" data-tab="frezen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v6H8zM10 9v9l2 3 2-3V9M10 13l4-2M10 17l4-2"/></svg>Frezen</a>
-  <a href="#ontwerpen" data-tab="ontwerpen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12"/></svg>Ontwerpen</a>
-  <a href="#materialen" data-tab="materialen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg>Materialen</a>
-  <a href="#logboek" data-tab="logboek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg>Logboek</a>
+  <a href="#dashboard" data-tab="dashboard"><svg class="i" aria-hidden="true"><use href="#i-start"/></svg>Start</a>
+  <a href="#laser" data-tab="laser"><svg class="i" aria-hidden="true"><use href="#i-laser"/></svg>Laser</a>
+  <a href="#frezen" data-tab="frezen"><svg class="i" aria-hidden="true"><use href="#i-frees"/></svg>Frezen</a>
+  <a href="#ontwerpen" data-tab="ontwerpen"><svg class="i" aria-hidden="true"><use href="#i-ontwerp"/></svg>Ontwerpen</a>
+  <a href="#meer" data-tab="meer"><svg class="i" aria-hidden="true"><use href="#i-meer"/></svg>Meer</a>
 </nav>
 
 <div id="melding" class="melding" role="status" hidden></div>
 
 <section id="scherm-dashboard" class="scherm dashboard" hidden>
-  <h1 class="alleen-voorlezen">Dashboard</h1>
-  <div class="machines">
-    <article class="machine" id="dash-laser">
-      <div class="machine-kop"><h2>Laser</h2><span class="machine-staat" hidden></span></div>
-      <a class="machine-beeld" href="#laser" tabindex="-1"><svg role="img"></svg></a>
-      <div class="machine-werk"><b></b><span></span></div>
-      <div class="machine-loopt" hidden><div class="voortgang"><div></div></div><span class="num"></span></div>
-      <div class="rij"><a class="knop machine-verder" href="#laser"></a><button type="button" class="knop-licht machine-nieuw" aria-label="Nieuw ontwerp voor de laser">Nieuw</button><button type="button" class="knop-licht machine-pauze" hidden>Pauze</button></div>
-    </article>
-    <article class="machine" id="dash-frees">
-      <div class="machine-kop"><h2>Frees</h2><span class="machine-staat" hidden></span></div>
-      <a class="machine-beeld" href="#frezen" tabindex="-1"><svg role="img"></svg></a>
-      <div class="machine-werk"><b></b><span></span></div>
-      <div class="machine-loopt" hidden><div class="voortgang"><div></div></div><span class="num"></span></div>
-      <div class="rij"><a class="knop machine-verder" href="#frezen"></a><button type="button" class="knop-licht machine-nieuw" aria-label="Nieuw ontwerp voor de frees">Nieuw</button><button type="button" class="knop-licht machine-pauze" hidden>Pauze</button></div>
-    </article>
-  </div>
-  <div class="dash-lijsten">
+  <h1 class="alleen-voorlezen">Start</h1>
+  <div class="dash-meld">
     <p class="dash-let" id="dash-offline" role="status" hidden>Geen verbinding met de database. Nieuw werk staat alleen op dit apparaat.</p>
     <div class="dash-let" id="dash-kaart" hidden><span></span><button type="button" class="klein">Kies vakje</button></div>
-    <section id="dash-ontwerpen" hidden><h2>Eerder gemaakt</h2><div class="minis"></div></section>
-    <section id="dash-log" hidden><h2>Laatst gedraaid</h2><ul></ul></section>
+  </div>
+  <div class="machines">
+    <article class="machine" id="dash-laser">
+      <a class="machine-beeld" href="#laser" tabindex="-1"><svg role="img"></svg></a>
+      <div class="machine-loopt" hidden><div class="voortgang"><div></div></div><span class="num"></span></div>
+      <div class="machine-onder">
+        <div class="machine-tekst"><div class="machine-kop"><h2>Laser</h2><span class="machine-staat" hidden></span></div>
+        <div class="machine-werk"><b></b><span></span></div></div>
+        <a class="knop machine-verder" href="#laser"></a>
+      </div>
+      <button type="button" class="knop-licht machine-pauze" hidden>Pauze</button>
+    </article>
+    <article class="machine" id="dash-frees">
+      <a class="machine-beeld" href="#frezen" tabindex="-1"><svg role="img"></svg></a>
+      <div class="machine-loopt" hidden><div class="voortgang"><div></div></div><span class="num"></span></div>
+      <div class="machine-onder">
+        <div class="machine-tekst"><div class="machine-kop"><h2>Frees</h2><span class="machine-staat" hidden></span></div>
+        <div class="machine-werk"><b></b><span></span></div></div>
+        <a class="knop machine-verder" href="#frezen"></a>
+      </div>
+      <button type="button" class="knop-licht machine-pauze" hidden>Pauze</button>
+    </article>
   </div>
 </section>
+<div id="inlog" class="inlog" hidden>
+  <div class="inlog-paneel">
+    <h1>Inloggen</h1>
+    <form id="inlog-mail">
+      <label for="inlog-email">Je mailadres</label>
+      <input id="inlog-email" type="email" autocomplete="email" autocapitalize="off" required>
+      <button type="submit" class="knop">Stuur me een code</button>
+    </form>
+    <form id="inlog-code" hidden>
+      <p class="zacht">Kijk in de mail van <b id="inlog-naar"></b> en vul de code van 6 cijfers in. Niets gekregen? Kijk ook bij ongewenst.</p>
+      <label for="inlog-cijfers">Code</label>
+      <input id="inlog-cijfers" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required>
+      <button type="submit" class="knop">Inloggen</button>
+      <button type="button" class="knop-licht" id="inlog-terug">Ander adres of nieuwe code</button>
+    </form>
+    <p id="inlog-fout" class="inlog-fout" role="alert"></p>
+  </div>
+</div>
 
 <section id="scherm-laser" class="scherm werk">
-  <nav class="gereedschap" aria-label="Gereedschap">
-    <button type="button" data-tool="rect"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12"/></svg>Rechthoek</button>
-    <button type="button" data-tool="ellipse"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>Cirkel</button>
-    <button type="button" data-tool="tekst"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>Tekst</button>
-    <label class="knop-label alleen-laser"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><circle cx="9" cy="10" r="2"/><path d="M3 17l6-5 4 4 3-2 5 4"/></svg>Foto<input type="file" id="foto-inladen" accept="image/*" hidden></label>
-    <label class="knop-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>Inladen<input type="file" id="inladen" accept=".svg,image/svg+xml" hidden></label>
-    <button type="button" data-tool="dupliceer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/></svg>Kopie</button>
-    <button type="button" data-tool="wis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Wis</button>
-  </nav>
-
-  <div class="midden">
-    <div class="ontwerpbalk">
-      <label class="naam">Ontwerp <input id="ontwerp-naam" value="Naamloos"></label>
+  <div class="ontwerpbalk">
+      <label class="naam"><span class="alleen-voorlezen">Naam van het ontwerp</span><input id="ontwerp-naam" value="Naamloos"></label>
       <label class="mat-keuze alleen-frees">Hout<button type="button" class="knop-licht num" id="hout"></button></label>
-      <label class="mat-keuze alleen-laser">Materiaal<select id="materiaal-keuze"><option value="">Geen</option></select></label>
       <span id="opslag-status" class="zacht">Opgeslagen</span>
     </div>
+  <div class="delen" id="delen">
+    <button type="button" data-deel="maten">Tekenen</button><button type="button" data-deel="lagen"><span class="alleen-laser">Instellen</span><span class="alleen-frees">Bewerken</span></button><button type="button" data-deel="taak">Draaien</button>
+  </div>
+  <div class="beeld">
     <div class="werkvlak" id="werkvlak">
       <svg id="tekening" xmlns="http://www.w3.org/2000/svg"></svg>
       <button type="button" class="werkvlak-info num" id="bed" aria-label="Werkgebied instellen"></button>
@@ -93,9 +125,18 @@
         <button type="button" id="zoom-alles">Alles</button>
       </div>
     </div>
-    <div class="delen" id="delen">
-      <button type="button" data-deel="maten">Maten</button><button type="button" data-deel="lagen"><span class="alleen-laser">Lagen</span><span class="alleen-frees">Bewerken</span></button><button type="button" data-deel="kop" id="deel-kop">Kop</button><button type="button" data-deel="taak">Taak</button>
-    </div>
+    <div class="machine-zicht" id="draai-zicht"><svg id="draai-beeld" role="img"></svg></div>
+    <nav class="gereedschap" aria-label="Gereedschap">
+    <button type="button" data-tool="rect"><svg class="i" aria-hidden="true"><use href="#i-rect"/></svg>Rechthoek</button>
+    <button type="button" data-tool="ellipse"><svg class="i" aria-hidden="true"><use href="#i-cirkel"/></svg>Cirkel</button>
+    <button type="button" data-tool="tekst"><svg class="i" aria-hidden="true"><use href="#i-tekst"/></svg>Tekst</button>
+    <label class="knop-label alleen-laser"><svg class="i" aria-hidden="true"><use href="#i-foto"/></svg>Foto<input type="file" id="foto-inladen" accept="image/*" hidden></label>
+    <label class="knop-label"><svg class="i" aria-hidden="true"><use href="#i-inladen"/></svg>Inladen<input type="file" id="inladen" accept=".svg,image/svg+xml" hidden></label>
+    <button type="button" data-tool="dupliceer"><svg class="i" aria-hidden="true"><use href="#i-kopie"/></svg>Kopie</button>
+    <button type="button" data-tool="wis"><svg class="i" aria-hidden="true"><use href="#i-wis"/></svg>Wis</button>
+  </nav>
+  </div>
+  <aside class="paneel-kolom">
     <div class="transform" id="transform">
       <span class="sel-naam" id="sel-naam">Niets geselecteerd</span>
       <button type="button" class="klein donker" id="t-bewerk" hidden>Aanpassen</button>
@@ -108,20 +149,20 @@
       <label>Draai °<input class="num" id="t-rot" inputmode="decimal"></label>
       <div class="vastpunt-blok"><span>Vastpunt</span><div class="negen" id="t-vast"></div></div>
     </div>
-  </div>
 
-  <aside class="paneel-kolom">
     <section class="paneel" id="paneel-lagen">
-      <div class="paneel-kop alleen-frees"><h2>BEWERKINGEN</h2></div>
+
+            <label class="mat-keuze alleen-laser">Materiaal<select id="materiaal-keuze"><option value="">Geen</option></select></label>
+      <div class="paneel-kop alleen-frees"><h2>Bewerkingen</h2></div>
       <div id="bewerkingen" class="alleen-frees"></div>
-      <div class="rij alleen-frees"><button type="button" class="knop-licht" data-nieuw-op="contour">+ Contour</button><button type="button" class="knop-licht" data-nieuw-op="kamer">+ Kamer</button><button type="button" class="knop-licht" data-nieuw-op="boren">+ Boren</button></div>
-      <div class="paneel-kop alleen-laser"><h2>LAGEN</h2><button type="button" class="klein" id="laag-erbij">+ Laag</button></div>
+      <div class="rij alleen-frees"><button type="button" class="knop-licht nieuw-op" data-nieuw-op="contour"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><use href="#k-contour"/></svg>+ Contour</button><button type="button" class="knop-licht nieuw-op" data-nieuw-op="kamer"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><use href="#k-kamer"/></svg>+ Kamer</button><button type="button" class="knop-licht nieuw-op" data-nieuw-op="boren"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><use href="#k-boren"/></svg>+ Boren</button></div>
+      <div class="paneel-kop alleen-laser"><h2>Lagen</h2><button type="button" class="klein" id="laag-erbij">+ Laag</button></div>
       <div id="lagen" class="alleen-laser"></div>
       <button type="button" class="knop-licht alleen-laser" id="naar-laag">Selectie naar actieve laag</button>
     </section>
 
     <section class="paneel" id="paneel-positie">
-      <h2>POSITIE KOP</h2>
+      <h2>Positie kop</h2>
       <div class="positie num"><span id="pos-x">X –</span><span id="pos-y">Y –</span><span id="pos-z" class="alleen-frees">Z –</span><span class="zacht">mm</span></div>
       <div class="jog-rij">
         <div class="jog">
@@ -149,7 +190,7 @@
     </section>
 
     <section class="paneel taak" id="paneel-taak">
-      <div class="paneel-kop"><h2>TAAK</h2><span class="num" id="taak-tijd">–</span></div>
+      <div class="paneel-kop"><h2>Taak</h2><span class="num" id="taak-tijd">–</span></div>
       <label id="ronde-blok" class="alleen-frees" hidden>Ronde<select id="ronde"></select></label>
       <div class="zacht klein-tekst alleen-frees" id="frees-nu"></div>
       <div class="voortgang" id="voortgang" hidden><div id="voortgang-balk"></div></div>
@@ -159,6 +200,7 @@
         <button type="button" class="knop-licht alleen-laser" id="proef-licht">Proefloop zacht licht</button>
         <button type="button" class="knop-licht alleen-frees" id="simuleer">Simulatie</button>
       </div>
+      <div class="vinken" id="vinken" hidden></div>
       <div class="rij">
         <button type="button" class="start" id="start">START</button>
         <button type="button" class="pauze" id="pauze">PAUZE</button>
@@ -172,19 +214,44 @@
 </section>
 
 <section id="scherm-ontwerpen" class="scherm lijst-scherm" hidden>
-  <div class="lijst-kop"><h1>Ontwerpen</h1><button type="button" class="knop" id="nieuw">Nieuw ontwerp</button></div>
+  <div class="lijst-kop"><h1>Ontwerpen</h1><button type="button" class="knop" id="nieuw">Nieuw</button></div>
+  <div class="filter" id="filter"><button type="button" data-filter="alles" aria-pressed="true">Alles</button><button type="button" data-filter="laser" aria-pressed="false">Laser</button><button type="button" data-filter="frees" aria-pressed="false">Frees</button></div>
   <div id="ontwerpen-lijst"></div>
 </section>
+<section id="scherm-meer" class="scherm lijst-scherm" hidden>
+  <h1>Meer</h1>
+  <div class="meer-lijst">
+    <a class="meer-rij" href="#materialen" data-tab="materialen"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#E9D2A8"/></svg><span><b>Materialen</b><span id="meer-materialen"></span></span><svg class="i" aria-hidden="true"><use href="#i-pijl"/></svg></a>
+    <a class="meer-rij" href="#proefkaarten" data-tab="proefkaarten"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#E9D2A8"/><g transform="translate(50 38) matrix(.866 .433 -.866 .433 0 0)"><rect x="-13.7" y="-13.7" width="7.4" height="7.4" fill="#5A3418" opacity="0.56"/><rect x="-3.7" y="-13.7" width="7.4" height="7.4" fill="#5A3418" opacity="0.69"/><rect x="6.3" y="-13.7" width="7.4" height="7.4" fill="#5A3418" opacity="0.82"/><rect x="-13.7" y="-3.7" width="7.4" height="7.4" fill="#5A3418" opacity="0.43"/><rect x="-3.7" y="-3.7" width="7.4" height="7.4" fill="#5A3418" opacity="0.56"/><rect x="6.3" y="-3.7" width="7.4" height="7.4" fill="#5A3418" opacity="0.69"/><rect x="-13.7" y="6.3" width="7.4" height="7.4" fill="#5A3418" opacity="0.30"/><rect x="-3.7" y="6.3" width="7.4" height="7.4" fill="#5A3418" opacity="0.43"/><rect x="6.3" y="6.3" width="7.4" height="7.4" fill="#5A3418" opacity="0.56"/></g></svg><span><b>Proefkaarten</b><span id="meer-proefkaarten"></span></span><svg class="i" aria-hidden="true"><use href="#i-pijl"/></svg></a>
+    <a class="meer-rij" href="#freesjes" data-tab="freesjes"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#DDBB86"/><path d="m50 25 26 13-26 13-26-13z" fill="#7A542E"/><path d="M46 2h8v14h-8z" fill="#33383F"/><path d="M47.5 16h5v24l-2.5 3-2.5-3z" fill="#9A9FA5"/><path d="m47.5 24 5-3m-5 9 5-3m-5 9 5-3" stroke="#5A616A" stroke-width="1.3" fill="none"/></svg><span><b>Freesjes</b><span id="meer-freesjes"></span></span><svg class="i" aria-hidden="true"><use href="#i-pijl"/></svg></a>
+    <a class="meer-rij" href="#logboek" data-tab="logboek"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><path d="M24 8h52v64H24z" fill="#B98F58"/><path d="M29 14h42v53H29z" fill="#fff"/><path d="M39 4h22v10H39z" fill="#33383F"/><path d="M36 26h28M36 36h28M36 46h28M36 56h16" stroke="#9A9FA5" stroke-width="3" fill="none"/></svg><span><b>Logboek</b><span id="meer-logboek"></span></span><svg class="i" aria-hidden="true"><use href="#i-pijl"/></svg></a>
+  </div>
+</section>
 <section id="scherm-materialen" class="scherm lijst-scherm" hidden>
+  <a class="terug" href="#meer"><svg class="i" aria-hidden="true"><use href="#i-terug"/></svg>Meer</a>
+  <div class="blok" data-blok="materialen">
   <div class="lijst-kop"><h1>Materialen</h1><button type="button" class="knop" id="materiaal-nieuw">Nieuw materiaal</button></div>
   <div id="materialen-lijst"></div>
-  <div class="lijst-kop tussenkop"><h1>Proefkaarten</h1><button type="button" class="knop" id="proefkaart-nieuw">Proefkaart maken</button></div>
+  </div>
+  <div class="blok" data-blok="proefkaarten">
+  <div class="lijst-kop"><h1>Proefkaarten</h1><button type="button" class="knop" id="proefkaart-nieuw">Proefkaart maken</button></div>
   <p class="zacht klein-tekst uitleg-blok">Een proefkaart is een raster vakjes met elk een eigen vermogen en snelheid. De stand wordt erbij gegraveerd. Maak er een foto van en kies het mooiste vakje: dat wordt je vaste instelling.</p>
   <div id="proefkaarten-lijst"></div>
-  <div class="lijst-kop tussenkop"><h1>Frezen</h1><button type="button" class="knop" id="frees-nieuw">Nieuwe frees</button></div>
+  </div>
+  <div class="blok" data-blok="freesjes">
+  <div class="lijst-kop"><h1>Freesjes</h1><button type="button" class="knop" id="frees-nieuw">Nieuwe frees</button></div>
   <p class="zacht klein-tekst uitleg-blok">De waarden zijn een voorzichtig begin voor zacht hout. Doe eerst een proefstuk.</p>
   <div id="frezen-lijst"></div>
+  </div>
 </section>
+
+<dialog id="dlg-nieuw" class="dialoog">
+  <form method="dialog">
+    <h2>Nieuw ontwerp</h2>
+    <div class="twee"><button class="keus-knop" value="laser"><svg class="i" aria-hidden="true"><use href="#i-laser"/></svg>Laser</button><button class="keus-knop" value="frees"><svg class="i" aria-hidden="true"><use href="#i-frees"/></svg>Frees</button></div>
+    <div class="rij"><button type="button" class="knop-licht" data-sluit>Annuleren</button></div>
+  </form>
+</dialog>
 
 <dialog id="dlg-bed" class="dialoog">
   <form method="dialog" id="form-bed">
@@ -298,8 +365,10 @@
   <div class="rij"><button type="button" class="knop-licht" data-sluit>Sluiten</button></div>
 </dialog>
 <section id="scherm-logboek" class="scherm lijst-scherm" hidden>
+  <a class="terug" href="#meer"><svg class="i" aria-hidden="true"><use href="#i-terug"/></svg>Meer</a>
   <h1>Logboek</h1>
   <div id="logboek-lijst"></div>
+  <button type="button" class="knop-licht uitloggen" id="uitloggen">Uitloggen</button>
 </section>
 <script src="/app.js" type="module"></script>
 </body>
