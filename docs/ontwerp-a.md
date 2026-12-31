@@ -2,7 +2,7 @@
 
 Jesse koos richting A op 31-12-2026 en zei over het uitgewerkte ontwerp: "Zover ik nu kan bepalen ziet het er goed uit, aanpassingen komen bij gebruik verwacht ik." Bouw dus in kleine stappen die later makkelijk te wijzigen zijn.
 
-**Nog niet bouwen zonder akkoord van Jesse.** Er is nog niets van in de app gebouwd. Het dashboard uit pull request 2 is de eerste versie, die Jesse niet mooi genoeg vond. Ontwerp A komt daarvoor in de plaats.
+Jesse gaf op 31-12-2026 akkoord om te bouwen, eerst op de testlink. **Stap 1 (stijl, letters, pictogrammen, navigatie) is gebouwd**; de rest nog niet. Het dashboard uit pull request 2 is de eerste versie, die Jesse niet mooi genoeg vond. Ontwerp A komt daarvoor in de plaats.
 
 ## Waar staat het
 - Klikbaar ontwerp (alleen voor Jesse): https://claude.ai/artifact/FtRfXQJEKhDov9m8ezUk2N

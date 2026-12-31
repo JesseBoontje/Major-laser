@@ -34,7 +34,7 @@ const S = process.argv[2] || os.tmpdir();
   console.log('kop beweegt op tekening:', kop1 !== kop2, '|', await p.innerText('#voortgang-tekst'));
   await p.click('#stop'); await p.waitForTimeout(800);
   console.log('na stop:', await p.innerText('#voortgang-tekst'), '|', await p.innerText('#chip-laser'));
-  await p.click('a[data-tab=logboek]'); await p.waitForTimeout(800);
+  await p.click('a[data-tab=meer]'); await p.click('a[data-tab=logboek]'); await p.waitForTimeout(800);
   console.log('logboek:', (await p.innerText('#logboek-lijst')).split('\n')[0]);
   console.log('fouten:', f);
   await b.close();

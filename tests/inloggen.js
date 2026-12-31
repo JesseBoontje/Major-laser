@@ -36,7 +36,7 @@ const post = (pad, data, headers = {}) => fetch(BASIS + '/api/' + pad, { method:
   assert.strictEqual((await fetch(BASIS + '/api/ontwerpen/x', { method: 'DELETE', headers: { cookie: 'ml_sessie=' + k.value, origin: 'https://elders.example' } })).status, 403);
   await p.reload(); await p.waitForTimeout(1000);
   assert.ok(await p.isHidden('#inlog'), 'blijft ingelogd');
-  await p.click('.tabs a[data-tab=logboek]'); await p.click('#uitloggen');
+  await p.click('a[data-tab=meer]'); await p.click('a[data-tab=logboek]'); await p.click('#uitloggen');
   await p.waitForSelector('#inlog:not([hidden])');
   assert.strictEqual((await fetch(BASIS + '/api/ontwerpen', { headers: { cookie: 'ml_sessie=' + k.value } })).status, 401, 'oude cookie is dood');
   // Vijf keer fout: ook de goede code werkt daarna niet meer.

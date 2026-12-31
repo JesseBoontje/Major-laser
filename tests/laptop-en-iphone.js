@@ -55,7 +55,7 @@ const S = process.argv[2] || os.tmpdir();
   console.log('na spatie:', await p.innerText('#voortgang-tekst'));
   await p.screenshot({ path: S + '/f4-laptop.png' });
   await p.waitForTimeout(3000);
-  await p.click('a[data-tab=logboek]'); await p.waitForTimeout(800);
+  await p.click('a[data-tab=meer]'); await p.click('a[data-tab=logboek]'); await p.waitForTimeout(800);
   console.log('logboek:', (await p.innerText('#logboek-lijst')).replace(/\n/g,' | '));
   await p.click('a[data-tab=ontwerpen]'); await p.waitForTimeout(800);
   console.log('ontwerpen:', (await p.innerText('#ontwerpen-lijst')).replace(/\n/g,' | '));

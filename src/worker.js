@@ -21,6 +21,8 @@ import opentypeJs from "../public/js/opentype.js";
 import font0 from "../public/fonts/allerta-stencil-latin-400-normal.woff";
 import font1 from "../public/fonts/ibm-plex-sans-latin-400-normal.woff";
 import font2 from "../public/fonts/ibm-plex-sans-latin-700-normal.woff";
+import font500 from "../public/fonts/ibm-plex-sans-latin-500-normal.woff";
+import font600 from "../public/fonts/ibm-plex-sans-latin-600-normal.woff";
 import font3 from "../public/fonts/oswald-latin-400-normal.woff";
 import font4 from "../public/fonts/pacifico-latin-400-normal.woff";
 import font5 from "../public/fonts/roboto-slab-latin-700-normal.woff";
@@ -54,6 +56,8 @@ const BESTANDEN = {
   "/fonts/allerta-stencil-latin-400-normal.woff": [font0, "font/woff"],
   "/fonts/ibm-plex-sans-latin-400-normal.woff": [font1, "font/woff"],
   "/fonts/ibm-plex-sans-latin-700-normal.woff": [font2, "font/woff"],
+  "/fonts/ibm-plex-sans-latin-500-normal.woff": [font500, "font/woff"],
+  "/fonts/ibm-plex-sans-latin-600-normal.woff": [font600, "font/woff"],
   "/fonts/oswald-latin-400-normal.woff": [font3, "font/woff"],
   "/fonts/pacifico-latin-400-normal.woff": [font4, "font/woff"],
   "/fonts/roboto-slab-latin-700-normal.woff": [font5, "font/woff"],

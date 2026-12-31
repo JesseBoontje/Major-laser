@@ -39,11 +39,11 @@ const { chromium, devices } = require('playwright');
   // Andere machine op het lasertabblad.
   await p.click('a[data-tab=laser]'); await wacht(400); assert.strictEqual(await p.evaluate(() => window.__majorLaser.ontwerp.id), laserId); await p.click('[data-deel=taak]'); assert(await p.isDisabled('#start')); console.log(await p.innerText('#taak-fout'));
   await p.click('#proefmodus'); await wacht(400); await p.click('#proefmodus'); await wacht(900); assert(!(await p.isDisabled('#start'))); await p.click('#proefmodus');
-  await p.click('a[data-tab=logboek]'); await wacht(600); const log = await p.innerText('#logboek-lijst'); console.log(log.split('\n').slice(0, 4).join(' | ')); assert(/Frezen/.test(log));
+  await p.click('a[data-tab=meer]'); await p.click('a[data-tab=logboek]'); await wacht(600); const log = await p.innerText('#logboek-lijst'); console.log(log.split('\n').slice(0, 4).join(' | ')); assert(/Frezen/.test(log));
   await p.click('a[data-tab=ontwerpen]'); await wacht(3000); await p.click('a[data-tab=laser]'); await p.click('a[data-tab=ontwerpen]'); await wacht(600); assert(/Frezen ·/.test(await p.innerText('#ontwerpen-lijst')));
   await p.click('#ontwerpen-lijst .item:has-text("Frezen ·") >> nth=0 >> .knop'); await wacht(600); assert.strictEqual(await p.evaluate(() => location.hash), '#frezen'); assert.strictEqual(await p.$$eval('.bewerking', (x) => x.length), 2);
   // Frezenbak: aanpassen telt meteen mee.
-  await p.click('a[data-tab=materialen]'); await wacht(600); await p.click('#frezen-lijst .item:has-text("3,175") >> [data-a=bewerk]'); await p.fill('#form-frees [name=voeding]', '500'); await p.click('#form-frees [value=ok]'); await wacht(600); assert(/500 mm\/min/.test(await p.innerText('#frezen-lijst')));
+  await p.click('a[data-tab=meer]'); await p.click('a[data-tab=freesjes]'); await wacht(600); await p.click('#frezen-lijst .item:has-text("3,175") >> [data-a=bewerk]'); await p.fill('#form-frees [name=voeding]', '500'); await p.click('#form-frees [value=ok]'); await wacht(600); assert(/500 mm\/min/.test(await p.innerText('#frezen-lijst')));
   await p.reload(); await wacht(900); await p.click('a[data-tab=frezen]'); await wacht(400); assert(await p.evaluate(() => window.__majorLaser.plan.rondes[1].regels.some((r) => r.endsWith('F500'))));
   await p.evaluate(() => fetch('/api/frezen/f3', { method: 'DELETE' }));
   // Laptop

@@ -1020,7 +1020,7 @@ function toonModus() {
   $("proef-donker").textContent = isFrees() ? "Proefloop in de lucht" : "Proefloop zonder licht";
   zetStap(isFrees() ? 1 : 10); // de frees kan in het hout of de tafel lopen: begin klein
   $("nul-hier").textContent = isFrees() ? "X/Y-nul hier" : "Zet nulpunt hier";
-  $("paneel-taak").querySelector("h2").textContent = "TAAK";
+  $("paneel-taak").querySelector("h2").textContent = "Taak";
   if (isFrees()) { $("hout").textContent = `${komma(ontwerp.hout.w)} × ${komma(ontwerp.hout.h)} × ${komma(ontwerp.hout.dikte)} mm`; tekenBewerkingen(); }
   if (!laser.verbonden) zetChip("chip-laser", "", (isFrees() ? "Frees" : "Laser") + " niet verbonden");
 }
@@ -1277,23 +1277,38 @@ for (const id of ["laser", "frees"]) {
 for (const t of ["status", "voortgang", "klaar", "gestopt", "verbroken"]) laser.addEventListener(t, werkDashboardBij);
 for (const t of ["klaar", "gestopt"]) laser.addEventListener(t, () => { if (dashZichtbaar()) tekenDashboard(); });
 
+// ---------- Meer ----------
+async function tekenMeer() {
+  const [mat, kaarten, , log] = await Promise.all([materialen.lijst(), proefkaarten.lijst(), frezen.lijst(), opslag.logboekLijst()]);
+  const open = kaarten.filter((k) => !k.gekozen).length;
+  $("meer-materialen").textContent = mat.length ? `${mat.length} ${mat.length === 1 ? "soort" : "soorten"}` : "Nog geen";
+  $("meer-proefkaarten").textContent = open ? `${open} zonder keuze` : kaarten.length ? `${kaarten.length} gemaakt` : "Nog geen";
+  $("meer-freesjes").textContent = `${alleFrezen().length} in de bak`;
+  $("meer-logboek").textContent = log[0] ? `Laatst: ${log[0].ontwerp}` : "Nog leeg";
+}
+
 // ---------- Schermen ----------
 function toonScherm() {
   let tab = (location.hash || "#dashboard").slice(1);
-  if (!$("scherm-" + tab) && tab !== "frezen") tab = "dashboard";
+  // Materialen, proefkaarten en freesjes delen een scherm onder Meer.
+  const inMaterialen = ["materialen", "proefkaarten", "freesjes"].includes(tab);
+  if (!$("scherm-" + tab) && tab !== "frezen" && !inMaterialen) tab = "dashboard";
   if (document.body.dataset.tab !== tab) window.scrollTo(0, 0);
   document.body.dataset.tab = tab;
   if (tab === "frezen" || tab === "laser") {
     if (laser.bezig && (tab === "frezen") !== isFrees()) { meld("Er loopt nog een taak. Stop die eerst."); location.hash = isFrees() ? "#frezen" : "#laser"; return; }
     if ((tab === "frezen") !== isFrees()) wisselModus(tab === "frezen" ? "frees" : "laser");
   }
-  document.querySelectorAll(".scherm").forEach((s) => (s.hidden = s.id !== "scherm-" + (tab === "frezen" ? "laser" : tab)));
-  document.querySelectorAll(".tabs a").forEach((a) => (a.dataset.tab === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  const scherm = tab === "frezen" ? "laser" : inMaterialen ? "materialen" : tab, knop = inMaterialen || tab === "logboek" ? "meer" : tab;
+  document.querySelectorAll(".scherm").forEach((s) => (s.hidden = s.id !== "scherm-" + scherm));
+  document.querySelectorAll("#scherm-materialen .blok").forEach((b) => (b.hidden = b.dataset.blok !== tab));
+  document.querySelectorAll(".tabs a").forEach((a) => (a.dataset.tab === knop ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   if (tab === "laser" || tab === "frezen") { pasZichtAan(); teken(); }
   if (tab === "dashboard") tekenDashboard();
   if (tab === "ontwerpen") tekenOntwerpen();
   if (tab === "logboek") tekenLogboek();
-  if (tab === "materialen") { tekenMaterialen(); tekenProefkaarten(); tekenFrezen(); }
+  if (inMaterialen) { tekenMaterialen(); tekenProefkaarten(); tekenFrezen(); }
+  if (tab === "meer") tekenMeer();
 }
 window.addEventListener("hashchange", toonScherm);
 window.addEventListener("resize", () => { pasZichtAan(); teken(); });
