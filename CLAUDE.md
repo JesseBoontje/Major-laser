@@ -23,6 +23,8 @@ Alleen Jesse. De laser bedienen gaat via een Windows- of Mac-laptop met een USB-
 ## Ontwerp
 Licht dashboard: grond #F3F2EE, witte panelen, tekst #23272D, oranje #FF6A13 voor laser en START, rood #E5241B alleen voor STOP. IBM Plex Sans, en IBM Plex Mono voor cijfers. Geen AI-uitstraling: geen kleurverlopen, geen gloed. Ontwerp: https://claude.ai/artifact/MB2wJcg45ih6aLUswBaMpR
 
+**Gekozen uiterlijk: ontwerp A, zie docs/ontwerp-a.md.** Nog niet gebouwd. Waar het afwijkt van de regel hierboven gaat ontwerp A voor.
+
 Schermteksten volgens de skill ai-slop-schrappen. De app opent op het dashboard: beide machines van boven, op schaal, met het echte ontwerp erop (`public/js/dashboard.js`).
 
 ## Verder bouwen
@@ -36,6 +38,7 @@ Zie docs/restklussen.md (bouwbeschrijving voor een LLM) en tests/README.md.
 - Laser en frees nooit door elkaar: de laser werkt met `$32=1`, de frees met `$32=0`. De app weigert te starten als dat niet klopt.
 
 ## Beslissingen
+- 2026-12-31: Jesse koos ontwerp A als uiterlijk (docs/ontwerp-a.md). Bouwen pas na akkoord.
 - 2026-12-30: frees erbij in een eigen tabblad, werkwijze van EZ-CAM (tekening, bewerkingen, controleren, frezen). Voorbeeldmachine: VEVOR 300W, 400 × 400 × 60 mm; definitieve keuze volgt.
 - 2026-12-30: ClipperLib (Boost-licentie) voor het verschuiven van freesbanen.
 - 2026-12-04: webapp voor Windows en Mac, diodelaser met USB.

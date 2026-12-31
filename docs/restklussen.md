@@ -19,7 +19,7 @@ Dit document is geschreven voor een AI-assistent (Claude, ChatGPT of een andere 
 2. **Werk nooit op `main`.** Gebruik een branch, zet het op de testlink, laat Jesse testen en zet het pas live na zijn akkoord.
 3. **Geen geheime sleutels in de repo.**
 4. **Reken maten en tijden na** met een voorbeeld uit de praktijk, en zet die som in `docs/voortgang.md`.
-5. **Ontwerp:**
+5. **Ontwerp:** het gekozen uiterlijk staat in `docs/ontwerp-a.md` en gaat voor op dit lijstje.
    - Licht thema: grond `#F3F2EE`, witte panelen, tekst `#23272D`.
    - Oranje `#FF6A13` voor laser en START; rood `#E5241B` alleen voor STOP.
    - IBM Plex Sans, en IBM Plex Mono voor cijfers.
@@ -193,6 +193,8 @@ Grootte: S = een paar uur, M = een dag, L = meerdere dagen.
 **Klaar als:** een `curl` met de sleutel een ontwerp aanmaakt dat op de iPhone in de ontwerpenlijst verschijnt; zonder sleutel 401; en dat er nergens een startroute is (controleer de router).
 
 ### 4.9 Telefoonindeling (S)
+**Vervangen door ontwerp A**, zie `docs/ontwerp-a.md`. Voer de lijst hieronder niet apart uit.
+
 **Probleem:** op de iPhone moet je veel scrollen tussen het werkvlak, de maten en de knoppen.
 
 **Bouw:**
