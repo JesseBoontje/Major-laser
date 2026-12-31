@@ -689,14 +689,17 @@ function tekenLagen() {
         <label>Snelheid mm/min<input class="num" data-v="snelheid" inputmode="decimal"></label>
         <label>Herhalen ×<input class="num" data-v="passes" inputmode="numeric"></label>
         <label data-alleen-vullen>Lijnafstand mm<input class="num" data-v="interval" inputmode="decimal"></label>
+        <label data-alleen-lijn>Snijbreedte mm<input class="num" data-v="kerf" inputmode="decimal"></label>
+        <label data-alleen-lijn>Lipjes mm<input class="num" data-v="lipje" inputmode="decimal"></label>
       </div>`;
     const q = (s) => d.querySelector(s);
     q(".laag-kleur").value = laag.kleur; q(".laag-naam").value = laag.naam;
     q(".aanuit").textContent = laag.aan === false ? "Uit" : "Aan";
     q(".laag-samenvatting").dataset.laag = laag.id;
     q(".laag-samenvatting").textContent = `${aantal} ${aantal === 1 ? "deel" : "delen"} · ${laag.vermogen}% · ${laag.snelheid} mm/min${laag.passes > 1 ? " · " + laag.passes + "×" : ""}`;
-    d.querySelectorAll("[data-v]").forEach((inp) => { inp.value = String(laag[inp.dataset.v]).replace(".", ","); });
+    d.querySelectorAll("[data-v]").forEach((inp) => { inp.value = String(laag[inp.dataset.v] ?? 0).replace(".", ","); });
     q("[data-alleen-vullen]").hidden = laag.modus === "lijn";
+    d.querySelectorAll("[data-alleen-lijn]").forEach((x) => (x.hidden = laag.modus === "vullen"));
     for (const [k, min, max, stap, naam] of [["vermogen", 0, 100, 1, "Vermogen"], ["snelheid", 100, 6000, 100, "Snelheid"]]) {
       const inp = q(`[data-v="${k}"]`), r = document.createElement("input");
       r.type = "range"; r.min = min; r.max = Math.max(max, laag[k]); r.step = stap; r.value = laag[k]; r.setAttribute("aria-label", `${naam} schuiven`);
@@ -712,7 +715,7 @@ function tekenLagen() {
       const k = inp.dataset.v;
       if (k === "modus") laag.modus = inp.value;
       else {
-        const n = getal(inp.value), grenzen = { vermogen: [0, 100], snelheid: [10, 20000], passes: [1, 50], interval: [0.02, 5] }[k];
+        const n = getal(inp.value), grenzen = { vermogen: [0, 100], snelheid: [10, 20000], passes: [1, 50], interval: [0.02, 5], kerf: [0, 1], lipje: [0, 5] }[k];
         if (!isFinite(n)) { inp.value = laag[k]; return meld("Vul een getal in."); }
         laag[k] = k === "passes" ? Math.round(Math.min(grenzen[1], Math.max(grenzen[0], n))) : Math.min(grenzen[1], Math.max(grenzen[0], n));
         if (laag[k] !== n) meld(`Aangepast naar ${laag[k]} (toegestaan: ${grenzen[0]} tot ${grenzen[1]}).`);
@@ -1275,12 +1278,14 @@ $("simuleer").addEventListener("click", () => {
 });
 
 // Hout
-$("hout").addEventListener("click", () => { const f = $("form-hout"), h = ontwerp.hout; f.w.value = komma(h.w); f.h.value = komma(h.h); f.dikte.value = komma(h.dikte); $("dlg-hout").showModal(); });
+$("hout").addEventListener("click", () => { const f = $("form-hout"), h = ontwerp.hout; f.w.value = komma(h.w); f.h.value = komma(h.h); f.dikte.value = komma(h.dikte); f.klem.value = komma(h.klem || 0); $("dlg-hout").showModal(); });
 $("form-hout").addEventListener("submit", (e) => {
   if (e.submitter?.value !== "ok") return;
   const f = e.target, w = getal(f.w.value), h = getal(f.h.value), dikte = getal(f.dikte.value);
   if (!(w >= 10 && w <= 3000 && h >= 10 && h <= 3000 && dikte >= 0.5 && dikte <= 200)) { e.preventDefault(); return meld("Controleer de maten van het hout."); }
-  ontwerp.hout = { w, h, dikte }; ontwerp.werkgebied = { w, h }; beeld = null; toonModus(); pasZichtAan(); gewijzigd();
+  const klem = getal(f.klem.value || "0");
+  if (!(klem >= 0 && klem <= 100)) { e.preventDefault(); return meld("Vul bij de klem een hoogte van 0 tot 100 mm in."); }
+  ontwerp.hout = { w, h, dikte, klem }; ontwerp.werkgebied = { w, h }; beeld = null; toonModus(); pasZichtAan(); gewijzigd();
 });
 
 // Lijst met bewerkingen: van boven naar beneden is de volgorde van frezen.

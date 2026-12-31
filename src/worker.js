@@ -20,6 +20,7 @@ import clipperJs from "../public/js/clipper.js";
 import opentypeJs from "../public/js/opentype.js";
 import GeschiedenisJs from "../public/js/geschiedenis.js";
 import DubbelJs from "../public/js/dubbel.js";
+import SnijbreedteJs from "../public/js/snijbreedte.js";
 import SpeelJs from "../public/js/speel.js";
 import SpeelVensterJs from "../public/js/speel-venster.js";
 import NulpuntJs from "../public/js/nulpunt.js";
@@ -72,6 +73,7 @@ const BESTANDEN = {
   "/js/opentype.js": [opentypeJs, JS],
   "/js/geschiedenis.js": [GeschiedenisJs, JS],
   "/js/dubbel.js": [DubbelJs, JS],
+  "/js/snijbreedte.js": [SnijbreedteJs, JS],
   "/js/speel.js": [SpeelJs, JS],
   "/js/speel-venster.js": [SpeelVensterJs, JS],
   "/js/nulpunt.js": [NulpuntJs, JS],

@@ -1,6 +1,7 @@
 // Van ontwerp naar G-code voor GRBL (lasermodus, $32=1).
 import { wereldLijnen, kaderVan, vastpunt, naarWereld } from "./geo.js";
 import { zonderDubbel } from "./dubbel.js";
+import { metSnijbreedte, metLipjes } from "./snijbreedte.js";
 
 const f = (n) => (Math.round(n * 1000) / 1000).toString();
 
@@ -99,18 +100,20 @@ export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpu
         }
         if (inst.modus === "lijn" || inst.modus === "beide") {
           // Een rand die twee vormen delen wordt anders twee keer gesneden.
-          let snij = binnenEerst(lijnen);
+          let snij = binnenEerst(metSnijbreedte(lijnen, inst.kerf));
           const schoon = zonderDubbel(snij);
           if (!pass) dubbel += schoon.aantal;
           if (dubbelWeg && schoon.aantal) snij = schoon.lijnen;
-          for (const l of snij) { g0(l.p[0][0], l.p[0][1]); for (let i = 1; i < l.p.length; i++) g1(l.p[i][0], l.p[i][1], s, inst.snelheid); }
+          for (const l of metLipjes(snij, inst.lipje)) { g0(l.p[0][0], l.p[0][1]); for (let i = 1; i < l.p.length; i++) g1(l.p[i][0], l.p[i][1], s, inst.snelheid); }
         }
       }
     }
   }
   regels.push("M5", "G0 X0 Y0");
   if (px !== null) tijd += (Math.hypot(px, py) / snelGang) * 60;
-  const k = { x1: kader.x1 - ox, y1: kader.y1 - oy, x2: kader.x2 - ox, y2: kader.y2 - oy };
+  // Met snijbreedte komt de snede iets buiten de tekening.
+  const rand = Math.max(0, ...lagen.filter((l) => l.aan !== false && l.modus !== "vullen").map((l) => l.kerf || 0)) / 2;
+  const k = { x1: kader.x1 - ox - rand, y1: kader.y1 - oy - rand, x2: kader.x2 - ox + rand, y2: kader.y2 - oy + rand };
   return { regels, kader: k, tijdSec: Math.round(tijd), lengte, dubbel };
 }
 

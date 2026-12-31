@@ -63,11 +63,11 @@ class Ring {
 
 // ---------- Bewegingen verzamelen ----------
 class Baan {
-  constructor(frees, machine) { this.b = []; this.starts = []; this.x = 0; this.y = 0; this.z = VEILIG; this.v = Math.min(frees.voeding, machine.vmax); this.in = Math.min(frees.insteek, machine.vmax); }
+  constructor(frees, machine, veilig = VEILIG) { this.veilig = veilig; this.b = []; this.starts = []; this.x = 0; this.y = 0; this.z = veilig; this.v = Math.min(frees.voeding, machine.vmax); this.in = Math.min(frees.insteek, machine.vmax); }
   zet(x, y, z, v) { if (Math.abs(x - this.x) < 5e-4 && Math.abs(y - this.y) < 5e-4 && Math.abs(z - this.z) < 5e-4) return; this.b.push({ x, y, z, v }); this.x = x; this.y = y; this.z = z; }
-  omhoog() { this.zet(this.x, this.y, VEILIG, 0); }
+  omhoog() { this.zet(this.x, this.y, this.veilig, 0); }
   // Boven een plek komen en rustig zakken tot z (waar al gefreesd is, of de bovenkant).
-  naar(x, y, z) { this.omhoog(); this.zet(x, y, VEILIG, 0); this.zet(x, y, Math.min(VEILIG, z + 0.5), 0); this.zet(x, y, z, this.in); }
+  naar(x, y, z) { this.omhoog(); this.zet(x, y, this.veilig, 0); this.zet(x, y, Math.min(VEILIG, z + 0.5), 0); this.zet(x, y, z, this.in); }
   snij(x, y, z) { const recht = Math.hypot(x - this.x, y - this.y) < 5e-4; this.zet(x, y, z, recht && z < this.z ? this.in : this.v); }
   // Schuin zakken van z naar nz over de baan, daarna één volle ronde. Geeft de nieuwe plek terug.
   ronde(ring, s, z, nz, lip) {
@@ -204,13 +204,15 @@ function planBewerking(baan, op, vormen, gekozen, hout, machine) {
 
 // Geeft { rondes: [{ frees, bewegingen, regels, proef, tijdSec, kader }], fouten: { bewerkingId: tekst }, fout }.
 // Een ronde = alles wat na elkaar met dezelfde frees kan.
+// Vrije hoogte boven het hout: boven de hoogste klem uit.
+export const veiligeHoogte = (hout) => Math.max(VEILIG, hout.klem > 0 ? hout.klem + VEILIG : 0);
 export function maakFreesplan({ vormen, bewerkingen, hout, frezen, machine }) {
-  const rondes = [], fouten = {};
+  const rondes = [], fouten = {}, veilig = veiligeHoogte(hout);
   let nu = null;
   for (const op of bewerkingen.filter((o) => o.aan !== false)) {
     const frees = frezen.find((x) => x.id === op.frees);
     if (!frees) { fouten[op.id] = "Kies een frees."; continue; }
-    const nieuw = !nu || nu.frees.id !== frees.id, ronde = nieuw ? { frees, baan: new Baan(frees, machine), ops: [] } : nu;
+    const nieuw = !nu || nu.frees.id !== frees.id, ronde = nieuw ? { frees, baan: new Baan(frees, machine, veilig), ops: [] } : nu;
     const n = ronde.baan.b.length, fout = planBewerking(ronde.baan, op, vormen, frees, hout, machine);
     if (fout) { fouten[op.id] = fout; ronde.baan.b.length = n; continue; }
     ronde.ops.push(op); if (nieuw) rondes.push((nu = ronde));
@@ -223,8 +225,8 @@ export function maakFreesplan({ vormen, bewerkingen, hout, frezen, machine }) {
     if (!fout && (w > machine.w || h > machine.h)) fout = `De frees moet ${nl(w)} × ${nl(h)} mm kunnen bewegen. Je machine kan ${nl(machine.w)} × ${nl(machine.h)} mm.`;
     if (!fout && (k.x1 < -r.frees.d - 0.01 || k.y1 < -r.frees.d - 0.01 || k.x2 > hout.w + r.frees.d + 0.01 || k.y2 > hout.h + r.frees.d + 0.01)) fout = "De tekening ligt buiten het hout.";
     const toeren = Math.min(r.frees.toeren, machine.smax), kop = ["G21", "G90", "G94", "G17"];
-    r.regels = [...kop, `G0 Z${VEILIG}`, `M3 S${toeren}`, "G4 P4"]; r.tijdSec = 4;
-    let x = 0, y = 0, z = VEILIG, v = null;
+    r.regels = [...kop, `G0 Z${veilig}`, `M3 S${toeren}`, "G4 P4"]; r.tijdSec = 4;
+    let x = 0, y = 0, z = veilig, v = null;
     for (const b of r.bewegingen) {
       let s = b.v ? "G1" : "G0";
       if (f(b.x) !== f(x)) s += ` X${f(b.x)}`; if (f(b.y) !== f(y)) s += ` Y${f(b.y)}`; if (f(b.z) !== f(z)) s += ` Z${f(b.z)}`;
@@ -232,10 +234,11 @@ export function maakFreesplan({ vormen, bewerkingen, hout, frezen, machine }) {
       if (s.length > 2) r.regels.push(s);
       r.tijdSec += (Math.hypot(b.x - x, b.y - y, b.z - z) / (b.v || machine.vmax)) * 60; x = b.x; y = b.y; z = b.z;
     }
-    r.regels.push(`G0 Z${VEILIG}`, "M5", "G0 X0 Y0"); r.tijdSec = Math.round(r.tijdSec);
-    r.proef = [...kop, "M5", `G0 Z${VEILIG}`, `G0 X${f(k.x1)} Y${f(k.y1)}`, ...[[k.x2, k.y1], [k.x2, k.y2], [k.x1, k.y2], [k.x1, k.y1]].map(([a, b], i) => `G1 X${f(a)} Y${f(b)}${i ? "" : " F" + Math.min(1000, machine.vmax)}`), "G0 X0 Y0"];
+    r.regels.push(`G0 Z${veilig}`, "M5", "G0 X0 Y0"); r.tijdSec = Math.round(r.tijdSec);
+    r.proef = [...kop, "M5", `G0 Z${veilig}`, `G0 X${f(k.x1)} Y${f(k.y1)}`, ...[[k.x2, k.y1], [k.x2, k.y2], [k.x1, k.y2], [k.x1, k.y1]].map(([a, b], i) => `G1 X${f(a)} Y${f(b)}${i ? "" : " F" + Math.min(1000, machine.vmax)}`), "G0 X0 Y0"];
   }
-  if (!rondes.length && !fout) fout = null;
+  const diepst = Math.max(0, ...rondes.flatMap((r) => r.bewegingen.map((b) => -b.z)));
+  if (!fout && diepst + veilig > machine.z) fout = `Met deze klemhoogte moet de frees ${nl(diepst + veilig)} mm op en neer. Je machine kan ${nl(machine.z)} mm.`;
   return { rondes, fouten, fout, tijdSec: rondes.reduce((a, r) => a + r.tijdSec, 0) };
 }
 

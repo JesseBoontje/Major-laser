@@ -6,7 +6,9 @@ import { leesBaan, plekOp } from "../public/js/speel.js";
 import * as N from "../public/js/nulpunt.js";
 import { legOpPlaat } from "../public/js/nest.js";
 import { leesDxf } from "../public/js/dxf.js";
-import { maakTaak } from "../public/js/gcode.js";
+globalThis.self ||= globalThis; // clipper verwacht een browser
+const { maakTaak } = await import("../public/js/gcode.js");
+const { maakFreesplan } = await import("../public/js/frees.js");
 import { nieuweRechthoek } from "../public/js/geo.js";
 
 const bijna = (a, b, t = 0.01, m = "") => assert.ok(Math.abs(a - b) <= t, `${m} ${a} ≠ ${b}`);
@@ -70,5 +72,19 @@ for (const [e, f] of [[4, 1], [1, 1 / 25.4]]) {
   assert.equal(l.length, 2); assert.ok(l.every((x) => x.dicht));
   const xs = l.flatMap((x) => x.p.map((p) => p[0])), ys = l.flatMap((x) => x.p.map((p) => p[1]));
   bijna(Math.max(...xs) - Math.min(...xs), 100); bijna(Math.max(...ys) - Math.min(...ys), 50);
+}
+// Snijbreedte en lipjes: vierkant van 20 mm, kerf 0,15 wordt 20,15; 4 lipjes van 1 mm schelen 4 mm.
+{
+  const laag = { id: "s", naam: "Snijden", modus: "lijn", vermogen: 100, snelheid: 300, passes: 1, aan: true };
+  const taak = (extra) => maakTaak({ lagen: [{ ...laag, ...extra }], vormen: [nieuweRechthoek("s", 10, 10, 20, 20)], startpunt: "machine" });
+  const k = taak({ kerf: 0.15 }).kader; bijna(k.x2 - k.x1, 20.15, 0.002, "kerf"); bijna(taak({ kerf: 0.15 }).lengte, 80.6, 0.01);
+  bijna(taak({ lipje: 1 }).lengte, 76, 0.01, "lipjes");
+}
+// Klemmen: met een klem van 12 mm rijdt de frees op 17 mm.
+{
+  const v = nieuweRechthoek("t", 20, 20, 40, 30);
+  const plan = (klem) => maakFreesplan({ vormen: [v], bewerkingen: [{ id: "a", soort: "contour", vormen: [v.id], kant: "buiten", door: true, lipjes: false, frees: "f3", aan: true }], hout: { w: 100, h: 80, dikte: 6, klem }, frezen: [{ id: "f3", d: 3.175, toeren: 12000, voeding: 600, insteek: 200, gang: 1, lengte: 15 }], machine: { w: 400, h: 400, z: 60, vmax: 1200, smax: 12400 } });
+  assert.ok(plan(0).rondes[0].regels.includes("G0 Z5")); assert.ok(plan(12).rondes[0].regels.includes("G0 Z17")); assert.ok(plan(12).rondes[0].proef.includes("G0 Z17"));
+  assert.ok(plan(60).fout.includes("klemhoogte"));
 }
 console.log("rekenen: alles klopt");
