@@ -152,6 +152,42 @@ function kamer(baan, vlak, diep, frees) {
   }
   return true;
 }
+function vlakken(baan, hout, diep, frees) {
+  const n = Math.max(1, Math.ceil(hout.h / (frees.d * 0.6)));
+  let z = 0;
+  for (const nz of lagen(diep, frees.gang)) {
+    baan.naar(0, 0, z); baan.snij(0, 0, nz);
+    for (let i = 0; i <= n; i++) {
+      const y = (hout.h * i) / n;
+      baan.snij(baan.x, y, nz); baan.snij(baan.x > hout.w / 2 ? 0 : hout.w, y, nz);
+    }
+    z = nz; baan.omhoog();
+  }
+}
+// Een ronde frees laat in een binnenhoek een boogje staan. Een klein hapje in de hoek maakt hem passend.
+export function hoekHappen(vlak, r) {
+  const uit = [];
+  for (const p of vlak) for (let i = 0; i < p.length; i++) {
+    const a = p[(i - 1 + p.length) % p.length], v = p[i], b = p[(i + 1) % p.length];
+    const u = [a.X - v.X, a.Y - v.Y], w = [b.X - v.X, b.Y - v.Y], lu = Math.hypot(...u), lw = Math.hypot(...w);
+    // Alleen echte hoeken (geen stukjes van een rondje) die in het materiaal steken.
+    if (lu < S || lw < S) continue;
+    const hoek = Math.acos(Math.max(-1, Math.min(1, (u[0] * w[0] + u[1] * w[1]) / (lu * lw))));
+    const links = (v.X - a.X) * (b.Y - v.Y) - (v.Y - a.Y) * (b.X - v.X) > 0;
+    if (!links || hoek < Math.PI / 3 - 0.01 || hoek > (3 * Math.PI) / 4) continue;
+    let h = [u[0] / lu + w[0] / lw, u[1] / lu + w[1] / lw]; const l = Math.hypot(...h); h = [h[0] / l, h[1] / l];
+    const ver = r / Math.sin(hoek / 2);
+    uit.push({ van: [v.X / S + h[0] * ver, v.Y / S + h[1] * ver], naar: [v.X / S + h[0] * r, v.Y / S + h[1] * r] });
+  }
+  return uit;
+}
+function happen(baan, lijst, diep, frees) {
+  for (const { van: [x, y], naar: [x2, y2] } of lijst) {
+    baan.naar(x, y, 0);
+    for (const nz of lagen(diep, frees.gang)) { baan.snij(x, y, nz); baan.snij(x2, y2, nz); baan.snij(x, y, nz); }
+    baan.omhoog();
+  }
+}
 function boor(baan, x, y, diep, frees) {
   baan.naar(x, y, 0); let z = 0;
   for (const nz of lagen(diep, frees.gang)) { if (z < 0) { baan.zet(x, y, 1, 0); baan.zet(x, y, z + 0.3, 0); } baan.zet(x, y, nz, baan.in); z = nz; }
@@ -159,19 +195,45 @@ function boor(baan, x, y, diep, frees) {
 }
 
 // ---------- Hele taak ----------
-export const SOORTEN = { contour: "Contour", kamer: "Kamer", boren: "Boren" };
+export const SOORTEN = { contour: "Contour", kamer: "Kamer", boren: "Boren", vlakken: "Vlakken", vgroef: "V-groef", afschuinen: "Schuine rand" };
+export const metVFrees = (op) => op.soort === "vgroef" || op.soort === "afschuinen";
+const tanHalf = (frees) => Math.tan(((frees.punt / 2) * Math.PI) / 180);
+// Een V-frees snijdt dieper naarmate de groef breder is. Bij een schuine rand telt de schuine kant zelf.
+export const vDiepte = (op, frees) => (op.soort === "vgroef" ? op.breedte / 2 : op.breedte) / tanHalf(frees);
 export const diepteVan = (op, hout) => (op.door ? hout.dikte + DOOR : op.diepte);
 
 function planBewerking(baan, op, vormen, gekozen, hout, machine) {
   // Een bewerking mag in kleinere stappen dan het freesje aankan, nooit in grotere.
   const frees = op.gang > 0 && op.gang < gekozen.gang ? { ...gekozen, gang: op.gang } : gekozen;
-  const vs = vormen.filter((v) => op.vormen.includes(v.id)), diep = diepteVan(op, hout), r = frees.d / 2;
+  const vs = vormen.filter((v) => op.vormen.includes(v.id)), v = metVFrees(op), r = frees.d / 2;
+  if (v && !frees.punt) return "Kies hiervoor een V-frees.";
+  if (!v && frees.punt) return "Een V-frees is alleen voor V-groef en schuine rand.";
+  if (v && !(op.breedte > 0)) return "Vul de breedte in.";
+  const nodig = op.soort === "vgroef" ? op.breedte : 2 * op.breedte;
+  if (v && nodig > frees.d + 1e-6) return `Te breed voor deze V-frees van ${nl(frees.d)} mm.`;
+  const diep = v ? vDiepte(op, frees) : diepteVan(op, hout);
+  if (op.soort === "vlakken") {
+    if (!(diep > 0)) return "Vul een diepte in.";
+    if (diep >= hout.dikte) return "Vlakken mag niet door het hout heen.";
+    if (diep > frees.lengte) return `De frees snijdt maar ${nl(frees.lengte)} mm diep.`;
+    if (hout.klem > 0) return "Vlakken gaat over het hele hout. Zet het vast met tape in plaats van klemmen en zet de klemhoogte op 0.";
+    vlakken(baan, hout, diep, frees); return null;
+  }
   if (!vs.length) return "Er zijn geen vormen meer gekozen.";
   if (!(diep > 0)) return "Vul een diepte in.";
-  if (!op.door && diep > hout.dikte + 1e-6) return `${nl(diep)} mm is dieper dan het hout (${nl(hout.dikte)} mm).`;
+  if ((v || !op.door) && diep > hout.dikte + 1e-6) return `${nl(diep)} mm is dieper dan het hout (${nl(hout.dikte)} mm).`;
   if (diep > frees.lengte) return `De frees snijdt maar ${nl(frees.lengte)} mm diep.`;
   if (diep + VEILIG > machine.z) return "Dit is dieper dan de machine kan.";
   const lijnen = vs.flatMap(wereldLijnen), anker = kaderVan(lijnen), dicht = lijnen.filter((l) => l.dicht && l.p.length > 2);
+  if (v) {
+    // De punt volgt de lijn zelf.
+    for (const [i, l] of binnenEerst(lijnen).entries()) {
+      if (!l.dicht) { openLijn(baan, l.p, diep, frees, op, i, anker); continue; }
+      contour(baan, [l.p], diep, frees, false, hout.dikte, { id: op.id, start: op.start?.[i] && [op.start[i]] }, anker);
+      baan.starts.at(-1).i = i;
+    }
+    return null;
+  }
   if (op.soort === "contour" && op.kant === "op") {
     for (const [i, l] of binnenEerst(lijnen).entries()) {
       if (!l.dicht) { openLijn(baan, l.p, diep, frees, op, i, anker); continue; }
@@ -191,13 +253,19 @@ function planBewerking(baan, op, vormen, gekozen, hout, machine) {
     return null;
   }
   const vlak = vlakVan(lijnen);
-  if (op.soort === "kamer") return kamer(baan, vlak, diep, frees) ? null : `De frees van ${nl(frees.d)} mm past niet in deze vorm.`;
+  if (op.soort === "kamer") {
+    if (!kamer(baan, vlak, diep, frees)) return `De frees van ${nl(frees.d)} mm past niet in deze vorm.`;
+    if (op.hoeken) happen(baan, hoekHappen(vlak, r), diep, frees);
+    return null;
+  }
   // Past de frees in elk gat (buitenom) of in elke vorm (binnenom)?
   const buitenom = op.kant !== "binnen";
   for (const p of vlak) if (C.Clipper.Orientation(p) !== buitenom) { const q = C.Clipper.Orientation(p) ? p : [...p].reverse(); if (!verschuif([q], -r).length) return `De frees van ${nl(frees.d)} mm past niet in het kleinste gat.`; }
   const ringen = verschuif(vlak, buitenom ? r : -r).map(van);
   if (!ringen.length) return `De frees van ${nl(frees.d)} mm past niet in deze vorm.`;
   if (!buitenom) ringen.forEach((p) => p.reverse());
+  // Hapjes eerst: daarna pas ligt het deel los.
+  if (!buitenom && op.hoeken) happen(baan, hoekHappen(vlak, r), diep, frees);
   contour(baan, binnenEerst(ringen.map((p) => ({ dicht: true, p }))).map((l) => l.p), diep, frees, op.door && op.lipjes, hout.dikte, op, anker);
   return null;
 }
@@ -239,6 +307,9 @@ export function maakFreesplan({ vormen, bewerkingen, hout, frezen, machine }) {
   }
   const diepst = Math.max(0, ...rondes.flatMap((r) => r.bewegingen.map((b) => -b.z)));
   if (!fout && diepst + veilig > machine.z) fout = `Met deze klemhoogte moet de frees ${nl(diepst + veilig)} mm op en neer. Je machine kan ${nl(machine.z)} mm.`;
+  // Na het vlakken is de bovenkant gezakt: Z moet opnieuw op nul. Daarom nooit samen met ander werk.
+  const aan = bewerkingen.filter((o) => o.aan !== false);
+  if (aan.some((o) => o.soort === "vlakken") && aan.some((o) => o.soort !== "vlakken")) fout = "Vlakken doe je apart. Zet de andere bewerkingen uit, vlak het hout, zet Z opnieuw op nul en zet daarna vlakken uit.";
   return { rondes, fouten, fout, tijdSec: rondes.reduce((a, r) => a + r.tijdSec, 0) };
 }
 
@@ -247,9 +318,12 @@ export function simuleer(rondes, hout, res = 0.5) {
   res = Math.max(res, Math.max(hout.w, hout.h) / 900);
   const kol = Math.ceil(hout.w / res), rij = Math.ceil(hout.h / res), diep = new Float32Array(kol * rij);
   for (const { frees, bewegingen } of rondes) {
-    const r = frees.d / 2, stempel = (x, y, z) => {
+    const r = frees.d / 2, helling = frees.punt ? 1 / tanHalf(frees) : 0, stempel = (x, y, z) => {
       const j1 = Math.max(0, Math.floor((y - r) / res)), j2 = Math.min(rij - 1, Math.ceil((y + r) / res)), i1 = Math.max(0, Math.floor((x - r) / res)), i2 = Math.min(kol - 1, Math.ceil((x + r) / res));
-      for (let j = j1; j <= j2; j++) for (let i = i1; i <= i2; i++) if (z < diep[j * kol + i] && ((i + 0.5) * res - x) ** 2 + ((j + 0.5) * res - y) ** 2 <= r * r) diep[j * kol + i] = z;
+      for (let j = j1; j <= j2; j++) for (let i = i1; i <= i2; i++) {
+        const q = ((i + 0.5) * res - x) ** 2 + ((j + 0.5) * res - y) ** 2; if (q > r * r) continue;
+        const zz = helling ? z + Math.sqrt(q) * helling : z; if (zz < diep[j * kol + i]) diep[j * kol + i] = zz;
+      }
     };
     let x = 0, y = 0, z = VEILIG;
     for (const b of rondes.length ? bewegingen : []) {

@@ -8,7 +8,7 @@ import { maakTaak, maakProefloop, tijdTekst, buitenBed } from "./js/gcode.js";
 import { Grbl } from "./js/grbl.js";
 import * as opslag from "./js/opslag.js";
 import { maakNepPoort } from "./js/nep-laser.js";
-import { maakFreesplan, simuleer, SOORTEN, diepteVan, aantalStappen } from "./js/frees.js";
+import { maakFreesplan, simuleer, SOORTEN, diepteVan, aantalStappen, metVFrees, vDiepte } from "./js/frees.js";
 import { tekenMachine, zetBrug, tekenMiniatuur } from "./js/dashboard.js";
 import { maakProefkaart, reeks, verkleinFoto } from "./js/proefkaart.js";
 import { Geschiedenis } from "./js/geschiedenis.js";
@@ -528,7 +528,7 @@ function zetStep({ naam, res, rand }) {
     return voegToe(v);
   }
   const o = nieuwFreesontwerp(), keus = opslag.lokaalLees("frees", null) || "f3";
-  const fr = alleFrezen().find((x) => x.id === keus) || alleFrezen()[0];
+  const vlakke = alleFrezen().filter((x) => !x.punt), fr = vlakke.find((x) => x.id === keus) || vlakke[0];
   const werk = freeswerk(res, rand, { uid, frees: fr.id, d: fr.d, maakVorm: (l) => { const v = nieuwPad("t", [l], naam); const k = kaderVan([l]); v.x = k.x1; v.y = k.y1; return v; } });
   // Te diep om uit te snijden met dit freesje (een gedraaid model, om te boren): die stap staat uit.
   const uitsnijden = werk.bewerkingen.at(-1), teDiep = werk.hout.dikte > fr.lengte;
@@ -1180,6 +1180,7 @@ const STANDAARD_FREZEN = [
   { id: "f3", naam: "Vlakke frees 3,175 mm", d: 3.175, toeren: 12000, voeding: 600, insteek: 200, gang: 1, lengte: 15 },
   { id: "f2", naam: "Vlakke frees 2 mm", d: 2, toeren: 12000, voeding: 400, insteek: 150, gang: 0.5, lengte: 8 },
   { id: "f6", naam: "Vlakke frees 6 mm", d: 6, toeren: 12000, voeding: 800, insteek: 200, gang: 1, lengte: 20 },
+  { id: "v60", naam: "V-frees 60°", d: 6.35, punt: 60, toeren: 12000, voeding: 500, insteek: 150, gang: 1, lengte: 5.5 },
 ];
 function alleFrezen() {
   const eigen = frezen.lokaal();
@@ -1297,9 +1298,9 @@ function tekenBewerkingen() {
     const d = document.createElement("div"); d.className = "laag bewerking"; d.dataset.op = op.id; const fr = alleFrezen().find((x) => x.id === op.frees);
     d.innerHTML = `<div class="op-kop"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><use href="#k-${op.soort}"/></svg><button type="button" class="op-tekst"><b></b><span></span></button></div><p class="fout-tekst" hidden></p>
       <div class="rij"><button type="button" class="klein" data-a="op" aria-label="Eerder">▲</button><button type="button" class="klein" data-a="neer" aria-label="Later">▼</button><button type="button" class="klein" data-a="aan"></button><button type="button" class="klein" data-a="bewerk">Aanpassen</button><button type="button" class="klein" data-a="wis">Wis</button></div>`;
-    const n = op.vormen.filter((id) => vind(id)).length, kant = { buiten: " buitenom", binnen: " binnenom", op: " op de lijn" }[op.kant];
+    const n = op.vormen.filter((id) => vind(id)).length, v = metVFrees(op), diep = v && fr?.punt ? vDiepte(op, fr) : diepteVan(op, ontwerp.hout), kant = { buiten: " buitenom", binnen: " binnenom", op: " op de lijn" }[op.kant];
     d.querySelector("b").textContent = `${i + 1}. ${SOORTEN[op.soort]}${op.soort === "contour" ? kant : ""}`;
-    d.querySelector("span").textContent = `${n} ${n === 1 ? "vorm" : "vormen"} · ${op.door ? "door en door" : komma(op.diepte) + " mm diep"}${fr ? ` · ${aantalStappen(diepteVan(op, ontwerp.hout), Math.min(op.gang || fr.gang, fr.gang))} stappen` : ""}${op.door && op.lipjes ? " · lipjes" : ""} · ${fr ? fr.naam : "geen frees"}`;
+    d.querySelector("span").textContent = `${op.soort === "vlakken" ? "heel het hout" : `${n} ${n === 1 ? "vorm" : "vormen"}`} · ${v ? komma(op.breedte) + " mm breed" : op.door ? "door en door" : komma(op.diepte) + " mm diep"}${op.hoeken ? " · hoeken uitgehakt" : ""}${fr ? ` · ${((n) => `${n} ${n === 1 ? "stap" : "stappen"}`)(aantalStappen(diep, Math.min(op.gang || fr.gang, fr.gang)))}` : ""}${op.door && op.lipjes ? " · lipjes" : ""} · ${fr ? fr.naam : "geen frees"}`;
     d.classList.toggle("uit", op.aan === false);
     const doe = (a, fn) => d.querySelector(`[data-a="${a}"]`).addEventListener("click", fn), wissel = (j) => { const b = ontwerp.bewerkingen; [b[i], b[j]] = [b[j], b[i]]; tekenBewerkingen(); gewijzigd(); };
     d.querySelector('[data-a="op"]').disabled = !i; d.querySelector('[data-a="neer"]').disabled = i === ontwerp.bewerkingen.length - 1;
@@ -1312,9 +1313,13 @@ function tekenBewerkingen() {
   });
 }
 document.querySelectorAll("[data-nieuw-op]").forEach((b) => b.addEventListener("click", () => {
-  if (!selectie.size) return meld("Tik eerst in de tekening op een of meer vormen.");
-  const soort = b.dataset.nieuwOp, vorige = ontwerp.bewerkingen.at(-1);
-  openBewerking({ id: uid(), nieuw: true, soort, naam: SOORTEN[soort], vormen: [...selectie], kant: soort === "contour" ? "buiten" : undefined, door: soort !== "kamer", diepte: Math.min(2, ontwerp.hout.dikte), lipjes: true, frees: vorige?.frees || opslag.lokaalLees("frees", null) || "f3", aan: true });
+  const soort = b.dataset.nieuwOp, vorige = ontwerp.bewerkingen.at(-1), v = metVFrees({ soort }), vlak = soort === "vlakken";
+  if (!vlak && !selectie.size) return meld("Tik eerst in de tekening op een of meer vormen.");
+  // Een V-frees alleen waar hij hoort.
+  const past = (id) => alleFrezen().some((x) => x.id === id && !x.punt === !v);
+  const frees = [vlak && "f6", vorige?.frees, opslag.lokaalLees("frees", null), "f3"].find((id) => id && past(id)) || alleFrezen().find((x) => !x.punt === !v)?.id;
+  if (!frees) return meld("Er is geen V-frees. Maak er een bij Meer, Freesjes.");
+  openBewerking({ id: uid(), nieuw: true, soort, naam: SOORTEN[soort], vormen: vlak ? [] : [...selectie], kant: soort === "contour" ? "buiten" : undefined, door: soort === "contour" || soort === "boren", diepte: vlak ? 0.5 : Math.min(2, ontwerp.hout.dikte), breedte: soort === "vgroef" ? 2 : 1, lipjes: true, frees, aan: true });
 }));
 let bewerkOp = null;
 // Hulpplaatje: van boven de weg van de frees, van opzij de stappen en het lipje.
@@ -1324,7 +1329,8 @@ function hulpPlaatje() {
   $("op-plaatje").innerHTML = s === "boren" ? `<rect width="240" height="110" fill="${vul}"/><circle cx="80" cy="55" r="16" fill="${weg}"/><circle cx="160" cy="55" r="16" fill="${weg}"/><path d="M80 47v16M72 55h16M160 47v16M152 55h16" stroke="#1F5FC4" stroke-width="2"/>`
     : s === "kamer" ? `<rect width="240" height="110" fill="${vul}"/><rect x="50" y="20" width="140" height="70" rx="5" fill="${weg}"/>${[9, 18, 27].map((q) => `<rect x="${50 + q}" y="${20 + q}" width="${140 - 2 * q}" height="${70 - 2 * q}" ${baan}/>`).join("")}`
     : `<rect width="240" height="110" fill="${vul}"/><rect x="${60 + m}" y="${25 + m}" width="${120 - 2 * m}" height="${60 - 2 * m}" rx="3" fill="none" stroke="${weg}" stroke-width="18"/><rect x="60" y="25" width="120" height="60" fill="none" stroke="#23272D" stroke-width="2"/><rect x="${60 + m}" y="${25 + m}" width="${120 - 2 * m}" height="${60 - 2 * m}" ${baan}/>`;
-  $("op-kant").hidden = s !== "contour"; $("op-diepte").hidden = f.door.checked; $("op-lipjes").hidden = !(s === "contour" && f.door.checked);
+  $("op-kant").hidden = s !== "contour"; $("op-diepte").hidden = f.door.checked || metVFrees({ soort: s });
+  $("op-hoeken").hidden = !(s === "kamer" || (s === "contour" && k === "binnen")); $("op-lipjes").hidden = !(s === "contour" && f.door.checked);
   const metLip = s === "contour" && f.door.checked && f.lipjes.checked, hout = ontwerp.hout;
   // Zoveel lipjes als de frees er bij deze vorm echt laat staan, gelijk verdeeld getekend.
   const aantal = metLip ? aantalLipjes(f) : 0;
@@ -1337,7 +1343,8 @@ function hulpPlaatje() {
       return `<rect class="lip" x="${x - bb / 2}" y="${y - hh / 2}" width="${bb}" height="${hh}" fill="${vul}" stroke="#5A3418" stroke-width="2"/>`;
     }).join("");
   }
-  const diep = f.door.checked ? diepteVan({ door: true }, hout) : getal(f.diepte.value), frees = alleFrezen().find((x) => x.id === f.frees.value), gang = getal(f.gang.value);
+  const frees = alleFrezen().find((x) => x.id === f.frees.value), gang = getal(f.gang.value);
+  const diep = metVFrees({ soort: s }) ? (frees?.punt ? vDiepte({ soort: s, breedte: getal(f.breedte.value) }, frees) : 0) : f.door.checked ? diepteVan({ door: true }, hout) : getal(f.diepte.value);
   if (!(diep > 0) || !(gang > 0) || !frees) { $("op-stappen").textContent = ""; return; }
   const stap = Math.min(gang, frees.gang), n = aantalStappen(diep, stap), H = 36, boven = 130, d = Math.min(1, diep / hout.dikte) * H;
   $("op-stappen").textContent = `${n} ${n === 1 ? "stap" : "stappen"} van ${komma(Math.round((diep / n) * 100) / 100)} mm, samen ${komma(Math.round(diep * 100) / 100)} mm diep${aantal ? `, ${aantal} ${aantal === 1 ? "lipje" : "lipjes"}` : ""}`;
@@ -1351,8 +1358,12 @@ function hulpPlaatje() {
 function openBewerking(op) {
   bewerkOp = op; const f = $("form-bewerking");
   $("op-titel").textContent = SOORTEN[op.soort];
-  f.frees.replaceChildren(...alleFrezen().map((x) => new Option(x.naam, x.id))); f.frees.value = op.frees; if (!f.frees.value) f.frees.selectedIndex = 0;
-  f.kant.value = op.kant || "buiten"; f.door.checked = !!op.door; f.diepte.value = komma(op.diepte); f.lipjes.checked = !!op.lipjes;
+  const v = metVFrees(op), vlak = op.soort === "vlakken";
+  f.frees.replaceChildren(...alleFrezen().filter((x) => !x.punt === !v).map((x) => new Option(x.naam, x.id)));
+  f.breedte.value = komma(op.breedte || 1); $("op-breedte").hidden = !v; $("op-breedte").firstChild.textContent = op.soort === "vgroef" ? "Breedte van de groef mm" : "Schuine kant mm";
+  f.hoeken.checked = !!op.hoeken; $("op-door").hidden = v || vlak; $("op-plaatje").style.display = v || vlak ? "none" : "";
+  $("op-uitleg").hidden = !(v || vlak); $("op-uitleg").textContent = vlak ? "Maakt de bovenkant van het hele hout vlak. Zet het vast met tape, niet met klemmen. Daarna Z opnieuw op nul." : op.soort === "vgroef" ? "De punt van de V-frees volgt de lijn. Breder is dieper." : "Zet deze boven Contour in de lijst: eerst de rand schuin, dan uitsnijden."; f.frees.value = op.frees; if (!f.frees.value) f.frees.selectedIndex = 0;
+  f.kant.value = op.kant || "buiten"; f.door.checked = !v && !vlak && !!op.door; f.diepte.value = komma(op.diepte); f.lipjes.checked = !!op.lipjes;
   const anders = !op.nieuw && selectie.size && [...selectie].sort().join() !== [...op.vormen].sort().join();
   $("op-vormen-blok").hidden = !anders; f.vormen.checked = false; $("op-vormen").textContent = `Gebruik de ${selectie.size} vormen die nu gekozen zijn`;
   zetGang(op.gang); hulpPlaatje(); $("dlg-bewerking").showModal();
@@ -1368,18 +1379,21 @@ function zetGang(eigen) {
   f.gang.value = komma(Math.min(eigen || Infinity, frees?.gang || eigen || 1));
 }
 $("form-bewerking").addEventListener("change", (e) => { if (e.target.name === "frees") zetGang(); hulpPlaatje(); });
-$("form-bewerking").addEventListener("input", (e) => { if (e.target.name === "gang" || e.target.name === "diepte") hulpPlaatje(); });
+$("form-bewerking").addEventListener("input", (e) => { if (e.target.name === "gang" || e.target.name === "diepte" || e.target.name === "breedte") hulpPlaatje(); });
 $("form-bewerking").addEventListener("submit", (e) => {
   if (e.submitter?.value !== "ok") return;
   const f = e.target, op = bewerkOp, diepte = getal(f.diepte.value);
-  if (!f.door.checked && !(diepte > 0)) { e.preventDefault(); return meld("Vul een diepte in."); }
+  const breedte = getal(f.breedte.value);
+  if (metVFrees(op) ? !(breedte > 0) : !f.door.checked && !(diepte > 0)) { e.preventDefault(); return meld(metVFrees(op) ? "Vul de breedte in." : "Vul een diepte in."); }
   const gang = getal(f.gang.value), max = alleFrezen().find((x) => x.id === f.frees.value)?.gang;
   if (!(gang >= 0.05)) { e.preventDefault(); return meld("Vul de diepte per stap in."); }
   if (gang > max) { e.preventDefault(); return meld(`Dit freesje kan ${komma(max)} mm per stap. Aanpassen kan bij Meer, Freesjes.`); }
   op.gang = gang < max ? gang : null;
   Object.assign(op, { frees: f.frees.value, door: f.door.checked, lipjes: f.lipjes.checked, diepte: diepte > 0 ? diepte : op.diepte }); if (op.soort === "contour") op.kant = f.kant.value;
+  if (metVFrees(op)) op.breedte = breedte;
+  if (op.soort === "kamer" || op.soort === "contour") op.hoeken = f.hoeken.checked && !$("op-hoeken").hidden;
   if (f.vormen.checked) op.vormen = [...selectie];
-  opslag.lokaalSchrijf("frees", op.frees);
+  if (!metVFrees(op) && op.soort !== "vlakken") opslag.lokaalSchrijf("frees", op.frees);
   if (op.nieuw) {
     delete op.nieuw;
     // Uitsnijden komt achteraan: anders ligt het deel los voordat de rest klaar is.
@@ -1410,7 +1424,8 @@ let bewerkFrees = null;
 const FREES_VELDEN = { d: [0.1, 30], lengte: [1, 100], toeren: [500, 60000], voeding: [20, 10000], insteek: [10, 5000], gang: [0.05, 20] };
 function openFrees(x) {
   bewerkFrees = x; const f = $("form-frees"), b = x || { ...STANDAARD_FREZEN[0], naam: "" }; f.naam.value = b.naam;
-  for (const k in FREES_VELDEN) f[k].value = String(b[k]).replace(".", ","); $("dlg-frees").showModal();
+  for (const k in FREES_VELDEN) f[k].value = String(b[k]).replace(".", ",");
+  f.punt.value = b.punt ? komma(b.punt) : ""; $("dlg-frees").showModal();
 }
 $("frees-nieuw").addEventListener("click", () => openFrees(null));
 $("form-frees").addEventListener("submit", async (e) => {
@@ -1418,6 +1433,9 @@ $("form-frees").addEventListener("submit", async (e) => {
   const f = e.target, x = { id: bewerkFrees?.id || uid(), naam: f.naam.value.trim() };
   if (!x.naam) { e.preventDefault(); return meld("Geef de frees een naam."); }
   for (const [k, [min, max]] of Object.entries(FREES_VELDEN)) { x[k] = getal(f[k].value); if (!(x[k] >= min && x[k] <= max)) { e.preventDefault(); return meld(`Controleer "${f[k].parentElement.firstChild.textContent.trim()}": ${komma(min)} tot ${komma(max)}.`); } }
+  const punt = getal(f.punt.value || "0");
+  if (punt && !(punt >= 10 && punt <= 150)) { e.preventDefault(); return meld("Vul bij de punt 10 tot 150 graden in, of laat het leeg."); }
+  if (punt) x.punt = punt;
   await frezen.opslaan(x); freesGewijzigd(); tekenFrezen(); if (isFrees()) { tekenBewerkingen(); werkTaakInfoBij(); }
 });
 
