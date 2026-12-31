@@ -32,6 +32,8 @@ import StepLijnenJs from "../public/js/step-lijnen.js";
 import StepVensterJs from "../public/js/step-venster.js";
 import Kijk3dJs from "../public/js/kijk3d.js";
 import occtJs from "../public/vendor/occt.js";
+// STEP lezen: ingepakt (brotli), anders is de Worker te groot. Los uploaden als bestand lukt niet vanuit Claude.
+import occtWasm from "../public/vendor/occt.wasm.br";
 import font0 from "../public/fonts/allerta-stencil-latin-400-normal.woff";
 import font1 from "../public/fonts/ibm-plex-sans-latin-400-normal.woff";
 import font2 from "../public/fonts/ibm-plex-sans-latin-700-normal.woff";
@@ -182,6 +184,7 @@ export default {
       }
       catch { return json({ fout: "Er ging iets mis op de server" }, 500); }
     }
+    if (url.pathname === "/vendor/occt.wasm") return new Response(occtWasm, { encodeBody: "manual", headers: { "content-type": "application/wasm", "content-encoding": "br", "cache-control": "public, max-age=3600" } });
     const b = BESTANDEN[url.pathname] || BESTANDEN["/"];
     return new Response(b[0], {
       headers: { "content-type": b[1], "cache-control": url.pathname === "/sw.js" ? "no-cache" : "public, max-age=60" },
