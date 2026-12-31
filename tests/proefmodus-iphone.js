@@ -9,7 +9,7 @@ const S = process.argv[2] || os.tmpdir();
   const ctx = await b.newContext(devices['iPhone 13']);
   await ctx.addInitScript(() => { delete Navigator.prototype.serial; });
   const p = await ctx.newPage(); const f = []; p.on('pageerror', e => f.push(e.message)); p.on('console', m => m.type()==='error' && f.push(m.text()));
-  await p.goto(BASIS + '/'); await p.waitForTimeout(800);
+  await p.goto(BASIS + '/#laser'); await p.waitForTimeout(800);
   console.log('positie verborgen voor proefmodus:', await p.isHidden('#paneel-positie'));
   await p.click('[data-tool=rect]');
   await p.click('[data-deel=taak]'); await p.click('#proefmodus'); await p.waitForTimeout(800);

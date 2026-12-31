@@ -13,6 +13,7 @@ import tekstJs from "../public/js/tekst.js";
 import fotoJs from "../public/js/foto.js";
 import omtrekJs from "../public/js/omtrek.js";
 import freesJs from "../public/js/frees.js";
+import dashboardJs from "../public/js/dashboard.js";
 import clipperJs from "../public/js/clipper.js";
 import opentypeJs from "../public/js/opentype.js";
 import font0 from "../public/fonts/allerta-stencil-latin-400-normal.woff";
@@ -44,6 +45,7 @@ const BESTANDEN = {
   "/js/foto.js": [fotoJs, JS],
   "/js/omtrek.js": [omtrekJs, JS],
   "/js/frees.js": [freesJs, JS],
+  "/js/dashboard.js": [dashboardJs, JS],
   "/js/clipper.js": [clipperJs, JS],
   "/js/opentype.js": [opentypeJs, JS],
   "/fonts/allerta-stencil-latin-400-normal.woff": [font0, "font/woff"],

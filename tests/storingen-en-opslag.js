@@ -4,7 +4,7 @@ const BASIS = process.env.BASIS || 'http://localhost:8788';
 const { chromium, devices } = require('playwright');
 (async () => {
   const b = await chromium.launch(), f = [];
-  const nieuw = async (o = {}) => { const c = await b.newContext(o), p = await c.newPage(); p.on('pageerror', (e) => f.push(e.message)); await p.goto(BASIS); await p.waitForTimeout(900); return p; };
+  const nieuw = async (o = {}) => { const c = await b.newContext(o), p = await c.newPage(); p.on('pageerror', (e) => f.push(e.message)); await p.goto(BASIS + '/#laser'); await p.waitForTimeout(900); return p; };
   const p = await nieuw();
 
   // Storing tijdens een taak: stoppen, niet "klaar" melden.

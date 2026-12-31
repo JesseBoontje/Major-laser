@@ -3,7 +3,7 @@ const assert = require('assert');
 const BASIS = process.env.BASIS || 'http://localhost:8788';
 const { chromium } = require('playwright');
 (async () => {
-  const b = await chromium.launch(), p = await b.newPage(); await p.goto(BASIS);
+  const b = await chromium.launch(), p = await b.newPage(); await p.goto(BASIS + '/#laser');
   const u = await p.evaluate(async () => {
     const F = await import('/js/frees.js'), G = await import('/js/geo.js');
     const frees = { id: 'f', d: 3.175, toeren: 12000, voeding: 600, insteek: 200, gang: 1, lengte: 15 }, f6 = { ...frees, id: 'f6', d: 6 };

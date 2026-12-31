@@ -11,7 +11,7 @@ const S = process.argv[2] || os.tmpdir();
   const p = await ctx.newPage(); const fouten = [];
   p.on('pageerror', e => fouten.push(e.message)); p.on('console', m => m.type() === 'error' && fouten.push(m.text()));
   p.on('dialog', d => d.accept());
-  await p.goto(BASIS + '/'); await p.waitForTimeout(800);
+  await p.goto(BASIS + '/#laser'); await p.waitForTimeout(800);
   // Rechthoek, maat aanpassen
   await p.click('[data-tool=rect]');
   await p.fill('#t-w', '80'); await p.press('#t-w', 'Enter');
@@ -67,7 +67,7 @@ const S = process.argv[2] || os.tmpdir();
   const ip = await (await b.newContext(devices['iPhone 13'])).newPage(); const f2 = [];
   ip.on('pageerror', e => f2.push(e.message));
   await ip.addInitScript(() => { delete Navigator.prototype.serial; });
-  await ip.goto(BASIS + '/'); await ip.waitForTimeout(1000);
+  await ip.goto(BASIS + '/#laser'); await ip.waitForTimeout(1000);
   await ip.click('[data-tool=ellipse]'); await ip.waitForTimeout(300);
   console.log('iphone positie-paneel verborgen:', await ip.isHidden('#paneel-positie'), '| uitleg:', await ip.innerText('#taak-uitleg'));
   await ip.screenshot({ path: S + '/f4-iphone.png', fullPage: false });

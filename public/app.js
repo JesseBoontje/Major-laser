@@ -8,6 +8,7 @@ import { Grbl } from "./js/grbl.js";
 import * as opslag from "./js/opslag.js";
 import { maakNepPoort } from "./js/nep-laser.js";
 import { maakFreesplan, simuleer, SOORTEN, diepteVan } from "./js/frees.js";
+import { tekenMachine, zetBrug, tekenMiniatuur } from "./js/dashboard.js";
 import { maakProefkaart, reeks, verkleinFoto } from "./js/proefkaart.js";
 
 const $ = (id) => document.getElementById(id);
@@ -1196,9 +1197,91 @@ $("form-frees").addEventListener("submit", async (e) => {
 document.querySelectorAll("[data-hoogte]").forEach((b) => b.addEventListener("click", () => { try { laser.hoogte(+b.dataset.hoogte * Math.min(stap, 10)); } catch (e) { meld(e.message, "fout"); } }));
 $("nul-z").addEventListener("click", () => { try { laser.nulpuntZ(); nul.z = true; werkKnoppenBij(); meld("Z-nul staat nu op deze hoogte."); } catch (e) { meld(e.message, "fout"); } });
 
+// ---------- Dashboard ----------
+const dashZichtbaar = () => !$("scherm-dashboard").hidden;
+const dashOntwerp = (id) => (id === modus ? ontwerp : opslag.lokaalLees(id === "frees" ? "huidigFrees" : "huidig", null) || (id === "frees" ? nieuwFreesontwerp() : nieuwOntwerp()));
+function dashTijd(id, o) {
+  try {
+    const t = id === "frees" ? maakFreesplan({ vormen: o.vormen, bewerkingen: o.bewerkingen, hout: o.hout, frezen: alleFrezen(), machine: machine("frees") }).tijdSec
+      : maakTaak({ lagen: o.lagen, vormen: o.vormen, sMax: instellingen.sMax, startpunt: $("startpunt").value, vastpuntIndex: vastpuntTaak, rasters: id === modus ? fotoRasters() : {} }).tijdSec;
+    const min = Math.max(1, Math.round(t / 60)); return t ? "± " + (min < 60 ? `${min} min` : `${Math.floor(min / 60)} u ${min % 60} min`) : "";
+  } catch { return ""; }
+}
+let dashBeurt = 0;
+async function tekenDashboard() {
+  const beurt = ++dashBeurt, ml = machine("laser"), mf = machine("frees"), maat = { w: Math.max(ml.w, mf.w), h: Math.max(ml.h, mf.h) };
+  const open = new Set();
+  for (const m of [ml, mf]) {
+    const d = $("dash-" + m.id), o = dashOntwerp(m.id), leeg = !o.vormen.length; if (!leeg) open.add(o.id);
+    tekenMachine(d.querySelector("svg"), { machine: m, ontwerp: o, maat });
+    const wat = m.id === "frees" ? `${komma(o.hout.w)} × ${komma(o.hout.h)} × ${komma(o.hout.dikte)} mm` : materialen.lokaal().find((x) => x.id === o.materiaal)?.naam;
+    d.querySelector(".machine-werk b").textContent = leeg ? "Nog leeg" : o.naam;
+    d.querySelector(".machine-werk span").textContent = leeg ? "" : [wat, dashTijd(m.id, o)].filter(Boolean).join(", ");
+    const v = d.querySelector(".machine-verder"); v.textContent = leeg ? "Beginnen" : "Verder"; v.setAttribute("aria-label", `${v.textContent} met de ${m.naam.toLowerCase()}`);
+    d.dataset.leeg = leeg ? "1" : "";
+  }
+  werkDashboardBij();
+  const [lijst, log, kaarten] = await Promise.all([opslag.ontwerpenLijst(), opslag.logboekLijst(), proefkaarten.lijst()]);
+  const vol = (await Promise.all(lijst.filter((o) => !open.has(o.id)).slice(0, 8).map((o) => opslag.ontwerpOphalen(o.id).catch(() => null)))).filter((o) => o?.vormen?.length).slice(0, 4);
+  if (beurt !== dashBeurt) return;
+  $("dash-ontwerpen").hidden = !vol.length;
+  $("dash-ontwerpen").querySelector(".minis").replaceChildren(...vol.map((o) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "mini";
+    b.innerHTML = '<svg aria-hidden="true"></svg><b></b><span></span>';
+    tekenMiniatuur(b.querySelector("svg"), o); b.querySelector("b").textContent = o.naam; b.querySelector("span").textContent = o.soort === "frees" ? "Frees" : "Laser";
+    b.addEventListener("click", async () => { if (vuil) await bewaarInDatabase(); openOntwerp(o); });
+    return b;
+  }));
+  $("dash-log").hidden = !log.length;
+  $("dash-log").querySelector("ul").replaceChildren(...log.slice(0, 3).map((r) => {
+    const li = document.createElement("li"); li.innerHTML = '<b></b><span class="num"></span><span></span>';
+    const [naam, duur, wanneer] = li.children, mis = r.resultaat === "storing" || r.resultaat === "gestopt";
+    naam.textContent = r.ontwerp; duur.textContent = tijdTekst(r.duurSec || 0); wanneer.textContent = dagTekst(r.tijd) + (r.proef ? ", proefmodus" : "") + (mis ? `, ${r.resultaat}` : ""); li.classList.toggle("storing", r.resultaat === "storing");
+    return li;
+  }));
+  // Een gemaakte proefkaart zonder keuze is nog geen instelling.
+  const kaart = kaarten.sort((a, b) => b.nummer - a.nummer).find((k) => !k.gekozen && (k.foto || log.some((r) => !r.proef && r.resultaat === "klaar" && r.ontwerp.startsWith(`Proefkaart #${k.nummer} `))));
+  $("dash-kaart").hidden = !kaart;
+  if (kaart) { $("dash-kaart").querySelector("span").textContent = `Proefkaart #${kaart.nummer}, ${kaart.materiaal}: nog geen vakje gekozen`; $("dash-kaart").querySelector("button").onclick = () => openKies(kaart); }
+}
+$("dlg-kies").addEventListener("close", () => { if (dashZichtbaar()) tekenDashboard(); });
+function dagTekst(t) {
+  const d = new Date(t), dag = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((dag(new Date()) - dag(d)) / 864e5);
+  return (n === 0 ? "Vandaag" : n === 1 ? "Gisteren" : d.toLocaleDateString("nl-NL", { day: "numeric", month: "long" })) + " " + d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+}
+// Stand, voortgang en plek van de kop: vier keer per seconde, dus alleen wat verandert.
+function werkDashboardBij() {
+  if (!dashZichtbaar()) return;
+  for (const id of ["laser", "frees"]) {
+    const d = $("dash-" + id), hier = laser.verbonden && verbondenMet === id, loopt = hier && laser.bezig, staat = laser.status.staat;
+    d.classList.toggle("loopt", loopt);
+    const st = d.querySelector(".machine-staat"); st.hidden = !hier && !kanUsb;
+    st.textContent = hier ? (laser.proef ? "Proef: " : "") + (STAAT_NL[staat] || staat) : "Niet verbonden";
+    st.className = "machine-staat " + (!hier ? "" : staat === "Alarm" ? "fout" : staat === "Idle" ? "goed" : "let");
+    d.querySelector(".machine-loopt").hidden = d.querySelector(".machine-pauze").hidden = !loopt;
+    d.querySelector(".machine-nieuw").hidden = laser.bezig || !!d.dataset.leeg;
+    // Tijdens een taak kan de andere machine niet open.
+    d.querySelector(".machine-verder").hidden = laser.bezig && !loopt;
+    if (loopt) {
+      d.querySelector(".voortgang div").style.width = $("voortgang-balk").style.width; d.querySelector(".machine-loopt span").textContent = $("voortgang-tekst").textContent.replace(" · ", ", ");
+      d.querySelector(".machine-pauze").textContent = gepauzeerd ? "Verder" : "Pauze"; d.querySelector(".machine-verder").textContent = "Bekijken";
+    } else if (d.querySelector(".machine-verder").textContent === "Bekijken") d.querySelector(".machine-verder").textContent = d.dataset.leeg ? "Beginnen" : "Verder";
+    zetBrug(d.querySelector("svg"), machine(id), hier && id === modus ? kopNaar : null);
+  }
+}
+for (const id of ["laser", "frees"]) {
+  $("dash-" + id).querySelector(".machine-pauze").addEventListener("click", () => { $("pauze").click(); werkDashboardBij(); });
+  $("dash-" + id).querySelector(".machine-nieuw").addEventListener("click", async () => { if (vuil) await bewaarInDatabase(); openOntwerp(id === "frees" ? nieuwFreesontwerp() : nieuwOntwerp()); });
+}
+for (const t of ["status", "voortgang", "klaar", "gestopt", "verbroken"]) laser.addEventListener(t, werkDashboardBij);
+for (const t of ["klaar", "gestopt"]) laser.addEventListener(t, () => { if (dashZichtbaar()) tekenDashboard(); });
+
 // ---------- Schermen ----------
 function toonScherm() {
-  let tab = (location.hash || "#laser").slice(1);
+  let tab = (location.hash || "#dashboard").slice(1);
+  if (!$("scherm-" + tab) && tab !== "frezen") tab = "dashboard";
+  if (document.body.dataset.tab !== tab) window.scrollTo(0, 0);
+  document.body.dataset.tab = tab;
   if (tab === "frezen" || tab === "laser") {
     if (laser.bezig && (tab === "frezen") !== isFrees()) { meld("Er loopt nog een taak. Stop die eerst."); location.hash = isFrees() ? "#frezen" : "#laser"; return; }
     if ((tab === "frezen") !== isFrees()) wisselModus(tab === "frezen" ? "frees" : "laser");
@@ -1206,6 +1289,7 @@ function toonScherm() {
   document.querySelectorAll(".scherm").forEach((s) => (s.hidden = s.id !== "scherm-" + (tab === "frezen" ? "laser" : tab)));
   document.querySelectorAll(".tabs a").forEach((a) => (a.dataset.tab === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   if (tab === "laser" || tab === "frezen") { pasZichtAan(); teken(); }
+  if (tab === "dashboard") tekenDashboard();
   if (tab === "ontwerpen") tekenOntwerpen();
   if (tab === "logboek") tekenLogboek();
   if (tab === "materialen") { tekenMaterialen(); tekenProefkaarten(); tekenFrezen(); }
@@ -1215,8 +1299,8 @@ window.addEventListener("resize", () => { pasZichtAan(); teken(); });
 
 // Database-stip
 async function checkDatabase() {
-  try { const d = await (await fetch("/api/status", { cache: "no-store" })).json(); if (!d.database) throw 0; zetChip("chip-db", "goed", "Database verbonden"); opslag.synchroniseer(); }
-  catch { zetChip("chip-db", "fout", navigator.onLine ? "Database niet bereikbaar" : "Offline"); }
+  try { const d = await (await fetch("/api/status", { cache: "no-store" })).json(); if (!d.database) throw 0; zetChip("chip-db", "goed", "Database verbonden"); $("dash-offline").hidden = true; opslag.synchroniseer(); }
+  catch { zetChip("chip-db", "fout", navigator.onLine ? "Database niet bereikbaar" : "Offline"); $("dash-offline").hidden = false; }
 }
 window.addEventListener("online", checkDatabase);
 window.addEventListener("offline", checkDatabase);
@@ -1227,6 +1311,6 @@ window.addEventListener("beforeunload", (e) => { if (laser.bezig) { e.preventDef
 // Start
 zetPositie(kanUsb);
 $("ontwerp-naam").value = ontwerp.naam;
-tekenLagen(); toonScherm(); werkTaakInfoBij(); checkDatabase(); vulMateriaalKeuze(); zetBed(); machines.lijst().then(zetBed); frezen.lijst().then(() => { if (isFrees()) { freesGewijzigd(); tekenBewerkingen(); werkTaakInfoBij(); } }); materialen.lijst().then(vulMateriaalKeuze);
+tekenLagen(); toonScherm(); werkTaakInfoBij(); checkDatabase(); vulMateriaalKeuze(); zetBed(); machines.lijst().then(() => { zetBed(); if (dashZichtbaar()) tekenDashboard(); }); frezen.lijst().then(() => { if (isFrees()) { freesGewijzigd(); tekenBewerkingen(); werkTaakInfoBij(); } }); materialen.lijst().then(vulMateriaalKeuze);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 window.__majorLaser = { laser, nul, get plan() { return plan; }, get ontwerp() { return ontwerp; } }; // voor testen

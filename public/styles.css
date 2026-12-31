@@ -151,14 +151,62 @@ input[type=range]{height:44px;padding:0;border:0;accent-color:var(--oranje)}
 .uitsnede-kader [data-hoek="2"]{right:-5px;bottom:-5px;border-width:0 5px 5px 0}.uitsnede-kader [data-hoek="3"]{left:-5px;bottom:-5px;border-width:0 0 5px 5px}
 .kies-knoppen{display:flex;gap:6px;flex-wrap:wrap}
 .klein.aan{background:var(--oranje);border-color:var(--oranje)}
+/* Dashboard */
+.alleen-voorlezen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-tab="dashboard"] #chip-laser,[data-tab="dashboard"] #verbind{display:none}
+a.knop{display:flex;align-items:center;justify-content:center;text-decoration:none}
+a:focus-visible{outline:2px solid var(--oranje);outline-offset:2px}
+.dashboard{max-width:1240px;margin:0 auto;padding:22px 14px 60px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px 44px;align-items:start}
+.dashboard h2{margin:0;font-size:22px;font-weight:700}
+.machines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px}
+.machine{display:flex;flex-direction:column;gap:10px;min-width:0}
+.machine-kop{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.machine-staat{font-size:14px;color:var(--zacht)}
+.machine-staat.goed,.machine-staat.let{color:var(--tekst);font-weight:600}
+.machine-staat.fout{color:var(--oranje-tekst);font-weight:700}
+.machine-beeld svg{display:block;width:100%}
+.machine-beeld svg *,.mini svg *{vector-effect:non-scaling-stroke;stroke-width:1.3px}
+.machine-beeld .gleuf line{stroke-width:3px}
+.machine-werk{display:flex;flex-direction:column;gap:2px;min-width:0}
+.machine-werk b{font-size:17px;overflow-wrap:anywhere}
+.machine-werk span,.mini span,#dash-log span{font-size:14px;color:var(--zacht)}
+.machine .rij{margin-top:auto}
+.machine .knop{flex:1.6;padding:0 10px}
+.machine .knop-licht{height:48px;padding:0 8px}
+.machine.loopt .machine-werk span{display:none}
+.machine.loopt .machine-verder{order:2;flex:1;background:#fff;color:var(--tekst);border:1px solid var(--rand)}
+.machine.loopt .machine-pauze{flex:1.6;background:var(--tekst);color:#fff;border:0;font-weight:600}
+.machine-loopt{display:flex;flex-direction:column;gap:6px;font-size:15px}
+.dash-lijsten{display:flex;flex-direction:column;gap:28px;min-width:0}
+.dash-let{margin:0;padding:12px 0;border-block:2px solid var(--tekst);font-size:15px;display:flex;align-items:center;gap:12px;justify-content:space-between}
+.dash-let button{flex:none;height:44px}
+.minis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;margin-top:12px}
+.mini{border:0;padding:0;background:none;text-align:left;display:flex;flex-direction:column;min-width:0}
+.mini svg{width:100%;aspect-ratio:4/3;background:#fff;border:1px solid var(--rand);padding:8px;margin-bottom:6px}
+.mini b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+#dash-log ul{list-style:none;margin:6px 0 0;padding:0}
+#dash-log li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--rand)}
+#dash-log b{overflow-wrap:anywhere}
+#dash-log .num{color:var(--tekst)}
+#dash-log li.storing span:last-child{color:var(--oranje-tekst);font-weight:600}
+@media (max-width:1000px){.dashboard{grid-template-columns:minmax(0,1fr)}.minis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:760px){
+  [data-tab="dashboard"] .merk span{display:inline}
+  .dashboard{padding:16px 14px 110px;gap:28px}
+  .machines{gap:26px 18px}
+  .machine.loopt{grid-column:1/-1;order:-1}
+  .machine.loopt .machine-beeld svg{max-height:44vh}
+  .machines:has(.loopt) .machine:not(.loopt){grid-column:1/-1}
+  .machines:has(.loopt) .machine:not(.loopt) .machine-beeld{display:none}
+  .minis{grid-template-columns:repeat(2,minmax(0,1fr))}
+
   .mat-keuze{width:100%}
   .item{flex-wrap:wrap}
   .merk span,.verberg-mobiel{display:none}
   .stop{height:44px;padding:0 14px;font-size:16px}
   .stop small{display:none}
-  .tabs{position:fixed;bottom:0;left:0;right:0;background:var(--grond);border-top:1px solid var(--lijn);border-bottom:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);z-index:10}
-  .tabs a{flex-direction:column;gap:2px;font-size:11px;padding:6px 0;justify-content:center;border-bottom:0}
+  .tabs{position:fixed;bottom:0;left:0;right:0;background:var(--grond);border-top:1px solid var(--lijn);border-bottom:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,1fr);z-index:10}
+  .tabs a{flex-direction:column;gap:2px;font-size:10.5px;padding:6px 0;justify-content:center;border-bottom:0}
   .tabs a[aria-current="page"]{color:var(--oranje-tekst)}
   .werk{padding:10px 10px 100px;gap:10px}
   .gereedschap{flex:1 1 100%;flex-direction:row}

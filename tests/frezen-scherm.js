@@ -6,7 +6,7 @@ const { chromium, devices } = require('playwright');
   const b = await chromium.launch(), c = await b.newContext(devices['iPhone 13']); await c.addInitScript(() => { delete Navigator.prototype.serial; });
   const p = await c.newPage(), f = []; p.on('pageerror', (e) => f.push(e.message)); p.on('console', (m) => m.type() === 'error' && f.push(m.text())); p.on('dialog', (d) => d.accept());
   const foto = (n) => S && p.screenshot({ path: `${S}/frees-${n}.png` }), deel = (d) => p.click(`[data-deel=${d}]`), wacht = (ms) => p.waitForTimeout(ms);
-  await p.goto(BASIS); await wacht(800);
+  await p.goto(BASIS + '/#laser'); await wacht(800);
   await p.click('[data-tool=ellipse]'); const laserId = await p.evaluate(() => window.__majorLaser.ontwerp.id);
   await p.click('a[data-tab=frezen]'); await wacht(400);
   assert.strictEqual(await p.evaluate(() => window.__majorLaser.ontwerp.vormen.length), 0); assert(!(await p.isVisible('#foto-inladen + *'))); assert(!(await p.isVisible('#materiaal-keuze')));

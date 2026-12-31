@@ -29,6 +29,7 @@
 </header>
 
 <nav class="tabs" aria-label="Menu">
+  <a href="#dashboard" data-tab="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h8v9H3zM13 4h8v9h-8zM3 17h18M3 21h12"/></svg>Dashboard</a>
   <a href="#laser" data-tab="laser"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Laser</a>
   <a href="#frezen" data-tab="frezen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v6H8zM10 9v9l2 3 2-3V9M10 13l4-2M10 17l4-2"/></svg>Frezen</a>
   <a href="#ontwerpen" data-tab="ontwerpen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12"/></svg>Ontwerpen</a>
@@ -37,6 +38,32 @@
 </nav>
 
 <div id="melding" class="melding" role="status" hidden></div>
+
+<section id="scherm-dashboard" class="scherm dashboard" hidden>
+  <h1 class="alleen-voorlezen">Dashboard</h1>
+  <div class="machines">
+    <article class="machine" id="dash-laser">
+      <div class="machine-kop"><h2>Laser</h2><span class="machine-staat" hidden></span></div>
+      <a class="machine-beeld" href="#laser" tabindex="-1"><svg role="img"></svg></a>
+      <div class="machine-werk"><b></b><span></span></div>
+      <div class="machine-loopt" hidden><div class="voortgang"><div></div></div><span class="num"></span></div>
+      <div class="rij"><a class="knop machine-verder" href="#laser"></a><button type="button" class="knop-licht machine-nieuw" aria-label="Nieuw ontwerp voor de laser">Nieuw</button><button type="button" class="knop-licht machine-pauze" hidden>Pauze</button></div>
+    </article>
+    <article class="machine" id="dash-frees">
+      <div class="machine-kop"><h2>Frees</h2><span class="machine-staat" hidden></span></div>
+      <a class="machine-beeld" href="#frezen" tabindex="-1"><svg role="img"></svg></a>
+      <div class="machine-werk"><b></b><span></span></div>
+      <div class="machine-loopt" hidden><div class="voortgang"><div></div></div><span class="num"></span></div>
+      <div class="rij"><a class="knop machine-verder" href="#frezen"></a><button type="button" class="knop-licht machine-nieuw" aria-label="Nieuw ontwerp voor de frees">Nieuw</button><button type="button" class="knop-licht machine-pauze" hidden>Pauze</button></div>
+    </article>
+  </div>
+  <div class="dash-lijsten">
+    <p class="dash-let" id="dash-offline" role="status" hidden>Geen verbinding met de database. Nieuw werk staat alleen op dit apparaat.</p>
+    <div class="dash-let" id="dash-kaart" hidden><span></span><button type="button" class="klein">Kies vakje</button></div>
+    <section id="dash-ontwerpen" hidden><h2>Eerder gemaakt</h2><div class="minis"></div></section>
+    <section id="dash-log" hidden><h2>Laatst gedraaid</h2><ul></ul></section>
+  </div>
+</section>
 
 <section id="scherm-laser" class="scherm werk">
   <nav class="gereedschap" aria-label="Gereedschap">

@@ -17,6 +17,8 @@ Browsertests met Playwright. Ze gebruiken de ingebouwde **proefmodus** (nageboot
 | onderdelen-herkennen.js | foto bijsnijden, omzetten naar losse delen, één/meerdere/alle delen kiezen |
 | storingen-en-opslag.js | storing stopt de taak, volle opslag, werkgebied, gaten eerst, wissen op twee apparaten |
 | frees-banen.js | maten, lipjes, kamer met eiland, boren en foutmeldingen van de freesbanen, nagemeten in de simulatie |
+| dashboard.js | leeg begin, ontwerp op schaal op de machine, lopende taak met pauze en stop, eerder gemaakt openen, smalle telefoon, offline |
+| letters.js | elke letter in elk lettertype op 41 hoogtes: niets valt weg, de vorm blijft gelijk |
 | frezen-scherm.js | het hele tabblad Frezen in proefmodus, met freeswissel, stop en logboek |
 
-Deze drie stoppen met een foutcode als iets niet klopt. Elke andere test print zijn bevindingen en eindigt met `fouten: []` als er geen fouten in de browser waren. Lees de uitvoer, er zijn (nog) geen harde asserts.
+De laatste vijf stoppen met een foutcode als iets niet klopt. Elke andere test print zijn bevindingen en eindigt met `fouten: []` als er geen fouten in de browser waren. Lees de uitvoer, er zijn (nog) geen harde asserts.
