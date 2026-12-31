@@ -63,7 +63,7 @@ class Ring {
 
 // ---------- Bewegingen verzamelen ----------
 class Baan {
-  constructor(frees, machine) { this.b = []; this.x = 0; this.y = 0; this.z = VEILIG; this.v = Math.min(frees.voeding, machine.vmax); this.in = Math.min(frees.insteek, machine.vmax); }
+  constructor(frees, machine) { this.b = []; this.starts = []; this.x = 0; this.y = 0; this.z = VEILIG; this.v = Math.min(frees.voeding, machine.vmax); this.in = Math.min(frees.insteek, machine.vmax); }
   zet(x, y, z, v) { if (Math.abs(x - this.x) < 5e-4 && Math.abs(y - this.y) < 5e-4 && Math.abs(z - this.z) < 5e-4) return; this.b.push({ x, y, z, v }); this.x = x; this.y = y; this.z = z; }
   omhoog() { this.zet(this.x, this.y, VEILIG, 0); }
   // Boven een plek komen en rustig zakken tot z (waar al gefreesd is, of de bovenkant).
@@ -84,7 +84,8 @@ class Baan {
     return s + ring.lengte;
   }
 }
-const lagen = (diep, gang) => { const n = Math.max(1, Math.ceil(diep / gang - 1e-6)); return Array.from({ length: n }, (_, i) => -(diep * (i + 1)) / n); };
+export const aantalStappen = (diep, gang) => Math.max(1, Math.ceil(diep / gang - 1e-6));
+const lagen = (diep, gang) => { const n = aantalStappen(diep, gang); return Array.from({ length: n }, (_, i) => -(diep * (i + 1)) / n); };
 
 function lippenVoor(ring, d, dikte) {
   const b = LIP.breed + d, n = Math.min(Math.max(ring.lengte < 60 ? 2 : 3, Math.round(ring.lengte / LIP.omDe)), Math.floor(ring.lengte / (2.5 * b)));
@@ -102,15 +103,24 @@ function lippenVoor(ring, d, dikte) {
   return { stukken: st, randen: st.flat(), z: -dikte + Math.min(LIP.hoog, dikte / 2) };
 }
 
-function contour(baan, ringen, diep, frees, lip, dikte) {
-  for (const p of ringen) {
-    const r = new Ring(p), l = lip ? lippenVoor(r, frees.d, dikte) : null; let z = 0, s = 0;
-    baan.naar(...r.punt(0), 0);
+// Een zelf gekozen startpunt staat opgeslagen ten opzichte van de vormen, zodat het meeschuift.
+const gekozenStart = (op, i, anker) => (op.start?.[i] ? [anker.x1 + op.start[i][0], anker.y1 + op.start[i][1]] : null);
+function contour(baan, ringen, diep, frees, lip, dikte, op, anker) {
+  for (const [i, p] of ringen.entries()) {
+    const r = new Ring(p), l = lip ? lippenVoor(r, frees.d, dikte) : null, eigen = gekozenStart(op, i, anker);
+    let z = 0, s = eigen ? r.dichtbij(...eigen).s : 0;
+    const [x, y] = r.punt(s);
+    baan.starts.push({ op: op.id, i, x, y, lipjes: l ? l.stukken.length : 0 });
+    baan.naar(x, y, 0);
     for (const nz of lagen(diep, frees.gang)) { s = baan.ronde(r, s, z, nz, l); z = nz; }
     baan.omhoog();
   }
 }
-function openLijn(baan, p, diep, frees) {
+function openLijn(baan, p, diep, frees, op, i, anker) {
+  // Een open lijn kan alleen aan een van de twee uiteinden beginnen.
+  const eigen = gekozenStart(op, i, anker), ver = (q) => Math.hypot(q[0] - eigen[0], q[1] - eigen[1]);
+  if (eigen && ver(p.at(-1)) < ver(p[0])) p = [...p].reverse();
+  baan.starts.push({ op: op.id, i, x: p[0][0], y: p[0][1] });
   baan.naar(p[0][0], p[0][1], 0); let heen = true;
   for (const nz of lagen(diep, frees.gang)) { baan.snij(baan.x, baan.y, nz); for (const [x, y] of heen ? p : [...p].reverse()) baan.snij(x, y, nz); heen = !heen; }
   baan.omhoog();
@@ -152,16 +162,22 @@ function boor(baan, x, y, diep, frees) {
 export const SOORTEN = { contour: "Contour", kamer: "Kamer", boren: "Boren" };
 export const diepteVan = (op, hout) => (op.door ? hout.dikte + DOOR : op.diepte);
 
-function planBewerking(baan, op, vormen, frees, hout, machine) {
+function planBewerking(baan, op, vormen, gekozen, hout, machine) {
+  // Een bewerking mag in kleinere stappen dan het freesje aankan, nooit in grotere.
+  const frees = op.gang > 0 && op.gang < gekozen.gang ? { ...gekozen, gang: op.gang } : gekozen;
   const vs = vormen.filter((v) => op.vormen.includes(v.id)), diep = diepteVan(op, hout), r = frees.d / 2;
   if (!vs.length) return "Er zijn geen vormen meer gekozen.";
   if (!(diep > 0)) return "Vul een diepte in.";
   if (!op.door && diep > hout.dikte + 1e-6) return `${nl(diep)} mm is dieper dan het hout (${nl(hout.dikte)} mm).`;
   if (diep > frees.lengte) return `De frees snijdt maar ${nl(frees.lengte)} mm diep.`;
   if (diep + VEILIG > machine.z) return "Dit is dieper dan de machine kan.";
-  const lijnen = vs.flatMap(wereldLijnen), dicht = lijnen.filter((l) => l.dicht && l.p.length > 2);
+  const lijnen = vs.flatMap(wereldLijnen), anker = kaderVan(lijnen), dicht = lijnen.filter((l) => l.dicht && l.p.length > 2);
   if (op.soort === "contour" && op.kant === "op") {
-    for (const l of binnenEerst(lijnen)) if (l.dicht) contour(baan, [l.p], diep, frees, op.door && op.lipjes, hout.dikte); else openLijn(baan, l.p, diep, frees);
+    for (const [i, l] of binnenEerst(lijnen).entries()) {
+      if (!l.dicht) { openLijn(baan, l.p, diep, frees, op, i, anker); continue; }
+      contour(baan, [l.p], diep, frees, op.door && op.lipjes, hout.dikte, { id: op.id, start: op.start?.[i] && [op.start[i]] }, anker);
+      baan.starts.at(-1).i = i;
+    }
     return null;
   }
   if (dicht.length < lijnen.length) return "Deze vorm is niet gesloten. Kies Contour op de lijn.";
@@ -182,7 +198,7 @@ function planBewerking(baan, op, vormen, frees, hout, machine) {
   const ringen = verschuif(vlak, buitenom ? r : -r).map(van);
   if (!ringen.length) return `De frees van ${nl(frees.d)} mm past niet in deze vorm.`;
   if (!buitenom) ringen.forEach((p) => p.reverse());
-  contour(baan, binnenEerst(ringen.map((p) => ({ dicht: true, p }))).map((l) => l.p), diep, frees, op.door && op.lipjes, hout.dikte);
+  contour(baan, binnenEerst(ringen.map((p) => ({ dicht: true, p }))).map((l) => l.p), diep, frees, op.door && op.lipjes, hout.dikte, op, anker);
   return null;
 }
 
@@ -201,7 +217,7 @@ export function maakFreesplan({ vormen, bewerkingen, hout, frezen, machine }) {
   }
   let fout = Object.keys(fouten).length ? "Een bewerking klopt nog niet. Kijk bij Bewerkingen." : null;
   for (const r of rondes) {
-    r.bewegingen = r.baan.b; delete r.baan;
+    r.bewegingen = r.baan.b; r.starts = r.baan.starts; delete r.baan;
     const k = kaderVan([{ p: r.bewegingen.map((b) => [b.x, b.y]) }]); r.kader = k;
     const w = Math.max(k.x2, 0) - Math.min(k.x1, 0), h = Math.max(k.y2, 0) - Math.min(k.y1, 0);
     if (!fout && (w > machine.w || h > machine.h)) fout = `De frees moet ${nl(w)} × ${nl(h)} mm kunnen bewegen. Je machine kan ${nl(machine.w)} × ${nl(machine.h)} mm.`;

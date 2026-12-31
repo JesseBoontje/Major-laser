@@ -72,7 +72,7 @@ Het ontwerp toont niet alles. Geef dit een plek in dezelfde stijl:
 - Laser: verbinden, zoomen, meer lagen, foto bewerken, proefloop, ontgrendelen, proefmodus.
 - Frezen: bewerking instellen, simuleren, wissel van freesje per ronde, X/Y-nul en Z-nul apart. Het ontwerp heeft maar één knop "Zet hier op nul"; voor de frees blijven het er twee.
 - Verder: werkgebied instellen, houtmaat, meldingen, werken zonder internet.
-- START staat alleen op de laptop. De drie vinkjes in het ontwerp komen bovenop de controles die er al zijn, zoals `$32`, en vervangen die niet.
+- START staat alleen op de laptop. Jesse liet op 31-12-2026 de drie vinkjes uit het ontwerp weghalen: niet bouwen. De controles die er al waren (zoals `$32` en bij de frees het nulpunt) blijven.
 
 ## Volgorde
 1. Stijl, letters, pictogrammen en navigatie. Alle bestaande functies blijven werken.
