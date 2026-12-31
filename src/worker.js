@@ -1,4 +1,5 @@
 // Major Laser – server: levert de app-bestanden en de API.
+import { poort } from "./inloggen.js";
 import indexHtml from "../public/index.html";
 import stylesCss from "../public/styles.css";
 import appJs from "../public/app.js";
@@ -8,6 +9,7 @@ import gcodeJs from "../public/js/gcode.js";
 import grblJs from "../public/js/grbl.js";
 import opslagJs from "../public/js/opslag.js";
 import nepJs from "../public/js/nep-laser.js";
+import inlogJs from "../public/js/inlog.js";
 import proefkaartJs from "../public/js/proefkaart.js";
 import tekstJs from "../public/js/tekst.js";
 import fotoJs from "../public/js/foto.js";
@@ -39,6 +41,7 @@ const BESTANDEN = {
   "/js/grbl.js": [grblJs, JS],
   "/js/opslag.js": [opslagJs, JS],
   "/js/nep-laser.js": [nepJs, JS],
+  "/js/inlog.js": [inlogJs, JS],
   "/js/proefkaart.js": [proefkaartJs, JS],
   "/js/tekst.js": [tekstJs, JS],
   "/js/foto.js": [fotoJs, JS],
@@ -135,7 +138,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/")) {
-      try { return await api(request, env, url.pathname.slice(5)); }
+      try {
+        const pad = url.pathname.slice(5);
+        return (await poort(request, env, pad)) || (await api(request, env, pad));
+      }
       catch { return json({ fout: "Er ging iets mis op de server" }, 500); }
     }
     const b = BESTANDEN[url.pathname] || BESTANDEN["/"];

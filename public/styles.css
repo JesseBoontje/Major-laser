@@ -177,3 +177,17 @@ input[type=range]{height:44px;padding:0;border:0;accent-color:var(--oranje)}
   .ontwerpbalk{flex-wrap:wrap}
   .paneel-kolom{max-width:none}
 }
+/* Inlogscherm: onder de kop (z-index 10), zodat STOP bereikbaar blijft. */
+.inlog{position:fixed;inset:0;z-index:9;background:var(--grond);overflow:auto;padding:calc(90px + env(safe-area-inset-top)) 16px 24px}
+.inlog[hidden]{display:none}
+.inlog-paneel{max-width:380px;margin:0 auto;background:var(--paneel);border:1px solid var(--lijn);padding:20px}
+.inlog h1{margin:0 0 14px}
+.inlog form{display:flex;flex-direction:column;gap:10px}
+.inlog form[hidden]{display:none}
+.inlog input{height:52px;padding:0 12px;border:1px solid var(--rand);font-size:18px;width:100%}
+#inlog-cijfers{font-family:'IBM Plex Mono',monospace;font-size:28px;letter-spacing:8px}
+.inlog-fout{color:var(--rood);margin:10px 0 0}
+.inlog-fout:empty{display:none}
+body.op-slot{overflow:hidden}
+body.op-slot .tabs{visibility:hidden}
+.uitloggen{flex:none;margin-top:24px;align-self:flex-start}

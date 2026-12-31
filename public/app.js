@@ -1,4 +1,5 @@
 // Major Laser – fase 4: tekenen, lagen, laser bedienen.
+import { zetInlog } from "./js/inlog.js";
 import { uid, nieuweRechthoek, nieuweCirkel, nieuwPad, wereldLijnen, kaderVan, kaderVanVormen, vastpunt, leesSvg, naarWereld } from "./js/geo.js";
 import { LETTERTYPES, tekstNaarLijnen } from "./js/tekst.js";
 import { zoekOmtrekken } from "./js/omtrek.js";
@@ -1228,5 +1229,6 @@ window.addEventListener("beforeunload", (e) => { if (laser.bezig) { e.preventDef
 zetPositie(kanUsb);
 $("ontwerp-naam").value = ontwerp.naam;
 tekenLagen(); toonScherm(); werkTaakInfoBij(); checkDatabase(); vulMateriaalKeuze(); zetBed(); machines.lijst().then(zetBed); frezen.lijst().then(() => { if (isFrees()) { freesGewijzigd(); tekenBewerkingen(); werkTaakInfoBij(); } }); materialen.lijst().then(vulMateriaalKeuze);
+zetInlog({ bezig: () => laser.bezig, meld, klaar: () => { checkDatabase(); machines.lijst().then(zetBed); frezen.lijst().then(() => { if (isFrees()) freesGewijzigd(); }); materialen.lijst().then(vulMateriaalKeuze); toonScherm(); } });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 window.__majorLaser = { laser, nul, get plan() { return plan; }, get ontwerp() { return ontwerp; } }; // voor testen
