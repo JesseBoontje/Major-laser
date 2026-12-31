@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   bouw:
-    runs-on: macos-14
+    runs-on: macos-15
     defaults: { run: { working-directory: desktop } }
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +30,7 @@ jobs:
     needs: bouw
     strategy:
       fail-fast: false
-      matrix: { os: [macos-14, macos-15-intel] }
+      matrix: { os: [macos-15, macos-15-intel] }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/download-artifact@v4
