@@ -5,8 +5,8 @@ workers_dev = true
 routes = [{ pattern = "majorlaser.djez.app", custom_domain = true }]
 
 rules = [
-  { type = "Text", globs = ["**/*.html", "**/*.css", "**/public/*.js", "**/public/js/*.js", "**/*.webmanifest"], fallthrough = true },
-  { type = "Data", globs = ["**/*.png", "**/*.woff", "**/*.jpg"], fallthrough = true },
+  { type = "Text", globs = ["**/*.html", "**/*.css", "**/public/*.js", "**/public/js/*.js", "**/public/vendor/*.js", "**/*.webmanifest"], fallthrough = true },
+  { type = "Data", globs = ["**/*.png", "**/*.woff", "**/*.jpg", "**/*.br"], fallthrough = true },
 ]
 
 # Inloggen: mail versturen via Cloudflare. De toegestane adressen staan als geheim TOEGESTAAN bij de Worker.

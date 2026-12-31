@@ -18,6 +18,21 @@ import freesJs from "../public/js/frees.js";
 import dashboardJs from "../public/js/dashboard.js";
 import clipperJs from "../public/js/clipper.js";
 import opentypeJs from "../public/js/opentype.js";
+import GeschiedenisJs from "../public/js/geschiedenis.js";
+import DubbelJs from "../public/js/dubbel.js";
+import SpeelJs from "../public/js/speel.js";
+import SpeelVensterJs from "../public/js/speel-venster.js";
+import NulpuntJs from "../public/js/nulpunt.js";
+import NestJs from "../public/js/nest.js";
+import DxfJs from "../public/js/dxf.js";
+import StepJs from "../public/js/step.js";
+import StepWorkerJs from "../public/js/step-worker.js";
+import StepLijnenJs from "../public/js/step-lijnen.js";
+import StepVensterJs from "../public/js/step-venster.js";
+import Kijk3dJs from "../public/js/kijk3d.js";
+import occtJs from "../public/vendor/occt.js";
+// STEP lezen: ingepakt (brotli), anders is de Worker te groot. Los uploaden als bestand lukt niet vanuit Claude.
+import occtWasm from "../public/vendor/occt.wasm.br";
 import font0 from "../public/fonts/allerta-stencil-latin-400-normal.woff";
 import font1 from "../public/fonts/ibm-plex-sans-latin-400-normal.woff";
 import font2 from "../public/fonts/ibm-plex-sans-latin-700-normal.woff";
@@ -55,6 +70,19 @@ const BESTANDEN = {
   "/js/dashboard.js": [dashboardJs, JS],
   "/js/clipper.js": [clipperJs, JS],
   "/js/opentype.js": [opentypeJs, JS],
+  "/js/geschiedenis.js": [GeschiedenisJs, JS],
+  "/js/dubbel.js": [DubbelJs, JS],
+  "/js/speel.js": [SpeelJs, JS],
+  "/js/speel-venster.js": [SpeelVensterJs, JS],
+  "/js/nulpunt.js": [NulpuntJs, JS],
+  "/js/nest.js": [NestJs, JS],
+  "/js/dxf.js": [DxfJs, JS],
+  "/js/step.js": [StepJs, JS],
+  "/js/step-worker.js": [StepWorkerJs, JS],
+  "/js/step-lijnen.js": [StepLijnenJs, JS],
+  "/js/step-venster.js": [StepVensterJs, JS],
+  "/js/kijk3d.js": [Kijk3dJs, JS],
+  "/vendor/occt.js": [occtJs, JS],
   "/img/berk.jpg": [berkJpg, "image/jpeg"],
   "/img/eik.jpg": [eikJpg, "image/jpeg"],
   "/fonts/allerta-stencil-latin-400-normal.woff": [font0, "font/woff"],
@@ -154,6 +182,7 @@ export default {
       }
       catch { return json({ fout: "Er ging iets mis op de server" }, 500); }
     }
+    if (url.pathname === "/vendor/occt.wasm") return new Response(occtWasm, { encodeBody: "manual", headers: { "content-type": "application/wasm", "content-encoding": "br", "cache-control": "public, max-age=3600" } });
     const b = BESTANDEN[url.pathname] || BESTANDEN["/"];
     return new Response(b[0], {
       headers: { "content-type": b[1], "cache-control": url.pathname === "/sw.js" ? "no-cache" : "public, max-age=60" },

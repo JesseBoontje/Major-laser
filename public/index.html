@@ -118,6 +118,7 @@
   <div class="beeld">
     <div class="werkvlak" id="werkvlak">
       <svg id="tekening" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="geschied"><button type="button" id="terug-stap" aria-label="Ongedaan maken" title="Ongedaan maken" disabled>↶</button><button type="button" id="weer-stap" aria-label="Opnieuw" title="Opnieuw" disabled>↷</button></div>
       <button type="button" class="werkvlak-info num" id="bed" aria-label="Werkgebied instellen"></button>
       <div class="zoom" aria-label="Zoomen">
         <button type="button" id="zoom-uit" aria-label="Uitzoomen">−</button>
@@ -132,7 +133,8 @@
     <button type="button" data-tool="ellipse"><svg class="i" aria-hidden="true"><use href="#i-cirkel"/></svg>Cirkel</button>
     <button type="button" data-tool="tekst"><svg class="i" aria-hidden="true"><use href="#i-tekst"/></svg>Tekst</button>
     <label class="knop-label alleen-laser"><svg class="i" aria-hidden="true"><use href="#i-foto"/></svg>Foto<input type="file" id="foto-inladen" accept="image/*" hidden></label>
-    <label class="knop-label"><svg class="i" aria-hidden="true"><use href="#i-inladen"/></svg>Inladen<input type="file" id="inladen" accept=".svg,image/svg+xml" hidden></label>
+    <label class="knop-label"><svg class="i" aria-hidden="true"><use href="#i-inladen"/></svg>Inladen<input type="file" id="inladen" accept=".svg,image/svg+xml,.dxf,.step,.stp" hidden></label>
+    <button type="button" id="zuinig"><svg class="i" aria-hidden="true"><use href="#i-meer"/></svg>Zuinig</button>
     <button type="button" data-tool="dupliceer"><svg class="i" aria-hidden="true"><use href="#i-kopie"/></svg>Kopie</button>
     <button type="button" data-tool="wis"><svg class="i" aria-hidden="true"><use href="#i-wis"/></svg>Wis</button>
   </nav>
@@ -196,12 +198,14 @@
       <div class="paneel-kop"><h2>Taak</h2><span class="num" id="taak-tijd">–</span></div>
       <label id="ronde-blok" class="alleen-frees" hidden>Ronde<select id="ronde"></select></label>
       <div class="zacht klein-tekst alleen-frees" id="frees-nu"></div>
+      <label class="vinkje alleen-laser" id="dubbel-blok" hidden><input type="checkbox" id="dubbel-weg" checked> <span id="dubbel-tekst"></span></label>
       <div class="voortgang" id="voortgang" hidden><div id="voortgang-balk"></div></div>
       <div class="zacht" id="voortgang-tekst"></div>
       <div class="rij">
         <button type="button" class="knop-licht" id="proef-donker">Proefloop zonder licht</button>
         <button type="button" class="knop-licht alleen-laser" id="proef-licht">Proefloop zacht licht</button>
         <button type="button" class="knop-licht alleen-frees" id="simuleer">Simulatie</button>
+        <button type="button" class="knop-licht" id="afspelen">Afspelen</button>
       </div>
       <div class="rij">
         <button type="button" class="start" id="start">START</button>

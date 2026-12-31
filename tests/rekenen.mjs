@@ -1,0 +1,74 @@
+// Rekenwerk zonder browser: node tests/rekenen.mjs
+import assert from "node:assert/strict";
+import { Geschiedenis } from "../public/js/geschiedenis.js";
+import { zonderDubbel } from "../public/js/dubbel.js";
+import { leesBaan, plekOp } from "../public/js/speel.js";
+import * as N from "../public/js/nulpunt.js";
+import { legOpPlaat } from "../public/js/nest.js";
+import { leesDxf } from "../public/js/dxf.js";
+import { maakTaak } from "../public/js/gcode.js";
+import { nieuweRechthoek } from "../public/js/geo.js";
+
+const bijna = (a, b, t = 0.01, m = "") => assert.ok(Math.abs(a - b) <= t, `${m} ${a} ≠ ${b}`);
+const lengte = (ls) => ls.reduce((s, l) => s + l.p.reduce((a, q, i) => (i ? a + Math.hypot(q[0] - l.p[i - 1][0], q[1] - l.p[i - 1][1]) : 0), 0), 0);
+
+// Ongedaan maken: 5 wijzigingen terug en vooruit, met een foto.
+const g = new Geschiedenis(), foto = "data:image/jpeg;base64," + "A".repeat(5000);
+const o = { vormen: [], foto };
+g.neem(o); const gehad = [structuredClone(o)];
+for (let i = 1; i <= 5; i++) { o.vormen.push({ x: i }); g.neem(o); gehad.push(structuredClone(o)); }
+for (let i = 4; i >= 0; i--) assert.deepEqual(g.terug(), gehad[i]);
+for (let i = 1; i <= 5; i++) assert.deepEqual(g.vooruit(), gehad[i]);
+assert.ok(g.stappen.join("").length < 2000, "foto niet bij elke stap gekopieerd");
+for (let i = 0; i < 50; i++) g.neem({ n: i });
+let n = 0; while (g.terug()) n++; assert.equal(n, 30);
+
+// Twee vierkanten van 50 mm met een gedeelde zijde: 350 mm in plaats van 400.
+const vk = (x) => ({ dicht: true, p: [[x, 0], [x + 50, 0], [x + 50, 50], [x, 50], [x, 0]] });
+const d = zonderDubbel([vk(0), vk(50)]);
+bijna(lengte(d.lijnen), 350, 0.01, "dubbel"); bijna(d.lengte, 50); assert.equal(d.aantal, 1);
+// Half overlappende lijnen.
+bijna(lengte(zonderDubbel([{ dicht: false, p: [[0, 0], [30, 0]] }, { dicht: false, p: [[20, 0.01], [60, 0.01]] }]).lijnen), 60, 0.05);
+
+// Afspelen: tijd gelijk aan de schatting, eindpunt is de laatste regel.
+const lagen = [{ id: "l", naam: "Snijden", modus: "lijn", vermogen: 100, snelheid: 300, passes: 2, aan: true }];
+const vormen = [nieuweRechthoek("l", 0, 0, 50, 30), nieuweRechthoek("l", 50, 0, 50, 30)];
+const t = maakTaak({ lagen, vormen });
+const b = leesBaan(t.regels);
+bijna(b.duur, t.tijdSec, 1, "tijd");
+assert.deepEqual([plekOp(b, b.duur + 1).x, plekOp(b, b.duur + 1).y], [0, 0]);
+bijna(b.snijtijd, (640 / 300) * 60, 0.1, "snijtijd: 2 rechthoeken van 160 mm, 2x");
+
+// Nulpunt, met de sommen uit de bouwopdracht: blok 100 × 60 × 20.
+const blok = []; for (const x of [0, 100]) for (const y of [0, 60]) for (const z of [0, 20]) blok.push(x, y, z);
+let s = N.opKader(blok, N.beginStand(), "midden", "midden", "boven");
+let k = N.kader(blok, s); assert.deepEqual([k.min[0], k.max[0], k.min[1], k.max[1]], [-50, 50, -30, 30]);
+s = N.draaiAssen(N.opKader(blok, N.beginStand()), 2, 90);
+assert.deepEqual(N.naarNul([100, 0, 20], s), [0, -100, 0]);
+s = N.draaiAssen(N.beginStand(), 0, 90);
+assert.deepEqual(N.kader(blok, s).maat, [100, 20, 60]);
+assert.ok(N.moetKantelen(s));
+assert.deepEqual(N.naarNul([0, 0, 0], N.verschuif(N.draaiAssen(N.beginStand(), 2, 90), [10, 0, 0])), [-10, 0, 0]);
+
+// Op de plaat: 10 stuks 50 × 30 op 200 × 100 met 2 mm, zonder overlap.
+const delen = Array.from({ length: 10 }, (_, i) => ({ id: i, w: 50, h: 30 }));
+const pl = legOpPlaat(delen, { w: 200, h: 100, ruimte: 2 });
+assert.equal(pl.over.length, 0, "alles past: " + pl.geplaatst.length);
+const kaders = pl.geplaatst.map((p) => ({ x1: p.x, y1: p.y, x2: p.x + (p.gedraaid ? 30 : 50), y2: p.y + (p.gedraaid ? 50 : 30) }));
+kaders.forEach((a, i) => { assert.ok(a.x2 <= 200.001 && a.y2 <= 100.001); kaders.slice(i + 1).forEach((c) => assert.ok(a.x2 + 2 <= c.x1 + 0.001 || c.x2 + 2 <= a.x1 + 0.001 || a.y2 + 2 <= c.y1 + 0.001 || c.y2 + 2 <= a.y1 + 0.001, "overlap")); });
+
+// DXF: rechthoek van losse lijnen 100 × 50 met gat Ø10, en hetzelfde in inch.
+const dxf = (eenheid, f) => {
+  const u = [0, "SECTION", 2, "HEADER", 9, "$INSUNITS", 70, eenheid, 0, "ENDSEC", 0, "SECTION", 2, "ENTITIES"];
+  const h = [[0, 0], [100 * f, 0], [100 * f, 50 * f], [0, 50 * f]];
+  h.forEach((p, i) => { const q = h[(i + 1) % 4]; u.push(0, "LINE", 10, p[0], 20, p[1], 11, q[0], 21, q[1]); });
+  u.push(0, "CIRCLE", 10, 20 * f, 20, 20 * f, 40, 5 * f, 0, "ENDSEC", 0, "EOF");
+  return u.join("\n");
+};
+for (const [e, f] of [[4, 1], [1, 1 / 25.4]]) {
+  const l = leesDxf(dxf(e, f));
+  assert.equal(l.length, 2); assert.ok(l.every((x) => x.dicht));
+  const xs = l.flatMap((x) => x.p.map((p) => p[0])), ys = l.flatMap((x) => x.p.map((p) => p[1]));
+  bijna(Math.max(...xs) - Math.min(...xs), 100); bijna(Math.max(...ys) - Math.min(...ys), 50);
+}
+console.log("rekenen: alles klopt");

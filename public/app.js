@@ -11,6 +11,11 @@ import { maakNepPoort } from "./js/nep-laser.js";
 import { maakFreesplan, simuleer, SOORTEN, diepteVan, aantalStappen } from "./js/frees.js";
 import { tekenMachine, zetBrug, tekenMiniatuur } from "./js/dashboard.js";
 import { maakProefkaart, reeks, verkleinFoto } from "./js/proefkaart.js";
+import { Geschiedenis } from "./js/geschiedenis.js";
+import { leesDxf } from "./js/dxf.js";
+import { openStepVenster, freeswerk } from "./js/step-venster.js";
+import { openSpeelVenster } from "./js/speel-venster.js";
+import { legOpPlaat } from "./js/nest.js";
 
 const $ = (id) => document.getElementById(id);
 const SVGNS = "http://www.w3.org/2000/svg";
@@ -56,7 +61,11 @@ function werkSamenvattingenBij() {
     el.textContent = `${n} ${n === 1 ? "deel" : "delen"} · ${laag.vermogen}% · ${laag.snelheid} mm/min${laag.passes > 1 ? " · " + laag.passes + "×" : ""}`;
   });
 }
+// Ongedaan maken: na elke wijziging een stap, ook als het een hele sleep was.
+const verleden = new Geschiedenis();
+let neemTimer = 0, neemUit = false;
 function gewijzigd({ tekenen = true } = {}) {
+  neemStraks();
   vuil = true; if (isFrees()) freesGewijzigd();
   if (tekenen) teken();
   werkSamenvattingenBij();
@@ -498,13 +507,100 @@ $("inladen").addEventListener("change", async (e) => {
   const bestand = e.target.files[0]; e.target.value = "";
   if (!bestand) return;
   try {
-    const lijnen = leesSvg(await bestand.text());
-    const v = nieuwPad(actieveLaag, lijnen, bestand.name.replace(/\.svg$/i, ""));
+    if (/\.(step|stp)$/i.test(bestand.name)) return await openStepVenster({ bestand, frees: isFrees(), klaar: zetStep, meld });
+    const tekst = await bestand.text(), lijnen = /\.dxf$/i.test(bestand.name) ? leesDxf(tekst) : leesSvg(tekst);
+    if (!lijnen.length) throw new Error("Geen lijnen gevonden in dit bestand.");
+    const v = nieuwPad(actieveLaag, lijnen, bestand.name.replace(/\.(svg|dxf)$/i, ""));
     const { w, h } = ontwerp.werkgebied;
     if (v.w > w || v.h > h) { const f = Math.min(w / v.w, h / v.h) * 0.8; v.w = rond(v.w * f); v.h = rond(v.h * f); meld("De tekening was groter dan het werkgebied en is verkleind. Controleer de maat."); }
     v.x = rond(w / 2 - v.w / 2); v.y = rond(h / 2 - v.h / 2);
     voegToe(v);
   } catch (err) { meld(err.message || "Dit bestand kon niet worden ingelezen.", "fout"); }
+});
+
+// ---------- STEP ----------
+// Frezen: een nieuw ontwerp met hout, vormen en bewerkingen. Laser: omtrek en gaten erbij.
+function zetStep({ naam, res, rand }) {
+  if (!isFrees()) {
+    const v = nieuwPad(actieveLaag, [...res.buiten, ...res.gaten], naam), { w, h } = ontwerp.werkgebied;
+    v.x = rond(w / 2 - v.w / 2); v.y = rond(h / 2 - v.h / 2);
+    if (v.w > w || v.h > h) meld("Het model is groter dan het werkgebied.", "fout");
+    return voegToe(v);
+  }
+  const o = nieuwFreesontwerp(), keus = opslag.lokaalLees("frees", null) || "f3";
+  const fr = alleFrezen().find((x) => x.id === keus) || alleFrezen()[0];
+  const werk = freeswerk(res, rand, { uid, frees: fr.id, d: fr.d, maakVorm: (l) => { const v = nieuwPad("t", [l], naam); const k = kaderVan([l]); v.x = k.x1; v.y = k.y1; return v; } });
+  // Te diep om uit te snijden met dit freesje (een gedraaid model, om te boren): die stap staat uit.
+  const uitsnijden = werk.bewerkingen.at(-1), teDiep = werk.hout.dikte > fr.lengte;
+  if (teDiep) uitsnijden.aan = false;
+  Object.assign(o, { naam: naam.slice(0, 80), hout: werk.hout, werkgebied: { w: werk.hout.w, h: werk.hout.h }, vormen: werk.vormen, bewerkingen: werk.bewerkingen });
+  if (vuil) bewaarInDatabase();
+  laadOntwerp(o); gewijzigd(); toonDeel("lagen");
+  meld(teDiep ? `Uitsnijden staat uit: het hout is ${komma(werk.hout.dikte)} mm en dit freesje snijdt ${komma(fr.lengte)} mm diep.` : "Klaar gezet. Loop de bewerkingen en diepten na voordat je freest.");
+}
+
+// ---------- Ongedaan maken ----------
+const knoppenTerug = () => { $("terug-stap").disabled = !verleden.kanTerug; $("weer-stap").disabled = !verleden.kanVooruit; };
+function neemNu() { clearTimeout(neemTimer); neemTimer = 0; verleden.neem(ontwerp); knoppenTerug(); }
+function beginVerleden() { clearTimeout(neemTimer); neemTimer = 0; verleden.leeg(); neemNu(); }
+function neemStraks() { if (neemUit) return; clearTimeout(neemTimer); neemTimer = setTimeout(neemNu, 350); }
+function stapTerug(kant) {
+  if (laser.bezig) return meld("Er loopt nog een taak. Stop die eerst.");
+  if (neemTimer) neemNu();
+  const o = verleden[kant](); if (!o) return;
+  ontwerp = { ...o, bijgewerkt: Date.now() };
+  if (!ontwerp.lagen.some((l) => l.id === actieveLaag)) actieveLaag = ontwerp.lagen[0].id;
+  selectie = new Set([...selectie].filter((id) => vind(id)));
+  $("ontwerp-naam").value = ontwerp.naam;
+  neemUit = true; vulMateriaalKeuze(); toonModus(); tekenLagen(); gewijzigd(); neemUit = false;
+  knoppenTerug();
+}
+$("terug-stap").addEventListener("click", () => stapTerug("terug"));
+$("weer-stap").addEventListener("click", () => stapTerug("vooruit"));
+document.addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.target.closest?.("input, textarea, select, dialog") || $("scherm-laser").hidden) return;
+  const k = e.key.toLowerCase();
+  if (k === "z") { e.preventDefault(); stapTerug(e.shiftKey ? "vooruit" : "terug"); }
+  else if (k === "y") { e.preventDefault(); stapTerug("vooruit"); }
+});
+
+// ---------- Afspelen ----------
+$("afspelen").addEventListener("click", () => {
+  try {
+    let regels;
+    if (isFrees()) { const r = maakPlan().rondes[ronde]; if (!r) return meld("Voeg eerst een bewerking toe."); regels = r.regels; }
+    else regels = maakTaak(taakOpties()).regels;
+    openSpeelVenster({ regels, titel: ontwerp.naam, snelGang: isFrees() ? machine("frees").vmax || 1200 : 3000 });
+  } catch (e) { meld(e.message, "fout"); }
+});
+$("dubbel-weg").addEventListener("change", () => werkTaakInfoBij());
+
+// ---------- Zuinig leggen ----------
+// Wat binnen een andere vorm ligt (een gat) schuift met die vorm mee.
+$("zuinig").addEventListener("click", () => {
+  const gekozen = selectie.size > 1 ? ontwerp.vormen.filter((v) => selectie.has(v.id)) : ontwerp.vormen;
+  if (gekozen.length < 2) return meld("Er zijn minstens twee vormen nodig.");
+  const k = new Map(gekozen.map((v) => [v.id, kaderVanVormen([v])])), opp = (b) => (b.x2 - b.x1) * (b.y2 - b.y1);
+  const groepen = [];
+  for (const v of [...gekozen].sort((a, b) => opp(k.get(b.id)) - opp(k.get(a.id)))) {
+    const b = k.get(v.id), g = groepen.find((g) => b.x1 >= g.k.x1 - 0.01 && b.y1 >= g.k.y1 - 0.01 && b.x2 <= g.k.x2 + 0.01 && b.y2 <= g.k.y2 + 0.01);
+    g ? g.vormen.push(v) : groepen.push({ id: v.id, k: b, vormen: [v] });
+  }
+  // Bij de frees rondom ruimte voor het freesje zelf.
+  const ruimte = isFrees() ? 8 : 2, m = isFrees() ? 5 : 0, w = ontwerp.werkgebied.w - 2 * m, h = ontwerp.werkgebied.h - 2 * m;
+  const uit = legOpPlaat(groepen.map((g) => ({ id: g.id, w: g.k.x2 - g.k.x1, h: g.k.y2 - g.k.y1 })), { w, h, ruimte });
+  if (uit.over.length) return meld("Niet alles past op de plaat. Er is niets verschoven.", "fout");
+  for (const p of uit.geplaatst) {
+    const g = groepen.find((x) => x.id === p.id);
+    for (const v of g.vormen) {
+      const c = kaderVanVormen([v]), mx = (c.x1 + c.x2) / 2 - g.k.x1, my = (c.y1 + c.y2) / 2 - g.k.y1;
+      // Een kwartslag draaien gaat om het midden van de hele groep.
+      const [nx, ny] = p.gedraaid ? [g.k.y2 - g.k.y1 - my, mx] : [mx, my];
+      if (p.gedraaid) v.rot = (v.rot + 90) % 360;
+      v.x = rond(m + p.x + nx - v.w / 2); v.y = rond(m + p.y + ny - v.h / 2);
+    }
+  }
+  gewijzigd(); werkTransformBij();
 });
 
 // ---------- Transformeren met maten ----------
@@ -748,7 +844,7 @@ $("startpunt").addEventListener("change", () => { opslag.lokaalSchrijf("startpun
 $("startpunt").value = opslag.lokaalLees("startpunt", "kop");
 
 function taakOpties() {
-  return { lagen: ontwerp.lagen, vormen: ontwerp.vormen, sMax: instellingen.sMax, startpunt: $("startpunt").value, vastpuntIndex: vastpuntTaak, rasters: fotoRasters() };
+  return { lagen: ontwerp.lagen, vormen: ontwerp.vormen, sMax: instellingen.sMax, startpunt: $("startpunt").value, vastpuntIndex: vastpuntTaak, rasters: fotoRasters(), dubbelWeg: $("dubbel-weg").checked };
 }
 $("stand-om").addEventListener("click", () => { try { laser.opdracht(isFrees() ? "$32=0" : "$32=1"); laser.vraagInstellingen(); } catch (e) { meld(e.message, "fout"); } });
 let taakFout = null;
@@ -757,7 +853,7 @@ function werkTaakInfoBij() {
   bouwNegen($("taak-vast"), vastpuntTaak, (i) => { vastpuntTaak = i; opslag.lokaalSchrijf("vastpuntTaak", i); werkTaakInfoBij(); });
   $("taak-vast").parentElement.hidden = $("startpunt").value !== "kop";
   taakFout = null;
-  try { const t = maakTaak(taakOpties()); $("taak-tijd").textContent = "± " + tijdTekst(t.tijdSec); taakFout = buitenBed(t.kader, bed(), $("startpunt").value); }
+  try { const t = maakTaak(taakOpties()); $("dubbel-blok").hidden = !t.dubbel; $("dubbel-tekst").textContent = `Dubbele lijnen maar één keer snijden (${t.dubbel} gevonden)`; $("taak-tijd").textContent = "± " + tijdTekst(t.tijdSec); taakFout = buitenBed(t.kader, bed(), $("startpunt").value); }
   catch { $("taak-tijd").textContent = "–"; }
   werkKnoppenBij();
 }
@@ -814,7 +910,7 @@ function laadOntwerp(o) {
   modus = o.soort === "frees" ? "frees" : "laser";
   ontwerp = o; ontwerp.werkgebied = isFrees() ? { w: o.hout.w, h: o.hout.h } : bed(); vuil = false; actieveLaag = o.lagen[0].id; selectie.clear(); beeld = null;
   $("ontwerp-naam").value = o.naam; opslag.lokaalSchrijf(huidigSleutel(o), o); vulMateriaalKeuze(); toonModus();
-  tekenLagen(); pasZichtAan(); teken(); werkTaakInfoBij();
+  tekenLagen(); pasZichtAan(); teken(); werkTaakInfoBij(); beginVerleden();
   // Een ander ontwerp begint bij Tekenen, behalve als er net een taak loopt.
   toonDeel(laser.bezig ? "taak" : "maten");
 }
