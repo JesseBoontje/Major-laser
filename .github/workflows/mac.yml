@@ -1,9 +1,6 @@
 name: Mac-download
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-nmksr7]
-    paths: [desktop/**, .github/workflows/mac.yml]
 permissions:
   contents: read
 jobs:
