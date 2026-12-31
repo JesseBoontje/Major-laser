@@ -78,7 +78,6 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .op-kop{display:flex;align-items:center;gap:10px}
 .nieuw-op{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px}
 .laag-velden input[type=range]{height:36px;width:100%}
-.vinken{display:flex;flex-direction:column}
 @media (min-width:900px){
   .werk{grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"kop delen" "beeld paneel";height:calc(100vh - 69px)}
   .ontwerpbalk{padding:12px 24px}
@@ -104,14 +103,15 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .z-jog button{width:52px;height:74px;background:#fff;border:1px solid var(--lijn);font-weight:600}
 .frees .jog-rij{flex-wrap:wrap}.frees .positie{font-size:20px;gap:14px;flex-wrap:wrap}
 .gezet{border:2px solid var(--groen)}
-#op-plaatje{width:100%;max-height:170px}
+#op-plaatje{width:100%;max-height:250px;flex:none}
+.stappen-uitleg{margin:0;font-weight:600;font-size:15px}
 .fout-tekst{margin:0;font-size:14px;font-weight:600;color:var(--rood)}
 .mis{color:var(--rood);font-weight:600}
 .transform{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:14px 16px;background:#fff;border-radius:14px}
 .transform label{width:86px}
 .sel-naam{font-weight:600;font-size:14px;align-self:center;min-width:130px}
-.slot{width:44px;height:44px;border:1px solid var(--lijn);background:#fff;display:flex;align-items:center;justify-content:center}
-.slot svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.slot{flex:1 1 100%;height:44px;border:1px solid var(--lijn);background:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600}
+.slot svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
 .slot.aan{background:var(--oranje);border-color:var(--oranje)}
 .vastpunt-blok{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--zacht)}
 .negen{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:48px;height:48px}
@@ -178,9 +178,9 @@ h1{font-size:27px;line-height:1.15;font-weight:600;letter-spacing:-.015em;margin
 .kies-raster button{min-height:44px;background:var(--grond);border:1px solid var(--lijn);padding:2px;font-variant-numeric:tabular-nums;font-size:11px}
 .kies-raster button.aan{background:var(--oranje);border-color:var(--oranje)}
 .kies-raster span{display:flex;align-items:center;justify-content:center;color:var(--zacht);font-variant-numeric:tabular-nums}
-.item img{width:64px;height:64px;object-fit:cover;flex:none;background:var(--grond)}
+.item img{object-fit:cover;flex:none;background:var(--grond)}
 .item .knoppen{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.foto-knop{display:inline-flex;align-items:center;height:40px;padding:0 12px;background:#fff;border:1px solid var(--lijn);border-radius:10px;font-size:14px;cursor:pointer}
+.foto-knop{color:var(--tekst);display:inline-flex;align-items:center;height:40px;padding:0 12px;background:#fff;border:1px solid var(--lijn);border-radius:10px;font-size:14px;cursor:pointer}
 .zoom{position:absolute;right:8px;bottom:8px;display:flex;gap:4px}
 .zoom button{min-width:44px;height:44px;padding:0 10px;background:#fff;border:1px solid var(--lijn);font-size:15px;font-weight:600}
 .zoom #zoom-uit,.zoom #zoom-in{font-size:22px;font-weight:500}
@@ -247,6 +247,11 @@ a:focus-visible{outline:2px solid var(--oranje);outline-offset:2px}
 .filter button[aria-pressed="true"]{background:var(--tekst);color:#fff}
 #ontwerpen-lijst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px;align-items:start}
 #ontwerpen-lijst .leeg{grid-column:1/-1}
+#materialen-lijst .item,#proefkaarten-lijst .item,#frezen-lijst .item,#logboek-lijst .item{background:none;border-radius:0;margin:0;padding:14px 0;border-bottom:1px solid var(--lijn)}
+#materialen-lijst .item:last-child,#proefkaarten-lijst .item:last-child,#frezen-lijst .item:last-child,#logboek-lijst .item:last-child{border:0}
+.item>.pic,.item>img{width:80px;height:62px;flex:none}
+.item>img{border-radius:8px}
+@media (max-width:760px){.item>.tekst{flex:1 1 calc(100% - 96px);min-width:0}.item>.knoppen{width:100%;justify-content:flex-start;padding-left:92px}}
 #ontwerpen-lijst .item{position:relative;display:block;padding:0;margin:0;background:none}
 #ontwerpen-lijst .open{display:flex;flex-direction:column;width:100%;border:0;padding:0;background:none;text-align:left;min-width:0}
 #ontwerpen-lijst .open svg{width:100%;aspect-ratio:4/3;border-radius:10px;margin-bottom:8px;background:var(--hout)}

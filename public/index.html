@@ -34,6 +34,7 @@
 <symbol id="k-kamer" viewBox="0 0 100 78"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#E9D2A8"/><path d="m50 25 26 13-26 13-26-13z" fill="#7A542E"/><path d="m50 34 18 9-18 8-18-8z" fill="#B98850"/><path d="M46 2h8v14h-8z" fill="#33383F"/><path d="M47.5 16h5v24l-2.5 3-2.5-3z" fill="#9A9FA5"/><path d="m47.5 24 5-3m-5 9 5-3m-5 9 5-3" stroke="#5A616A" stroke-width="1.3" fill="none"/></symbol>
 <symbol id="k-contour" viewBox="0 0 100 78"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#E9D2A8"/><g transform="translate(50 38) matrix(.866 .433 -.866 .433 0 0)"><rect x="-15" y="-15" width="30" height="30" rx="4" fill="none" stroke="#7A542E" stroke-width="3.5"/></g></symbol>
 <symbol id="k-boren" viewBox="0 0 100 78"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#E9D2A8"/><g transform="translate(50 38) matrix(.866 .433 -.866 .433 0 0)"><circle cx="-9" cy="-9" r="5" fill="#4B3019"/><circle cx="-9" cy="9" r="5" fill="#4B3019"/><circle cx="9" cy="-9" r="5" fill="#4B3019"/><circle cx="9" cy="9" r="5" fill="#4B3019"/></g></symbol>
+<symbol id="k-freesje" viewBox="0 0 100 78"><path d="M42 4h16v26H42z" fill="#33383F"/><path d="M44 30h12v34l-6 8-6-8z" fill="#9A9FA5"/><path d="m44 48 12-8m-12 18 12-8m-12 18 12-8" stroke="#5A616A" stroke-width="2.5" fill="none"/></symbol>
 </defs></svg>
 <header class="kop">
   <div class="merk">
@@ -143,9 +144,10 @@
       <div class="kies-knoppen"><button type="button" class="klein" id="t-meer" aria-pressed="false">Meerdere kiezen</button><button type="button" class="klein" id="t-alles">Alles kiezen</button></div>
       <label>X mm<input class="num" id="t-x" inputmode="decimal"></label>
       <label>Y mm<input class="num" id="t-y" inputmode="decimal"></label>
+      <button type="button" id="t-pos" class="slot" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M15 11V7a4 4 0 0 1 8 0v3"/></svg><span>Positie los</span></button>
       <label>Breedte<input class="num" id="t-w" inputmode="decimal"></label>
-      <button type="button" id="t-slot" class="slot aan" aria-label="Verhouding vast" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
       <label>Hoogte<input class="num" id="t-h" inputmode="decimal"></label>
+      <button type="button" id="t-slot" class="slot aan" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Verhouding vast</span></button>
       <label>Draai °<input class="num" id="t-rot" inputmode="decimal"></label>
       <div class="vastpunt-blok"><span>Vastpunt</span><div class="negen" id="t-vast"></div></div>
     </div>
@@ -155,6 +157,7 @@
             <label class="mat-keuze alleen-laser">Materiaal<select id="materiaal-keuze"><option value="">Geen</option></select></label>
       <div class="paneel-kop alleen-frees"><h2>Bewerkingen</h2></div>
       <div id="bewerkingen" class="alleen-frees"></div>
+      <p class="zacht klein-tekst alleen-frees" id="start-uitleg" hidden>Sleep het groene punt om te kiezen waar de frees begint.</p>
       <div class="rij alleen-frees"><button type="button" class="knop-licht nieuw-op" data-nieuw-op="contour"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><use href="#k-contour"/></svg>+ Contour</button><button type="button" class="knop-licht nieuw-op" data-nieuw-op="kamer"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><use href="#k-kamer"/></svg>+ Kamer</button><button type="button" class="knop-licht nieuw-op" data-nieuw-op="boren"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><use href="#k-boren"/></svg>+ Boren</button></div>
       <div class="paneel-kop alleen-laser"><h2>Lagen</h2><button type="button" class="klein" id="laag-erbij">+ Laag</button></div>
       <div id="lagen" class="alleen-laser"></div>
@@ -200,7 +203,6 @@
         <button type="button" class="knop-licht alleen-laser" id="proef-licht">Proefloop zacht licht</button>
         <button type="button" class="knop-licht alleen-frees" id="simuleer">Simulatie</button>
       </div>
-      <div class="vinken" id="vinken" hidden></div>
       <div class="rij">
         <button type="button" class="start" id="start">START</button>
         <button type="button" class="pauze" id="pauze">PAUZE</button>
@@ -235,7 +237,7 @@
   </div>
   <div class="blok" data-blok="proefkaarten">
   <div class="lijst-kop"><h1>Proefkaarten</h1><button type="button" class="knop" id="proefkaart-nieuw">Proefkaart maken</button></div>
-  <p class="zacht klein-tekst uitleg-blok">Een proefkaart is een raster vakjes met elk een eigen vermogen en snelheid. De stand wordt erbij gegraveerd. Maak er een foto van en kies het mooiste vakje: dat wordt je vaste instelling.</p>
+  <p class="zacht klein-tekst uitleg-blok">Graveer het raster, maak er een foto van en kies het mooiste vakje.</p>
   <div id="proefkaarten-lijst"></div>
   </div>
   <div class="blok" data-blok="freesjes">
@@ -273,11 +275,13 @@
 <dialog id="dlg-bewerking" class="dialoog">
   <form method="dialog" id="form-bewerking">
     <h2 id="op-titel">Contour</h2>
-    <svg id="op-plaatje" viewBox="0 0 240 110" role="img" aria-label="Bovenaanzicht met de weg van de frees"></svg>
+    <svg id="op-plaatje" viewBox="0 0 240 172" role="img" aria-label="Boven- en zijaanzicht van de snede"></svg>
     <label id="op-kant">Kant<select name="kant"><option value="buiten">Buitenom (deel houdt zijn maat)</option><option value="binnen">Binnenom (gat krijgt zijn maat)</option><option value="op">Op de lijn</option></select></label>
     <label>Frees<select name="frees"></select></label>
     <label class="vinkje"><input type="checkbox" name="door"> Door en door</label>
     <label id="op-diepte">Diepte mm<input name="diepte" inputmode="decimal"></label>
+    <label>Diepte per stap mm<input name="gang" inputmode="decimal"></label>
+    <p id="op-stappen" class="stappen-uitleg" aria-live="polite"></p>
     <label class="vinkje" id="op-lipjes"><input type="checkbox" name="lipjes"> Lipjes laten staan, zodat het deel vast blijft zitten</label>
     <label class="vinkje" id="op-vormen-blok"><input type="checkbox" name="vormen"> <span id="op-vormen"></span></label>
     <div class="rij"><button type="button" class="knop-licht" data-sluit>Annuleren</button><button class="knop" value="ok">Bewaren</button></div>
