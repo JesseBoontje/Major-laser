@@ -290,6 +290,8 @@ MillMage leest volgens zijn handleiding alleen OBJ, 3MF en STL. Dit moet dus zel
 **Grens:** dit is frezen van bovenaf op vaste dieptes. Bolle en schuine vormen in 3D frezen hoort bij 6.7.
 **Klaar als:** een blok 100 × 60 × 20 mm met een gat van 10 mm, 8 mm diep, met die maten binnenkomt, rondom te bekijken is op iPhone 13-formaat, en het gat als cirkel van 10,00 mm met diepte 8 mm wordt voorgesteld. Test daarna op Jesse's echte iPhone.
 
+**Testen met echte bestanden:** Jesse heeft vier eigen STEP-bestanden met tekeningen aangeleverd. Ze staan met een testplan in de projectmap (`/mnt/project-files/bouwopdracht/testplan-step-bestanden.md`). Niet in deze repository zetten: die is openbaar. Voor de automatische test in `tests/` een eigen, verzonnen STEP-bestand maken.
+
 ### 6.5 Nulpunt en assenkruis plaatsen, verplaatsen en draaien (M)
 **Doel:** het nulpunt met X-, Y- en Z-as op het model zetten, verschuiven en draaien. Lezing van Claude: het gaat om het nulpunt én het assenkruis op het model.
 
@@ -308,7 +310,7 @@ MillMage leest volgens zijn handleiding alleen OBJ, 3MF en STL. Dit moet dus zel
 - Assenkruis 90° tegen de klok in om Z, nulpunt linksvoor: de hoek die op X100 Y0 lag, wordt X0 Y−100.
 - Model 90° om X: het blok wordt 100 × 20 × 60 mm. Bij een frees met 60 mm slag in Z blijft er dan geen ruimte over om te heffen: weigeren met uitleg.
 
-**Klaar als:** deze drie sommen kloppen in de app en in de regels die naar de machine gaan.
+**Klaar als:** deze drie sommen kloppen in de app en in de regels die naar de machine gaan. Controleer daarna met de echte bestanden, deel B van het testplan bij 6.4. Eén model begint in het bestand niet op 0: reken altijd vanaf het gekozen nulpunt.
 
 ### 6.6 Makkelijker en veiliger frezen, geleerd van MillMage (M)
 - **Stappen bij een nieuw werkstuk:** machine, houtmaat, nulpunt, veilige hoogte. Eén vraag per scherm met een plaatje. Veilige hoogte is ruimte boven het hout **inclusief klemmen**; vraag daarom naar de hoogste klem.
