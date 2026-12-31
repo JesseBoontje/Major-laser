@@ -90,6 +90,9 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   .paneel-kolom{background:#fff;overflow:auto;padding:16px 24px 32px;min-height:0}
   .paneel-kolom .paneel{padding:0;flex:none}
   .paneel-kolom .transform{padding:0}
+  .paneel-kolom .transform label{width:calc(50% - 5px)}
+  .paneel-kolom .sel-naam,.paneel-kolom .kies-knoppen{flex:1 1 100%}
+  .paneel-kolom .kies-knoppen .klein{flex:1;height:44px}
   .paneel-kolom .laag{background:var(--grond)}
 }
 .werk:not(.frees) .alleen-frees,.werk.frees .alleen-laser{display:none!important}
