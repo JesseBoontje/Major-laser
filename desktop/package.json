@@ -1,0 +1,19 @@
+{
+  "name": "major-laser-desktop",
+  "productName": "Major Laser",
+  "version": "0.1.0",
+  "description": "Major Laser als programma voor de Mac (later Windows)",
+  "author": "Major Laser",
+  "private": true,
+  "main": "main.js",
+  "scripts": { "start": "electron ." },
+  "devDependencies": {
+    "electron": "37.10.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.djez.majorlaser",
+    "files": ["main.js", "package.json"],
+    "mac": { "identity": null, "category": "public.app-category.graphics-design" }
+  }
+}

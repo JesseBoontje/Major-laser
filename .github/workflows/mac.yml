@@ -1,0 +1,64 @@
+name: Mac-download
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-nmksr7]
+    paths: [desktop/**, .github/workflows/mac.yml]
+permissions:
+  contents: read
+jobs:
+  bouw:
+    runs-on: macos-14
+    defaults: { run: { working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npx electron-builder --mac dir --universal --publish never
+      - name: Ondertekenen (zonder betaald account) en inpakken
+        run: |
+          APP="dist/mac-universal/Major Laser.app"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+          lipo -archs "$APP/Contents/MacOS/Major Laser"
+          mkdir inpak && ditto "$APP" "inpak/Major Laser.app" && ln -s /Applications inpak/Programmas
+          hdiutil create -volname "Major Laser" -srcfolder inpak -ov -format UDZO Major-Laser-mac.dmg
+      - uses: actions/upload-artifact@v4
+        with: { name: dmg, path: desktop/Major-Laser-mac.dmg }
+  test:
+    needs: bouw
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-14, macos-15-intel] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dmg }
+      - name: Openen vanuit het bestand en zelftest
+        run: |
+          hdiutil attach Major-Laser-mac.dmg -mountpoint /tmp/ml -nobrowse
+          ditto "/tmp/ml/Major Laser.app" "/tmp/Major Laser.app"
+          mkdir uitslag
+          MAJORLASER_ZELFTEST="$PWD/uitslag" "/tmp/Major Laser.app/Contents/MacOS/Major Laser" || mislukt=1
+          cat uitslag/*.json
+          test -z "$mislukt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "uitslag-${{ matrix.os }}", path: uitslag }
+  uitgeven:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dmg }
+      - name: Downloadlink maken
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          TAG="mac-test-${{ github.run_number }}"
+          gh release create "$TAG" Major-Laser-mac.dmg --repo "$REPO" --target "$GITHUB_SHA" --prerelease \
+            --title "Major Laser voor Mac (test ${{ github.run_number }})" --notes "Testversie voor de Mac (Intel en Apple-chip)."
