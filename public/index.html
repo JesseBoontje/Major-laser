@@ -64,6 +64,24 @@
     <section id="dash-log" hidden><h2>Laatst gedraaid</h2><ul></ul></section>
   </div>
 </section>
+<div id="inlog" class="inlog" hidden>
+  <div class="inlog-paneel">
+    <h1>Inloggen</h1>
+    <form id="inlog-mail">
+      <label for="inlog-email">Je mailadres</label>
+      <input id="inlog-email" type="email" autocomplete="email" autocapitalize="off" required>
+      <button type="submit" class="knop">Stuur me een code</button>
+    </form>
+    <form id="inlog-code" hidden>
+      <p class="zacht">Kijk in de mail van <b id="inlog-naar"></b> en vul de code van 6 cijfers in. Niets gekregen? Kijk ook bij ongewenst.</p>
+      <label for="inlog-cijfers">Code</label>
+      <input id="inlog-cijfers" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required>
+      <button type="submit" class="knop">Inloggen</button>
+      <button type="button" class="knop-licht" id="inlog-terug">Ander adres of nieuwe code</button>
+    </form>
+    <p id="inlog-fout" class="inlog-fout" role="alert"></p>
+  </div>
+</div>
 
 <section id="scherm-laser" class="scherm werk">
   <nav class="gereedschap" aria-label="Gereedschap">
@@ -300,6 +318,7 @@
 <section id="scherm-logboek" class="scherm lijst-scherm" hidden>
   <h1>Logboek</h1>
   <div id="logboek-lijst"></div>
+  <button type="button" class="knop-licht uitloggen" id="uitloggen">Uitloggen</button>
 </section>
 <script src="/app.js" type="module"></script>
 </body>

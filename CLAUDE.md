@@ -39,10 +39,11 @@ Zie docs/restklussen.md (bouwbeschrijving voor een LLM) en tests/README.md.
 
 ## Beslissingen
 - 2026-12-31: Jesse koos ontwerp A als uiterlijk (docs/ontwerp-a.md). Bouwen pas na akkoord.
+- 2026-12-31: eigen inlog in de app (code per mail via Cloudflare, zoals Frits en Panklaar), niet Cloudflare Access: dat staat niet aan op het account en zou betaalgegevens vragen. Adressen staan als geheim `TOEGESTAAN` bij de Worker, nooit in de repo.
 - 2026-12-30: frees erbij in een eigen tabblad, werkwijze van EZ-CAM (tekening, bewerkingen, controleren, frezen). Voorbeeldmachine: VEVOR 300W, 400 × 400 × 60 mm; definitieve keuze volgt.
 - 2026-12-30: ClipperLib (Boost-licentie) voor het verschuiven van freesbanen.
 - 2026-12-04: webapp voor Windows en Mac, diodelaser met USB.
-- 2026-12-05: database bij Cloudflare (D1), inloggen via Cloudflare Access met mailcode.
+- 2026-12-05: database bij Cloudflare (D1), inloggen met mailcode.
 - 2026-12-05: eerst zonder wifi-kastje, later toe te voegen.
 - 2026-12-05: licht ontwerp gekozen.
 - 2026-12-05: Worker in plaats van Cloudflare Pages, omdat Pages-uploads vanuit de Claude-omgeving niet lukken.

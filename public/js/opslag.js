@@ -10,6 +10,7 @@ export function lokaalSchrijf(sleutel, waarde) {
 
 async function api(pad, opties = {}) {
   const r = await fetch("/api/" + pad, { headers: { "content-type": "application/json" }, ...opties });
+  if (r.status === 401) window.dispatchEvent(new Event("niet-ingelogd"));
   if (!r.ok) throw new Error("Database niet bereikbaar");
   return r.json();
 }
