@@ -87,4 +87,44 @@ for (const [e, f] of [[4, 1], [1, 1 / 25.4]]) {
   assert.ok(plan(0).rondes[0].regels.includes("G0 Z5")); assert.ok(plan(12).rondes[0].regels.includes("G0 Z17")); assert.ok(plan(12).rondes[0].proef.includes("G0 Z17"));
   assert.ok(plan(60).fout.includes("klemhoogte"));
 }
+// Extra bewerkingen.
+{
+  const { hoekHappen, vDiepte, simuleer } = await import("../public/js/frees.js");
+  bijna(vDiepte({ soort: "vgroef", breedte: 4 }, { punt: 60 }), 3.464, 0.001, "V-groef 4 mm");
+  bijna(vDiepte({ soort: "afschuinen", breedte: 1 }, { punt: 60 }), 1.732, 0.001, "schuine rand");
+  // Vierkante uitsparing: vier hapjes van 0,66 mm bij een frees van 3,175.
+  const vierkant = [[0, 0], [20, 0], [20, 20], [0, 20]].map(([x, y]) => ({ X: x * 1000, Y: y * 1000 }));
+  const h = hoekHappen([vierkant], 1.5875); assert.equal(h.length, 4);
+  for (const x of h) bijna(Math.hypot(x.van[0] - x.naar[0], x.van[1] - x.naar[1]), 0.6576, 0.001, "hapje");
+  bijna(h[0].naar[0], 1.5875 / Math.SQRT2, 0.001); // de frees raakt precies de hoek
+  const vlak = { id: "v6", d: 6, toeren: 12000, voeding: 800, insteek: 200, gang: 1, lengte: 20 }, vee = { id: "v60", d: 6.35, punt: 60, toeren: 12000, voeding: 500, insteek: 150, gang: 1, lengte: 5.5 };
+  const machine = { w: 400, h: 400, z: 60, vmax: 1200, smax: 12400 }, hout = { w: 100, h: 80, dikte: 6 };
+  const plan = (op, frees, extra = {}, vormen = []) => maakFreesplan({ vormen, bewerkingen: [{ id: "a", vormen: vormen.map((v) => v.id), aan: true, frees: frees.id, ...op }], hout: { ...hout, ...extra }, frezen: [frees], machine });
+  // Vlakken: elk plekje van het hout is 0,5 mm lager.
+  const p = plan({ soort: "vlakken", diepte: 0.5 }, vlak); assert.equal(p.fout, null);
+  const sim = simuleer(p.rondes, hout, 0.5); assert.ok(sim.diep.every((z) => Math.abs(z + 0.5) < 1e-6), "niet overal gevlakt");
+  assert.ok(plan({ soort: "vlakken", diepte: 0.5 }, vlak, { klem: 10 }).fout, "met klemmen niet vlakken");
+  // V-groef op een lijn: op de lijn 3,46 diep, 1 mm ernaast 1,73 minder.
+  const lijn = nieuweRechthoek("t", 20, 20, 40, 30), g = plan({ soort: "vgroef", breedte: 4 }, vee, {}, [lijn]); assert.equal(g.fout, null);
+  const s2 = simuleer(g.rondes, hout, 0.1), op = (x, y) => s2.diep[Math.floor(y / s2.res) * s2.kol + Math.floor(x / s2.res)];
+  bijna(op(40, 20.05), -3.46, 0.12, "midden van de groef"); bijna(op(40, 21.05), -1.65, 0.2, "naast de groef"); bijna(op(40, 22.55), 0, 1e-6, "buiten de groef");
+  assert.ok(plan({ soort: "vgroef", breedte: 4 }, vlak, {}, [lijn]).fouten.a, "vlakke frees geweigerd");
+  // Hoeken uithakken in een kamer: de hoek is nu wel weg.
+  const kamer = (hoeken) => { const q = plan({ soort: "kamer", diepte: 2, hoeken }, vlak, {}, [lijn]); const s = simuleer(q.rondes, hout, 0.1); return s.diep[Math.floor(20.15 / s.res) * s.kol + Math.floor(20.15 / s.res)]; };
+  bijna(kamer(false), 0, 1e-6); bijna(kamer(true), -2, 1e-6, "hoek uitgehakt");
+}
+// Eerst grof (6 mm), dan de hoeken met 2 mm: niets blijft staan dat de kleine frees alleen ook haalt.
+{
+  const { simuleer } = await import("../public/js/frees.js");
+  const groot = { id: "g", d: 6, toeren: 12000, voeding: 800, insteek: 200, gang: 1, lengte: 20 }, fijn = { ...groot, id: "k", d: 2 };
+  const v = nieuweRechthoek("t", 20, 20, 40, 30), hout = { w: 100, h: 80, dikte: 6 }, machine = { w: 400, h: 400, z: 60, vmax: 1200, smax: 12400 };
+  const plan = (extra) => maakFreesplan({ vormen: [v], bewerkingen: [{ id: "a", soort: "kamer", vormen: [v.id], diepte: 2, frees: "k", aan: true, ...extra }], hout, frezen: [groot, fijn], machine });
+  const twee = plan({ grof: "g" }), een = plan({});
+  assert.equal(twee.fout, null); assert.deepEqual(twee.rondes.map((r) => r.frees.id), ["g", "k"]);
+  const a = simuleer(twee.rondes, hout, 0.2), b = simuleer(een.rondes, hout, 0.2);
+  assert.equal(b.diep.reduce((n, z, i) => n + (z < -1.9 && a.diep[i] > -1.9 ? 1 : 0), 0), 0, "er blijft materiaal staan");
+  assert.ok(a.diep.every((z, i) => z > -0.01 || b.diep[i] < -0.01), "buiten de vorm gefreesd");
+  assert.ok(twee.rondes[1].tijdSec < een.tijdSec / 2, "de kleine frees doet te veel");
+  assert.ok(plan({ grof: "k", frees: "g" }).fout, "grof moet dikker zijn");
+}
 console.log("rekenen: alles klopt");
