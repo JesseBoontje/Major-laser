@@ -48,19 +48,55 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .melding{position:fixed;left:50%;transform:translateX(-50%);top:calc(80px + env(safe-area-inset-top));z-index:20;background:var(--tekst);color:#fff;padding:12px 18px;max-width:min(560px,92vw);font-size:15px;border-radius:10px}
 .melding.fout{background:var(--rood)}
 
-.werk{display:flex;flex-wrap:wrap;gap:14px;padding:14px}
-.gereedschap{display:flex;flex-direction:column;gap:8px;flex:0 0 84px}
-.gereedschap button,.knop-label{height:68px;background:#fff;border:0;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--tekst);cursor:pointer}
-.midden{flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:10px}
-.ontwerpbalk{display:flex;align-items:flex-end;gap:12px;justify-content:space-between}
-.ontwerpbalk .naam{flex:1;max-width:380px}
-.werkvlak{position:relative;background:#fff;border-radius:14px;height:min(62vh,640px);min-height:320px;overflow:hidden;touch-action:none}
+.werk{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"kop" "delen" "beeld" "paneel";align-content:start;gap:0}
+.ontwerpbalk{grid-area:kop;display:flex;align-items:center;gap:10px;padding:10px 16px 4px;min-width:0}
+.ontwerpbalk .naam{flex:1;min-width:0}
+.ontwerpbalk .naam input{border-color:transparent;background:transparent;font-size:27px;font-weight:600;letter-spacing:-.015em;padding:0;height:46px}
+.ontwerpbalk .naam input:focus{background:#fff;padding:0 8px}
+.ontwerpbalk .mat-keuze{flex:none;width:auto}
+#hout{width:auto;font-size:14px}
+.delen{grid-area:delen;display:flex;margin:0 16px;border-bottom:1px solid var(--lijn)}
+.delen button{flex:1;height:46px;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;margin-bottom:-1px;font-weight:500;color:var(--zacht)}
+.delen button[aria-pressed="true"]{color:var(--tekst);font-weight:600;border-bottom-color:var(--oranje)}
+.beeld{grid-area:beeld;position:relative;display:grid;grid-template-rows:auto auto;min-width:0;margin-top:10px}
+.werkvlak{grid-area:1/1;position:relative;background:#4A5058;height:42vh;min-height:260px;overflow:hidden;touch-action:none}
+.werk.frees .werkvlak{background:#CFCCC4}
+.gereedschap{display:flex;background:#fff;padding:6px 8px}
+.gereedschap button,.knop-label{flex:1;min-width:0;height:62px;padding:0;background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500;color:var(--tekst);cursor:pointer}
+.machine-zicht{grid-area:1/1;visibility:hidden;display:flex;align-items:center;justify-content:center;padding:0 16px;min-width:0;pointer-events:none}
+.machine-zicht svg{width:100%;max-height:100%}
+.machine-zicht svg *{vector-effect:non-scaling-stroke}
+.werk[data-deel="taak"]:not(.sim) .werkvlak{visibility:hidden}
+.werk[data-deel="taak"]:not(.sim) .machine-zicht{visibility:visible}
+.werk:not([data-deel="maten"]) .gereedschap{display:none}
+.paneel-kolom{grid-area:paneel;display:flex;flex-direction:column;gap:12px;padding:12px 16px 24px;min-width:0}
+.werk:not([data-deel="maten"]) .transform,.werk:not([data-deel="lagen"]) #paneel-lagen,.werk:not([data-deel="taak"]) #paneel-positie,.werk:not([data-deel="taak"]) #paneel-taak{display:none}
+.paneel-kolom #paneel-taak{order:-1}
 #tekening{width:100%;height:100%;display:block;user-select:none}
 .werkvlak-info{position:absolute;left:8px;top:8px;height:44px;padding:0 10px;font-size:13px;background:#fff;border:1px solid var(--lijn)}
-.delen{display:none}
+.pic{width:56px;height:44px;flex:none}
+.op-kop{display:flex;align-items:center;gap:10px}
+.nieuw-op{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px}
+.laag-velden input[type=range]{height:36px;width:100%}
+.vinken{display:flex;flex-direction:column}
+@media (min-width:900px){
+  .werk{grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"kop delen" "beeld paneel";height:calc(100vh - 69px)}
+  .ontwerpbalk{padding:12px 24px}
+  .delen{margin:0;padding:10px 24px 0;background:#fff;align-items:flex-end}
+  .beeld{margin:0;min-height:0;grid-template-rows:minmax(0,1fr)}
+  .werkvlak{height:auto;min-height:0}
+  .machine-zicht{padding:16px 32px;min-height:0;overflow:hidden}
+  .gereedschap{position:absolute;left:16px;top:64px;flex-direction:column;border-radius:14px;z-index:2}
+  .gereedschap button,.knop-label{flex:none;width:68px;height:60px}
+  .paneel-kolom{background:#fff;overflow:auto;padding:16px 24px 32px;min-height:0}
+  .paneel-kolom .paneel{padding:0;flex:none}
+  .paneel-kolom .transform{padding:0}
+  .paneel-kolom .laag{background:var(--grond)}
+}
 .werk:not(.frees) .alleen-frees,.werk.frees .alleen-laser{display:none!important}
 #bewerkingen{display:flex;flex-direction:column;gap:8px}
 .bewerking.uit{opacity:.55}
+.bewerking .rij{flex-wrap:wrap}
 .bewerking .rij .klein{flex:1 1 auto;min-width:44px;height:44px;padding:0 6px}
 .op-tekst{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:44px}
 .op-tekst span{font-size:13px;color:var(--zacht)}
@@ -69,7 +105,6 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .frees .jog-rij{flex-wrap:wrap}.frees .positie{font-size:20px;gap:14px;flex-wrap:wrap}
 .gezet{border:2px solid var(--groen)}
 #op-plaatje{width:100%;max-height:170px}
-#hout{width:100%;font-size:14px}
 .fout-tekst{margin:0;font-size:14px;font-weight:600;color:var(--rood)}
 .mis{color:var(--rood);font-weight:600}
 .transform{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:14px 16px;background:#fff;border-radius:14px}
@@ -83,7 +118,6 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .negen button{border:0;background:var(--lijn);padding:0}
 .negen button.aan{background:var(--oranje)}
 
-.paneel-kolom{flex:1 1 330px;max-width:430px;display:flex;flex-direction:column;gap:12px}
 .paneel{background:#fff;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .paneel h2{margin:0;font-size:17px;font-weight:600}
 .paneel-kop{display:flex;justify-content:space-between;align-items:center}
@@ -231,24 +265,11 @@ a:focus-visible{outline:2px solid var(--oranje);outline-offset:2px}
   .merk span,.verberg-mobiel{display:none}
   .stop{height:44px;padding:0 14px;font-size:16px}
   .stop small{display:none}
-  .werk{padding:10px 10px 16px;gap:10px}
   .lijst-scherm{padding-bottom:24px}
-  .gereedschap{flex:1 1 100%;flex-direction:row}
-  .gereedschap button,.knop-label{flex:1;height:58px;font-size:11px}
-  .werkvlak{height:33vh;min-height:230px}
-  .ontwerpbalk .naam,.ontwerpbalk .mat-keuze{flex:1 1 40%;width:auto;min-width:0}
-  #opslag-status:not(.mis){display:none}
-  .delen{display:flex;gap:4px}
-  .delen{border-bottom:1px solid var(--lijn);gap:0}
-  .delen button{flex:1;height:46px;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;font-size:15px;font-weight:500;color:var(--zacht)}
-  .delen button[aria-pressed="true"]{color:var(--tekst);font-weight:600;border-bottom-color:var(--oranje)}
-  .werk:not([data-deel="maten"]) .transform,.werk:not([data-deel="lagen"]) #paneel-lagen,.werk:not([data-deel="kop"]) #paneel-positie,.werk:not([data-deel="taak"]) #paneel-taak{display:none}
   .transform label{width:calc(50% - 5px)}
   .sel-naam{flex:1 1 100%}
   .kies-knoppen{flex:1 1 100%}
   .kies-knoppen .klein{flex:1;height:44px}
-  .ontwerpbalk{flex-wrap:wrap}
-  .paneel-kolom{max-width:none}
 }
 /* Inlogscherm: onder de kop (z-index 10), zodat STOP bereikbaar blijft. */
 .inlog{position:fixed;inset:0;z-index:9;background:var(--grond);overflow:auto;padding:calc(90px + env(safe-area-inset-top)) 16px 24px}
@@ -265,7 +286,7 @@ body.op-slot{overflow:hidden}
 body.op-slot .tabs{visibility:hidden}
 .uitloggen{flex:none;margin-top:24px;align-self:flex-start}
 .foto-knop{flex-direction:row;justify-content:center}
-.gereedschap button,.knop-label{min-width:0;padding:0}
 @media (max-width:360px){.kop{gap:8px;padding-inline:10px}.merk svg{display:none}.chip{font-size:13px;padding:7px 10px}.gereedschap{gap:4px}}
 [data-nieuw-op]{white-space:nowrap;padding:0 6px}
 @media (max-width:360px){.gereedschap button,.knop-label{font-size:10px}}
+@media (max-width:760px){#opslag-status:not(.mis){display:none}}

@@ -29,6 +29,11 @@
 <symbol id="i-wis" viewBox="0 0 32 32"><path class="h" d="M8 10h16l-1.5 17h-13z"/><path d="M5 9h22M12 9V5h8v4M8 9l1.5 18h13L24 9M13.5 14v8m5-8v8"/></symbol>
 <symbol id="i-pijl" viewBox="0 0 32 32"><path d="m12 7 9 9-9 9"/></symbol>
 <symbol id="i-terug" viewBox="0 0 32 32"><path d="m20 7-9 9 9 9"/></symbol>
+<symbol id="k-graveren" viewBox="0 0 100 78"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#E9D2A8"/><g transform="translate(50 38) matrix(.866 .433 -.866 .433 0 0)"><circle r="15" stroke="#5A3418" stroke-width="2.2" fill="none"/><circle r="9.5" stroke="#5A3418" stroke-width="2.2" fill="none"/><path d="m0-6 1.8 4.2L6 0 1.8 1.8 0 6l-1.8-4.2L-6 0l4.2-1.8z" fill="#5A3418"/></g></symbol>
+<symbol id="k-snijden" viewBox="0 0 100 78"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#E9D2A8"/><g transform="translate(50 38) matrix(.866 .433 -.866 .433 0 0)"><path d="M-11-11h22v22h-22z" fill="#fff"/></g><path d="m38 25 12-6 12 6-12 6z" transform="translate(0 -13)" fill="#E9D2A8"/><path d="M38 12v5l12 6 12-6v-5l-12 6z" fill="#B98F58"/></symbol>
+<symbol id="k-kamer" viewBox="0 0 100 78"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#E9D2A8"/><path d="m50 25 26 13-26 13-26-13z" fill="#7A542E"/><path d="m50 34 18 9-18 8-18-8z" fill="#B98850"/><path d="M46 2h8v14h-8z" fill="#33383F"/><path d="M47.5 16h5v24l-2.5 3-2.5-3z" fill="#9A9FA5"/><path d="m47.5 24 5-3m-5 9 5-3m-5 9 5-3" stroke="#5A616A" stroke-width="1.3" fill="none"/></symbol>
+<symbol id="k-contour" viewBox="0 0 100 78"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#E9D2A8"/><g transform="translate(50 38) matrix(.866 .433 -.866 .433 0 0)"><rect x="-15" y="-15" width="30" height="30" rx="4" fill="none" stroke="#7A542E" stroke-width="3.5"/></g></symbol>
+<symbol id="k-boren" viewBox="0 0 100 78"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#E9D2A8"/><g transform="translate(50 38) matrix(.866 .433 -.866 .433 0 0)"><circle cx="-9" cy="-9" r="5" fill="#4B3019"/><circle cx="-9" cy="9" r="5" fill="#4B3019"/><circle cx="9" cy="-9" r="5" fill="#4B3019"/><circle cx="9" cy="9" r="5" fill="#4B3019"/></g></symbol>
 </defs></svg>
 <header class="kop">
   <div class="merk">
@@ -101,23 +106,15 @@
 </div>
 
 <section id="scherm-laser" class="scherm werk">
-  <nav class="gereedschap" aria-label="Gereedschap">
-    <button type="button" data-tool="rect"><svg class="i" aria-hidden="true"><use href="#i-rect"/></svg>Rechthoek</button>
-    <button type="button" data-tool="ellipse"><svg class="i" aria-hidden="true"><use href="#i-cirkel"/></svg>Cirkel</button>
-    <button type="button" data-tool="tekst"><svg class="i" aria-hidden="true"><use href="#i-tekst"/></svg>Tekst</button>
-    <label class="knop-label alleen-laser"><svg class="i" aria-hidden="true"><use href="#i-foto"/></svg>Foto<input type="file" id="foto-inladen" accept="image/*" hidden></label>
-    <label class="knop-label"><svg class="i" aria-hidden="true"><use href="#i-inladen"/></svg>Inladen<input type="file" id="inladen" accept=".svg,image/svg+xml" hidden></label>
-    <button type="button" data-tool="dupliceer"><svg class="i" aria-hidden="true"><use href="#i-kopie"/></svg>Kopie</button>
-    <button type="button" data-tool="wis"><svg class="i" aria-hidden="true"><use href="#i-wis"/></svg>Wis</button>
-  </nav>
-
-  <div class="midden">
-    <div class="ontwerpbalk">
-      <label class="naam">Ontwerp <input id="ontwerp-naam" value="Naamloos"></label>
+  <div class="ontwerpbalk">
+      <label class="naam"><span class="alleen-voorlezen">Naam van het ontwerp</span><input id="ontwerp-naam" value="Naamloos"></label>
       <label class="mat-keuze alleen-frees">Hout<button type="button" class="knop-licht num" id="hout"></button></label>
-      <label class="mat-keuze alleen-laser">Materiaal<select id="materiaal-keuze"><option value="">Geen</option></select></label>
       <span id="opslag-status" class="zacht">Opgeslagen</span>
     </div>
+  <div class="delen" id="delen">
+    <button type="button" data-deel="maten">Tekenen</button><button type="button" data-deel="lagen"><span class="alleen-laser">Instellen</span><span class="alleen-frees">Bewerken</span></button><button type="button" data-deel="taak">Draaien</button>
+  </div>
+  <div class="beeld">
     <div class="werkvlak" id="werkvlak">
       <svg id="tekening" xmlns="http://www.w3.org/2000/svg"></svg>
       <button type="button" class="werkvlak-info num" id="bed" aria-label="Werkgebied instellen"></button>
@@ -128,9 +125,18 @@
         <button type="button" id="zoom-alles">Alles</button>
       </div>
     </div>
-    <div class="delen" id="delen">
-      <button type="button" data-deel="maten">Maten</button><button type="button" data-deel="lagen"><span class="alleen-laser">Lagen</span><span class="alleen-frees">Bewerken</span></button><button type="button" data-deel="kop" id="deel-kop">Kop</button><button type="button" data-deel="taak">Taak</button>
-    </div>
+    <div class="machine-zicht" id="draai-zicht"><svg id="draai-beeld" role="img"></svg></div>
+    <nav class="gereedschap" aria-label="Gereedschap">
+    <button type="button" data-tool="rect"><svg class="i" aria-hidden="true"><use href="#i-rect"/></svg>Rechthoek</button>
+    <button type="button" data-tool="ellipse"><svg class="i" aria-hidden="true"><use href="#i-cirkel"/></svg>Cirkel</button>
+    <button type="button" data-tool="tekst"><svg class="i" aria-hidden="true"><use href="#i-tekst"/></svg>Tekst</button>
+    <label class="knop-label alleen-laser"><svg class="i" aria-hidden="true"><use href="#i-foto"/></svg>Foto<input type="file" id="foto-inladen" accept="image/*" hidden></label>
+    <label class="knop-label"><svg class="i" aria-hidden="true"><use href="#i-inladen"/></svg>Inladen<input type="file" id="inladen" accept=".svg,image/svg+xml" hidden></label>
+    <button type="button" data-tool="dupliceer"><svg class="i" aria-hidden="true"><use href="#i-kopie"/></svg>Kopie</button>
+    <button type="button" data-tool="wis"><svg class="i" aria-hidden="true"><use href="#i-wis"/></svg>Wis</button>
+  </nav>
+  </div>
+  <aside class="paneel-kolom">
     <div class="transform" id="transform">
       <span class="sel-naam" id="sel-naam">Niets geselecteerd</span>
       <button type="button" class="klein donker" id="t-bewerk" hidden>Aanpassen</button>
@@ -143,13 +149,13 @@
       <label>Draai °<input class="num" id="t-rot" inputmode="decimal"></label>
       <div class="vastpunt-blok"><span>Vastpunt</span><div class="negen" id="t-vast"></div></div>
     </div>
-  </div>
 
-  <aside class="paneel-kolom">
     <section class="paneel" id="paneel-lagen">
+
+            <label class="mat-keuze alleen-laser">Materiaal<select id="materiaal-keuze"><option value="">Geen</option></select></label>
       <div class="paneel-kop alleen-frees"><h2>Bewerkingen</h2></div>
       <div id="bewerkingen" class="alleen-frees"></div>
-      <div class="rij alleen-frees"><button type="button" class="knop-licht" data-nieuw-op="contour">+ Contour</button><button type="button" class="knop-licht" data-nieuw-op="kamer">+ Kamer</button><button type="button" class="knop-licht" data-nieuw-op="boren">+ Boren</button></div>
+      <div class="rij alleen-frees"><button type="button" class="knop-licht nieuw-op" data-nieuw-op="contour"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><use href="#k-contour"/></svg>+ Contour</button><button type="button" class="knop-licht nieuw-op" data-nieuw-op="kamer"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><use href="#k-kamer"/></svg>+ Kamer</button><button type="button" class="knop-licht nieuw-op" data-nieuw-op="boren"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><use href="#k-boren"/></svg>+ Boren</button></div>
       <div class="paneel-kop alleen-laser"><h2>Lagen</h2><button type="button" class="klein" id="laag-erbij">+ Laag</button></div>
       <div id="lagen" class="alleen-laser"></div>
       <button type="button" class="knop-licht alleen-laser" id="naar-laag">Selectie naar actieve laag</button>
@@ -194,6 +200,7 @@
         <button type="button" class="knop-licht alleen-laser" id="proef-licht">Proefloop zacht licht</button>
         <button type="button" class="knop-licht alleen-frees" id="simuleer">Simulatie</button>
       </div>
+      <div class="vinken" id="vinken" hidden></div>
       <div class="rij">
         <button type="button" class="start" id="start">START</button>
         <button type="button" class="pauze" id="pauze">PAUZE</button>

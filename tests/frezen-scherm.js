@@ -13,8 +13,8 @@ const { chromium, devices } = require('playwright');
   // Hout 120 × 90 × 6
   await p.click('#hout'); await p.fill('#form-hout [name=w]', '80'); await p.fill('#form-hout [name=h]', '60'); await p.fill('#form-hout [name=dikte]', '3'); await p.click('#form-hout [value=ok]');
   await deel('lagen'); await p.click('[data-nieuw-op=contour]'); assert(/Tik eerst/.test(await p.innerText('#melding')));
-  await p.click('[data-tool=rect]'); await p.click('[data-nieuw-op=contour]'); await wacht(300); await foto('1-bewerking'); await p.click('#form-bewerking [value=ok]');
-  await p.click('[data-tool=ellipse]'); await deel('maten'); await p.fill('#t-w', '12'); await p.press('#t-w', 'Enter'); await deel('lagen');
+  await deel('maten'); await p.click('[data-tool=rect]'); await deel('lagen'); await p.click('[data-nieuw-op=contour]'); await wacht(300); await foto('1-bewerking'); await p.click('#form-bewerking [value=ok]');
+  await deel('maten'); await p.click('[data-tool=ellipse]'); await p.fill('#t-w', '12'); await p.press('#t-w', 'Enter'); await deel('lagen');
   await p.click('[data-nieuw-op=kamer]'); await p.selectOption('#form-bewerking [name=frees]', 'f2'); await p.fill('#form-bewerking [name=diepte]', '1'); await p.click('#form-bewerking [value=ok]'); await wacht(400);
   const ops = await p.$$eval('#bewerkingen b', (x) => x.map((y) => y.textContent)); console.log(ops); assert.deepStrictEqual(ops, ['1. Kamer', '2. Contour buitenom']); await foto('2-lijst');
   // Te grote frees geeft een duidelijke melding en blokkeert de start.
@@ -22,7 +22,7 @@ const { chromium, devices } = require('playwright');
   await p.click('.bewerking >> nth=0 >> [data-a=bewerk]'); await p.fill('#form-bewerking [name=diepte]', '1'); await p.click('#form-bewerking [value=ok]');
   await deel('taak'); await p.click('#simuleer'); await wacht(400); assert(await p.evaluate(() => !!document.getElementById('simulatie'))); await foto('3-simulatie'); await p.click('#simuleer');
   await p.click('#proefmodus'); await wacht(900); assert(await p.isDisabled('#start')); console.log(await p.innerText('#taak-uitleg'));
-  await deel('kop'); await p.click('#stap [data-stap="10"]'); await p.click('[data-hoogte="-1"]'); await wacht(800); await p.click('[data-jog="1,0"]'); await wacht(600);
+  await deel('taak'); await p.click('#stap [data-stap="10"]'); await p.click('[data-hoogte="-1"]'); await wacht(800); await p.click('[data-jog="1,0"]'); await wacht(600);
   console.log('positie:', await p.innerText('.positie')); assert(/Z -10,0/.test(await p.innerText('#pos-z')));
   await p.click('#nul-hier'); await p.click('#nul-z'); await wacht(600); assert(/Z 0,0|Z -0,0/.test(await p.innerText('#pos-z'))); await foto('4-kop');
   await deel('taak'); assert(!(await p.isDisabled('#start')));
@@ -30,7 +30,7 @@ const { chromium, devices } = require('playwright');
   await p.click('#proef-donker'); await wacht(900); const zProef = await p.innerText('#pos-z').catch(() => ''); await klaar(); await wacht(400);
   await p.click('#start'); await wacht(2500); await p.click('#pauze'); await wacht(400); assert(/Gepauzeerd/.test(await p.innerText('#chip-laser'))); await foto('5-bezig'); await p.click('#pauze'); await klaar(); await wacht(400);
   console.log(await p.innerText('#voortgang-tekst'), '|', await p.innerText('#frees-nu')); assert(/Ronde 1 klaar/.test(await p.innerText('#voortgang-tekst'))); assert(await p.isDisabled('#start'));
-  await deel('kop'); await p.click('#nul-z'); await deel('taak'); await wacht(300); await p.click('#start'); await wacht(1500);
+  await deel('taak'); await p.click('#nul-z'); await deel('taak'); await wacht(300); await p.click('#start'); await wacht(1500);
   // Tijdens de taak niet naar de laser kunnen; STOP werkt.
   await p.click('a[data-tab=laser]'); await wacht(300); assert(await p.evaluate(() => location.hash === '#frezen'));
   await p.click('#stop'); await wacht(1200); assert.strictEqual(await p.innerText('#voortgang-tekst'), 'Gestopt.');
@@ -47,6 +47,6 @@ const { chromium, devices } = require('playwright');
   await p.reload(); await wacht(900); await p.click('a[data-tab=frezen]'); await wacht(400); assert(await p.evaluate(() => window.__majorLaser.plan.rondes[1].regels.some((r) => r.endsWith('F500'))));
   await p.evaluate(() => fetch('/api/frezen/f3', { method: 'DELETE' }));
   // Laptop
-  const l = await b.newPage({ viewport: { width: 1280, height: 900 } }); l.on('pageerror', (e) => f.push(e.message)); await l.goto(BASIS + '/#frezen'); await l.waitForTimeout(800); assert.strictEqual(await l.innerText('#verbind'), 'Verbind frees'); await l.click('[data-tool=rect]'); await l.click('[data-nieuw-op=contour]'); await l.click('#form-bewerking [value=ok]'); await l.waitForTimeout(300); if (S) await l.screenshot({ path: S + '/frees-laptop.png' });
+  const l = await b.newPage({ viewport: { width: 1280, height: 900 } }); l.on('pageerror', (e) => f.push(e.message)); await l.goto(BASIS + '/#frezen'); await l.waitForTimeout(800); assert.strictEqual(await l.innerText('#verbind'), 'Verbind frees'); await l.click('[data-tool=rect]'); await l.click('[data-deel=lagen]'); await l.click('[data-nieuw-op=contour]'); await l.click('#form-bewerking [value=ok]'); await l.waitForTimeout(300); if (S) await l.screenshot({ path: S + '/frees-laptop.png' });
   console.log('fouten:', f); assert.strictEqual(f.length, 0); await b.close(); console.log('klopt');
 })().catch((e) => { console.error(e); process.exit(1); });

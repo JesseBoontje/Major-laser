@@ -50,7 +50,7 @@ export function tekenMachine(svg, { machine: m, ontwerp: o, maat }) {
   svg.replaceChildren();
   const zBrug = (frees ? 112 : 96) * s, rand = 50 * s;
   const midden = (w - h) * K / 2, breedte = (maat.w + maat.h) * K + 2 * rand;
-  svg.setAttribute("viewBox", `${midden - breedte / 2} ${-zBrug - 14 * s} ${breedte} ${(maat.w + maat.h) * 0.5 + zBrug + 70 * s}`);
+  svg.setAttribute("viewBox", `${midden - breedte / 2} ${-zBrug - 14 * s} ${breedte} ${(maat.w + maat.h) * 0.5 + zBrug + 124 * s}`);
   svg.setAttribute("aria-label", `${m.naam}${o.vormen.length ? ` met ${o.naam}` : ", leeg"}`);
   // Onderstel en werkblad
   vlakP([P(-40 * s, 20 * s, -46 * s), P(w + 40 * s, 20 * s, -46 * s), P(w + 70 * s, h + 70 * s, -46 * s), P(-10 * s, h + 70 * s, -46 * s)], frees ? "#D8D3C7" : "#DCD9D1", svg);

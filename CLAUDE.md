@@ -23,7 +23,7 @@ Alleen Jesse. De laser bedienen gaat via een Windows- of Mac-laptop met een USB-
 ## Ontwerp
 Licht dashboard: grond #F3F2EE, witte panelen, tekst #23272D, oranje #FF6A13 voor laser en START, rood #E5241B alleen voor STOP. IBM Plex Sans, en IBM Plex Mono voor cijfers. Geen AI-uitstraling: geen kleurverlopen, geen gloed. Ontwerp: https://claude.ai/artifact/MB2wJcg45ih6aLUswBaMpR
 
-**Gekozen uiterlijk: ontwerp A, zie docs/ontwerp-a.md.** Stap 1 en 2 staan op de testlink, de rest volgt. Waar het afwijkt van de regel hierboven gaat ontwerp A voor.
+**Gekozen uiterlijk: ontwerp A, zie docs/ontwerp-a.md.** Stap 1 tot en met 4 staan op de testlink, de rest volgt. Waar het afwijkt van de regel hierboven gaat ontwerp A voor.
 
 Schermteksten volgens de skill ai-slop-schrappen. De app opent op Start: beide machines schuin van boven, op schaal, met het echte ontwerp erop (`public/js/dashboard.js`).
 

@@ -14,7 +14,7 @@ const S = process.argv[2] || os.tmpdir();
   await p.click('[data-tool=rect]');
   await p.click('[data-deel=taak]'); await p.click('#proefmodus'); await p.waitForTimeout(800);
   console.log('chip:', await p.innerText('#chip-laser'), '| positie zichtbaar:', await p.isVisible('#paneel-positie'), '| melding:', await p.innerText('#melding'));
-  await p.click('[data-deel=kop]'); console.log('positie zichtbaar na tik op Kop:', await p.isVisible('#paneel-positie'));
+  await p.click('[data-deel=taak]'); console.log('positie zichtbaar op Draaien:', await p.isVisible('#paneel-positie'));
   await p.click('[data-jog="1,0"]'); await p.waitForTimeout(800);
   await p.click('[data-jog="0,1"]'); await p.waitForTimeout(800);
   console.log('na 2 jogs:', await p.innerText('#pos-x'), await p.innerText('#pos-y'));

@@ -35,6 +35,11 @@ const S = process.argv[2] || os.tmpdir();
   // Verbinden
   await p.click('#verbind'); await p.waitForTimeout(800);
   console.log('chip:', await p.innerText('#chip-laser'), '| start knop actief:', await p.isEnabled('#start'));
+  await p.click('[data-deel=taak]');
+  // Met een echte machine blijft START uit tot alles is afgevinkt.
+  console.log('vinkjes:', await p.innerText('#vinken'), '| start actief zonder vinkjes:', await p.isEnabled('#start'));
+  if (await p.isEnabled('#start')) throw new Error('START mag niet aan zonder vinkjes');
+  const vink = async () => { for (const i of await p.locator('#vinken input').all()) await i.check(); };
   await p.click('[data-jog="1,0"]'); await p.waitForTimeout(400);
   console.log('positie na jog 10:', await p.innerText('#pos-x'));
   await p.click('#nul-hier'); await p.waitForTimeout(400);
@@ -44,14 +49,16 @@ const S = process.argv[2] || os.tmpdir();
   const proef = await p.evaluate(() => window.__ontvangen.filter(r => r.startsWith('M3') || r.includes('F1000')).slice(0,3));
   console.log('proefloop:', proef);
   // Start, pauze, verder
+  await vink(); console.log('start actief na vinkjes:', await p.isEnabled('#start'));
   await p.click('#start'); await p.waitForTimeout(150);
+  console.log('vinkjes na start gewist:', await p.locator('#vinken input:checked').count() === 0);
   await p.click('#pauze'); await p.waitForTimeout(300);
   console.log('tijdens pauze:', await p.innerText('#chip-laser'), '| knop:', await p.innerText('#pauze'));
   await p.click('#pauze');
   await p.waitForFunction(() => document.getElementById('voortgang-tekst').textContent === 'Klaar.', null, { timeout: 60000 });
   console.log('taak klaar, regels ontvangen:', await p.evaluate(() => window.__ontvangen.length));
   // Stop met spatie tijdens taak
-  await p.click('#start'); await p.waitForTimeout(150); await p.click('body', { position: { x: 5, y: 600 } }); await p.keyboard.press('Space'); await p.waitForTimeout(400);
+  await vink(); await p.click('#start'); await p.waitForTimeout(150); await p.click('body', { position: { x: 5, y: 600 } }); await p.keyboard.press('Space'); await p.waitForTimeout(400);
   console.log('na spatie:', await p.innerText('#voortgang-tekst'));
   await p.screenshot({ path: S + '/f4-laptop.png' });
   await p.waitForTimeout(3000);
