@@ -188,6 +188,21 @@ function happen(baan, lijst, diep, frees) {
     baan.omhoog();
   }
 }
+// Na de grote frees: alleen de hoeken en smalle stukken waar die niet kwam.
+function restKamer(baan, op, vlak, diep, frees) {
+  const R = op.rest / 2, r = frees.d / 2;
+  const boolse = (soort, a, b) => { const c = new C.Clipper(), uit = new C.Paths(); c.AddPaths(a, C.PolyType.ptSubject, true); c.AddPaths(b, C.PolyType.ptClip, true); c.Execute(soort, uit, C.PolyFillType.pftNonZero, C.PolyFillType.pftNonZero); return uit; };
+  const binnenwaarts = verschuif(vlak, -R);
+  const gehad = binnenwaarts.length ? verschuif(binnenwaarts, R) : [];
+  const over = boolse(C.ClipType.ctDifference, vlak, gehad).filter((p) => Math.abs(C.Clipper.Area(p)) > 0.02 * S * S || !C.Clipper.Orientation(p));
+  if (over.length) {
+    // Een stukje de al gefreesde ruimte in, zodat de kleine frees er goed bij kan.
+    const gebied = boolse(C.ClipType.ctIntersection, verschuif(over, frees.d), vlak);
+    for (const stuk of stukken(gebied)) if (verschuif(stuk, -r).length) kamer(baan, stuk, diep, frees);
+  }
+  if (op.hoeken) happen(baan, hoekHappen(vlak, r), diep, frees);
+  return null;
+}
 function boor(baan, x, y, diep, frees) {
   baan.naar(x, y, 0); let z = 0;
   for (const nz of lagen(diep, frees.gang)) { if (z < 0) { baan.zet(x, y, 1, 0); baan.zet(x, y, z + 0.3, 0); } baan.zet(x, y, nz, baan.in); z = nz; }
@@ -254,6 +269,7 @@ function planBewerking(baan, op, vormen, gekozen, hout, machine) {
   }
   const vlak = vlakVan(lijnen);
   if (op.soort === "kamer") {
+    if (op.rest) return restKamer(baan, op, vlak, diep, frees);
     if (!kamer(baan, vlak, diep, frees)) return `De frees van ${nl(frees.d)} mm past niet in deze vorm.`;
     if (op.hoeken) happen(baan, hoekHappen(vlak, r), diep, frees);
     return null;
@@ -277,12 +293,20 @@ export const veiligeHoogte = (hout) => Math.max(VEILIG, hout.klem > 0 ? hout.kle
 export function maakFreesplan({ vormen, bewerkingen, hout, frezen, machine }) {
   const rondes = [], fouten = {}, veilig = veiligeHoogte(hout);
   let nu = null;
-  for (const op of bewerkingen.filter((o) => o.aan !== false)) {
+  // "Eerst grof" is twee stappen na elkaar: de grote frees ruimt leeg, de kleine doet de hoeken.
+  const werk = bewerkingen.filter((o) => o.aan !== false).flatMap((o) => (o.soort === "kamer" && o.grof && o.grof !== o.frees
+    ? [{ ...o, frees: o.grof, hoeken: false }, { ...o, rest: frezen.find((x) => x.id === o.grof)?.d, eindfrees: true }]
+    : [o]));
+  for (const op of werk) {
+    if (fouten[op.id]) continue;
     const frees = frezen.find((x) => x.id === op.frees);
     if (!frees) { fouten[op.id] = "Kies een frees."; continue; }
+    if (op.eindfrees && !(op.rest > frees.d)) { fouten[op.id] = "De grove frees moet dikker zijn dan de fijne."; continue; }
     const nieuw = !nu || nu.frees.id !== frees.id, ronde = nieuw ? { frees, baan: new Baan(frees, machine, veilig), ops: [] } : nu;
     const n = ronde.baan.b.length, fout = planBewerking(ronde.baan, op, vormen, frees, hout, machine);
     if (fout) { fouten[op.id] = fout; ronde.baan.b.length = n; continue; }
+    // Niets te doen (de grote frees kwam overal): geen lege ronde.
+    if (ronde.baan.b.length === n) continue;
     ronde.ops.push(op); if (nieuw) rondes.push((nu = ronde));
   }
   let fout = Object.keys(fouten).length ? "Een bewerking klopt nog niet. Kijk bij Bewerkingen." : null;

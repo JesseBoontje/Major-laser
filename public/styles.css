@@ -331,3 +331,9 @@ body.op-slot .tabs{visibility:hidden}
 }
 .geschied{display:flex;gap:6px;position:absolute;right:8px;top:8px}
 .geschied button{width:44px;height:44px;padding:0;font-size:20px;background:#fff;border:1px solid var(--lijn)}
+
+.stappen .stap-keus{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stappen .stap-keus button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;min-height:104px}
+.stappen .stap-keus svg{width:72px;height:56px}
+.stappen [aria-pressed="true"]{border:3px solid var(--tekst);background:var(--grond)}
+.stappen .stap-nul{width:100%;max-width:260px;align-self:center}

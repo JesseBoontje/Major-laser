@@ -160,7 +160,7 @@
     <section class="paneel" id="paneel-lagen">
 
             <label class="mat-keuze alleen-laser">Materiaal<select id="materiaal-keuze"><option value="">Geen</option></select></label>
-      <div class="paneel-kop alleen-frees"><h2>Bewerkingen</h2></div>
+      <div class="paneel-kop alleen-frees"><h2>Bewerkingen</h2><button type="button" class="klein" id="stap-voor-stap">Stap voor stap</button></div>
       <div id="bewerkingen" class="alleen-frees"></div>
       <p class="zacht klein-tekst alleen-frees" id="start-uitleg" hidden>Sleep het groene punt om te kiezen waar de frees begint.</p>
       <div class="rij alleen-frees"><button type="button" class="knop-licht nieuw-op" data-nieuw-op="contour"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><use href="#k-contour"/></svg>+ Contour</button><button type="button" class="knop-licht nieuw-op" data-nieuw-op="kamer"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><use href="#k-kamer"/></svg>+ Kamer</button><button type="button" class="knop-licht nieuw-op" data-nieuw-op="boren"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><use href="#k-boren"/></svg>+ Boren</button></div>
@@ -255,6 +255,7 @@
   </div>
 </section>
 
+<datalist id="houtsoorten"><option value="vuren"></option><option value="berken multiplex"></option><option value="beuken"></option><option value="eiken"></option><option value="mdf"></option></datalist>
 <dialog id="dlg-nieuw" class="dialoog">
   <form method="dialog">
     <h2>Nieuw ontwerp</h2>
@@ -277,6 +278,7 @@
     <h2>Hout</h2>
     <div class="drie"><label>Breedte X mm<input name="w" inputmode="decimal"></label><label>Lengte Y mm<input name="h" inputmode="decimal"></label><label>Dikte mm<input name="dikte" inputmode="decimal"></label></div>
     <label>Hoogste klem boven het hout mm (0 = geen klemmen)<input name="klem" inputmode="decimal"></label>
+    <label>Houtsoort (mag leeg)<input name="soort" list="houtsoorten"></label>
     <p class="zacht klein-tekst">De frees rijdt 5 mm boven de hoogste klem langs. Hij ontwijkt geen klem die in de freesbaan zelf ligt.</p>
     <div class="rij"><button type="button" class="knop-licht" data-sluit>Annuleren</button><button class="knop" value="ok">Bewaren</button></div>
   </form>
@@ -285,9 +287,11 @@
 <dialog id="dlg-bewerking" class="dialoog">
   <form method="dialog" id="form-bewerking">
     <h2 id="op-titel">Contour</h2>
+    <label id="op-vast">Vaste bewerking<select name="vast"></select></label>
     <svg id="op-plaatje" viewBox="0 0 240 172" role="img" aria-label="Boven- en zijaanzicht van de snede"></svg>
     <label id="op-kant">Kant<select name="kant"><option value="buiten">Buitenom (deel houdt zijn maat)</option><option value="binnen">Binnenom (gat krijgt zijn maat)</option><option value="op">Op de lijn</option></select></label>
     <label>Frees<select name="frees"></select></label>
+    <label id="op-grof">Eerst grof met<select name="grof"></select></label>
     <p class="zacht klein-tekst" id="op-uitleg" hidden></p>
     <label id="op-breedte">Breedte mm<input name="breedte" inputmode="decimal"></label>
     <label class="vinkje" id="op-door"><input type="checkbox" name="door"> Door en door</label>
@@ -296,6 +300,7 @@
     <p id="op-stappen" class="stappen-uitleg" aria-live="polite"></p>
     <label class="vinkje" id="op-hoeken"><input type="checkbox" name="hoeken"> Hoeken uithakken, zodat een recht deel erin past</label>
     <label class="vinkje" id="op-lipjes"><input type="checkbox" name="lipjes"> Lipjes laten staan, zodat het deel vast blijft zitten</label>
+    <label>Bewaren als vaste bewerking (naam, mag leeg)<input name="bewaarals" maxlength="60"></label>
     <label class="vinkje" id="op-vormen-blok"><input type="checkbox" name="vormen"> <span id="op-vormen"></span></label>
     <div class="rij"><button type="button" class="knop-licht" data-sluit>Annuleren</button><button class="knop" value="ok">Bewaren</button></div>
   </form>
@@ -309,6 +314,8 @@
     <label>Toeren per minuut<input name="toeren" inputmode="numeric"></label><label>Diepte per gang mm<input name="gang" inputmode="decimal"></label>
     <label>Voeding mm/min<input name="voeding" inputmode="decimal"></label><label>Insteken mm/min<input name="insteek" inputmode="decimal"></label></div>
     <label>Punt in graden (alleen bij een V-frees)<input name="punt" inputmode="decimal"></label>
+    <label>Toeren en snelheden alleen voor deze houtsoort (mag leeg)<input name="voorhout" list="houtsoorten"></label>
+    <p class="zacht klein-tekst">Nieuwe waarden? Altijd eerst een proefstuk.</p>
     <div class="rij"><button type="button" class="knop-licht" data-sluit>Annuleren</button><button class="knop" value="ok">Bewaren</button></div>
   </form>
 </dialog>
