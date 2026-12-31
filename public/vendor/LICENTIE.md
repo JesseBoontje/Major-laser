@@ -4,4 +4,4 @@
   Ongewijzigd overgenomen; `occt.wasm` is het bestand `occt-import-js.wasm` met een andere naam.
   Bron: https://github.com/kovacsv/occt-import-js en https://dev.opencascade.org/
   Licentieteksten: `license.occt-import-js.txt` en `license.occt.txt`.
-occt.wasm staat in groot/vendor/ (los meegeleverd bestand, te groot voor de Worker).
+occt.wasm staat ingepakt (brotli) als occt.wasm.br en zit zo in de Worker; de browser pakt hem uit.
