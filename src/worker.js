@@ -26,6 +26,8 @@ import font600 from "../public/fonts/ibm-plex-sans-latin-600-normal.woff";
 import font3 from "../public/fonts/oswald-latin-400-normal.woff";
 import font4 from "../public/fonts/pacifico-latin-400-normal.woff";
 import font5 from "../public/fonts/roboto-slab-latin-700-normal.woff";
+import berkJpg from "../public/img/berk.jpg";
+import eikJpg from "../public/img/eik.jpg";
 import manifest from "../public/manifest.webmanifest";
 import icon192 from "../public/icons/icon-192.png";
 import icon512 from "../public/icons/icon-512.png";
@@ -53,6 +55,8 @@ const BESTANDEN = {
   "/js/dashboard.js": [dashboardJs, JS],
   "/js/clipper.js": [clipperJs, JS],
   "/js/opentype.js": [opentypeJs, JS],
+  "/img/berk.jpg": [berkJpg, "image/jpeg"],
+  "/img/eik.jpg": [eikJpg, "image/jpeg"],
   "/fonts/allerta-stencil-latin-400-normal.woff": [font0, "font/woff"],
   "/fonts/ibm-plex-sans-latin-400-normal.woff": [font1, "font/woff"],
   "/fonts/ibm-plex-sans-latin-700-normal.woff": [font2, "font/woff"],

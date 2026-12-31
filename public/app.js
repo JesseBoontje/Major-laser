@@ -775,23 +775,32 @@ $("start").addEventListener("click", () => {
 $("pauze").addEventListener("click", () => { if (gepauzeerd) { laser.verder(); gepauzeerd = false; } else { laser.pauze(); gepauzeerd = true; } werkKnoppenBij(); });
 
 // ---------- Ontwerpen-scherm ----------
+function laadOntwerp(o) {
+  modus = o.soort === "frees" ? "frees" : "laser";
+  ontwerp = o; ontwerp.werkgebied = isFrees() ? { w: o.hout.w, h: o.hout.h } : bed(); vuil = false; actieveLaag = o.lagen[0].id; selectie.clear(); beeld = null;
+  $("ontwerp-naam").value = o.naam; opslag.lokaalSchrijf(huidigSleutel(o), o); vulMateriaalKeuze(); toonModus();
+  tekenLagen(); pasZichtAan(); teken(); werkTaakInfoBij();
+}
+let ontwerpFilter = "alles";
 async function tekenOntwerpen() {
-  const lijst = await opslag.ontwerpenLijst(), houder = $("ontwerpen-lijst");
+  const alles = await opslag.ontwerpenLijst(), houder = $("ontwerpen-lijst");
+  const soort = (o) => (o.soort === "frees" ? "frees" : "laser"), lijst = alles.filter((o) => ontwerpFilter === "alles" || soort(o) === ontwerpFilter);
   houder.replaceChildren();
-  if (!lijst.length) { houder.innerHTML = '<div class="leeg">Nog geen ontwerpen. Begin op het scherm Laser met een rechthoek, cirkel of SVG.</div>'; return; }
+  if (!lijst.length) { houder.innerHTML = `<div class="leeg">${alles.length ? "Niets in dit filter." : "Nog geen ontwerpen. Tik op Nieuw."}</div>`; return; }
   for (const o of lijst) {
     const open = o.id === ontwerp.id;
     const d = document.createElement("div"); d.className = "item";
-    d.innerHTML = `<div class="tekst"><b></b><span></span></div><button type="button" class="knop">Open</button><button type="button" class="klein">Wis</button>`;
+    d.innerHTML = `<button type="button" class="open"><svg aria-hidden="true"></svg><b></b><span></span></button><button type="button" class="wis"><svg class="i" aria-hidden="true"><use href="#i-wis"/></svg></button>`;
     d.querySelector("b").textContent = o.naam + (open ? " (open)" : "");
-    d.querySelector("span").textContent = (o.soort === "frees" ? "Frezen · " : "Laser · ") + new Date(o.bijgewerkt).toLocaleString("nl-NL", { dateStyle: "medium", timeStyle: "short" });
-    d.querySelector(".knop").addEventListener("click", async () => {
+    d.querySelector("span").textContent = (soort(o) === "frees" ? "Frees · " : "Laser · ") + new Date(o.bijgewerkt).toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
+    d.querySelector(".wis").setAttribute("aria-label", `Wis ${o.naam}`);
+    d.querySelector(".open").addEventListener("click", async () => {
       await bewaarInDatabase();
       const n = await opslag.ontwerpOphalen(o.id);
       if (!n) return meld("Dit ontwerp kon niet worden geladen.", "fout");
       openOntwerp(n);
     });
-    d.querySelector(".klein").addEventListener("click", async () => {
+    d.querySelector(".wis").addEventListener("click", async () => {
       if (!confirm(`"${o.naam}" wissen? Dit kan niet terug.`)) return;
       await opslag.ontwerpVerwijderen(o.id);
       const s = o.soort === "frees" ? "huidigFrees" : "huidig";
@@ -800,15 +809,20 @@ async function tekenOntwerpen() {
       tekenOntwerpen();
     });
     houder.appendChild(d);
+    // Het plaatje komt erbij zodra het ontwerp geladen is.
+    (open ? Promise.resolve(ontwerp) : opslag.ontwerpOphalen(o.id)).then((n) => { if (n && d.isConnected) tekenMiniatuur(d.querySelector(".open svg"), n); }).catch(() => {});
   }
 }
-function laadOntwerp(o) {
-  modus = o.soort === "frees" ? "frees" : "laser";
-  ontwerp = o; ontwerp.werkgebied = isFrees() ? { w: o.hout.w, h: o.hout.h } : bed(); vuil = false; actieveLaag = o.lagen[0].id; selectie.clear(); beeld = null;
-  $("ontwerp-naam").value = o.naam; opslag.lokaalSchrijf(huidigSleutel(o), o); vulMateriaalKeuze(); toonModus();
-  tekenLagen(); pasZichtAan(); teken(); werkTaakInfoBij();
-}
-$("nieuw").addEventListener("click", async () => { await bewaarInDatabase(); openOntwerp(isFrees() ? nieuwFreesontwerp() : nieuwOntwerp()); meld(isFrees() ? "Nieuw freesontwerp gestart." : "Nieuw laserontwerp gestart."); });
+document.querySelectorAll("#filter button").forEach((b) => b.addEventListener("click", () => {
+  ontwerpFilter = b.dataset.filter;
+  document.querySelectorAll("#filter button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  tekenOntwerpen();
+}));
+$("nieuw").addEventListener("click", () => { const d = $("dlg-nieuw"); d.returnValue = ""; d.showModal(); });
+$("dlg-nieuw").addEventListener("close", async () => {
+  const soort = $("dlg-nieuw").returnValue; if (soort !== "laser" && soort !== "frees") return;
+  await bewaarInDatabase(); openOntwerp(soort === "frees" ? nieuwFreesontwerp() : nieuwOntwerp()); meld(soort === "frees" ? "Nieuw freesontwerp gestart." : "Nieuw laserontwerp gestart.");
+});
 
 async function tekenLogboek() {
   const lijst = await opslag.logboekLijst(), houder = $("logboek-lijst");
@@ -1211,9 +1225,8 @@ function dashTijd(id, o) {
 let dashBeurt = 0;
 async function tekenDashboard() {
   const beurt = ++dashBeurt, ml = machine("laser"), mf = machine("frees"), maat = { w: Math.max(ml.w, mf.w), h: Math.max(ml.h, mf.h) };
-  const open = new Set();
   for (const m of [ml, mf]) {
-    const d = $("dash-" + m.id), o = dashOntwerp(m.id), leeg = !o.vormen.length; if (!leeg) open.add(o.id);
+    const d = $("dash-" + m.id), o = dashOntwerp(m.id), leeg = !o.vormen.length;
     tekenMachine(d.querySelector("svg"), { machine: m, ontwerp: o, maat });
     const wat = m.id === "frees" ? `${komma(o.hout.w)} × ${komma(o.hout.h)} × ${komma(o.hout.dikte)} mm` : materialen.lokaal().find((x) => x.id === o.materiaal)?.naam;
     d.querySelector(".machine-werk b").textContent = leeg ? "Nog leeg" : o.naam;
@@ -1222,34 +1235,14 @@ async function tekenDashboard() {
     d.dataset.leeg = leeg ? "1" : "";
   }
   werkDashboardBij();
-  const [lijst, log, kaarten] = await Promise.all([opslag.ontwerpenLijst(), opslag.logboekLijst(), proefkaarten.lijst()]);
-  const vol = (await Promise.all(lijst.filter((o) => !open.has(o.id)).slice(0, 8).map((o) => opslag.ontwerpOphalen(o.id).catch(() => null)))).filter((o) => o?.vormen?.length).slice(0, 4);
+  const [log, kaarten] = await Promise.all([opslag.logboekLijst(), proefkaarten.lijst()]);
   if (beurt !== dashBeurt) return;
-  $("dash-ontwerpen").hidden = !vol.length;
-  $("dash-ontwerpen").querySelector(".minis").replaceChildren(...vol.map((o) => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "mini";
-    b.innerHTML = '<svg aria-hidden="true"></svg><b></b><span></span>';
-    tekenMiniatuur(b.querySelector("svg"), o); b.querySelector("b").textContent = o.naam; b.querySelector("span").textContent = o.soort === "frees" ? "Frees" : "Laser";
-    b.addEventListener("click", async () => { if (vuil) await bewaarInDatabase(); openOntwerp(o); });
-    return b;
-  }));
-  $("dash-log").hidden = !log.length;
-  $("dash-log").querySelector("ul").replaceChildren(...log.slice(0, 3).map((r) => {
-    const li = document.createElement("li"); li.innerHTML = '<b></b><span class="num"></span><span></span>';
-    const [naam, duur, wanneer] = li.children, mis = r.resultaat === "storing" || r.resultaat === "gestopt";
-    naam.textContent = r.ontwerp; duur.textContent = tijdTekst(r.duurSec || 0); wanneer.textContent = dagTekst(r.tijd) + (r.proef ? ", proefmodus" : "") + (mis ? `, ${r.resultaat}` : ""); li.classList.toggle("storing", r.resultaat === "storing");
-    return li;
-  }));
   // Een gemaakte proefkaart zonder keuze is nog geen instelling.
   const kaart = kaarten.sort((a, b) => b.nummer - a.nummer).find((k) => !k.gekozen && (k.foto || log.some((r) => !r.proef && r.resultaat === "klaar" && r.ontwerp.startsWith(`Proefkaart #${k.nummer} `))));
   $("dash-kaart").hidden = !kaart;
   if (kaart) { $("dash-kaart").querySelector("span").textContent = `Proefkaart #${kaart.nummer}, ${kaart.materiaal}: nog geen vakje gekozen`; $("dash-kaart").querySelector("button").onclick = () => openKies(kaart); }
 }
 $("dlg-kies").addEventListener("close", () => { if (dashZichtbaar()) tekenDashboard(); });
-function dagTekst(t) {
-  const d = new Date(t), dag = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((dag(new Date()) - dag(d)) / 864e5);
-  return (n === 0 ? "Vandaag" : n === 1 ? "Gisteren" : d.toLocaleDateString("nl-NL", { day: "numeric", month: "long" })) + " " + d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
-}
 // Stand, voortgang en plek van de kop: vier keer per seconde, dus alleen wat verandert.
 function werkDashboardBij() {
   if (!dashZichtbaar()) return;
@@ -1260,7 +1253,6 @@ function werkDashboardBij() {
     st.textContent = hier ? (laser.proef ? "Proef: " : "") + (STAAT_NL[staat] || staat) : "Niet verbonden";
     st.className = "machine-staat " + (!hier ? "" : staat === "Alarm" ? "fout" : staat === "Idle" ? "goed" : "let");
     d.querySelector(".machine-loopt").hidden = d.querySelector(".machine-pauze").hidden = !loopt;
-    d.querySelector(".machine-nieuw").hidden = laser.bezig || !!d.dataset.leeg;
     // Tijdens een taak kan de andere machine niet open.
     d.querySelector(".machine-verder").hidden = laser.bezig && !loopt;
     if (loopt) {
@@ -1272,7 +1264,6 @@ function werkDashboardBij() {
 }
 for (const id of ["laser", "frees"]) {
   $("dash-" + id).querySelector(".machine-pauze").addEventListener("click", () => { $("pauze").click(); werkDashboardBij(); });
-  $("dash-" + id).querySelector(".machine-nieuw").addEventListener("click", async () => { if (vuil) await bewaarInDatabase(); openOntwerp(id === "frees" ? nieuwFreesontwerp() : nieuwOntwerp()); });
 }
 for (const t of ["status", "voortgang", "klaar", "gestopt", "verbroken"]) laser.addEventListener(t, werkDashboardBij);
 for (const t of ["klaar", "gestopt"]) laser.addEventListener(t, () => { if (dashZichtbaar()) tekenDashboard(); });

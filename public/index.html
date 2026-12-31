@@ -53,28 +53,32 @@
 <div id="melding" class="melding" role="status" hidden></div>
 
 <section id="scherm-dashboard" class="scherm dashboard" hidden>
-  <h1 class="alleen-voorlezen">Dashboard</h1>
-  <div class="machines">
-    <article class="machine" id="dash-laser">
-      <div class="machine-kop"><h2>Laser</h2><span class="machine-staat" hidden></span></div>
-      <a class="machine-beeld" href="#laser" tabindex="-1"><svg role="img"></svg></a>
-      <div class="machine-werk"><b></b><span></span></div>
-      <div class="machine-loopt" hidden><div class="voortgang"><div></div></div><span class="num"></span></div>
-      <div class="rij"><a class="knop machine-verder" href="#laser"></a><button type="button" class="knop-licht machine-nieuw" aria-label="Nieuw ontwerp voor de laser">Nieuw</button><button type="button" class="knop-licht machine-pauze" hidden>Pauze</button></div>
-    </article>
-    <article class="machine" id="dash-frees">
-      <div class="machine-kop"><h2>Frees</h2><span class="machine-staat" hidden></span></div>
-      <a class="machine-beeld" href="#frezen" tabindex="-1"><svg role="img"></svg></a>
-      <div class="machine-werk"><b></b><span></span></div>
-      <div class="machine-loopt" hidden><div class="voortgang"><div></div></div><span class="num"></span></div>
-      <div class="rij"><a class="knop machine-verder" href="#frezen"></a><button type="button" class="knop-licht machine-nieuw" aria-label="Nieuw ontwerp voor de frees">Nieuw</button><button type="button" class="knop-licht machine-pauze" hidden>Pauze</button></div>
-    </article>
-  </div>
-  <div class="dash-lijsten">
+  <h1 class="alleen-voorlezen">Start</h1>
+  <div class="dash-meld">
     <p class="dash-let" id="dash-offline" role="status" hidden>Geen verbinding met de database. Nieuw werk staat alleen op dit apparaat.</p>
     <div class="dash-let" id="dash-kaart" hidden><span></span><button type="button" class="klein">Kies vakje</button></div>
-    <section id="dash-ontwerpen" hidden><h2>Eerder gemaakt</h2><div class="minis"></div></section>
-    <section id="dash-log" hidden><h2>Laatst gedraaid</h2><ul></ul></section>
+  </div>
+  <div class="machines">
+    <article class="machine" id="dash-laser">
+      <a class="machine-beeld" href="#laser" tabindex="-1"><svg role="img"></svg></a>
+      <div class="machine-loopt" hidden><div class="voortgang"><div></div></div><span class="num"></span></div>
+      <div class="machine-onder">
+        <div class="machine-tekst"><div class="machine-kop"><h2>Laser</h2><span class="machine-staat" hidden></span></div>
+        <div class="machine-werk"><b></b><span></span></div></div>
+        <a class="knop machine-verder" href="#laser"></a>
+      </div>
+      <button type="button" class="knop-licht machine-pauze" hidden>Pauze</button>
+    </article>
+    <article class="machine" id="dash-frees">
+      <a class="machine-beeld" href="#frezen" tabindex="-1"><svg role="img"></svg></a>
+      <div class="machine-loopt" hidden><div class="voortgang"><div></div></div><span class="num"></span></div>
+      <div class="machine-onder">
+        <div class="machine-tekst"><div class="machine-kop"><h2>Frees</h2><span class="machine-staat" hidden></span></div>
+        <div class="machine-werk"><b></b><span></span></div></div>
+        <a class="knop machine-verder" href="#frezen"></a>
+      </div>
+      <button type="button" class="knop-licht machine-pauze" hidden>Pauze</button>
+    </article>
   </div>
 </section>
 <div id="inlog" class="inlog" hidden>
@@ -203,7 +207,8 @@
 </section>
 
 <section id="scherm-ontwerpen" class="scherm lijst-scherm" hidden>
-  <div class="lijst-kop"><h1>Ontwerpen</h1><button type="button" class="knop" id="nieuw">Nieuw ontwerp</button></div>
+  <div class="lijst-kop"><h1>Ontwerpen</h1><button type="button" class="knop" id="nieuw">Nieuw</button></div>
+  <div class="filter" id="filter"><button type="button" data-filter="alles" aria-pressed="true">Alles</button><button type="button" data-filter="laser" aria-pressed="false">Laser</button><button type="button" data-filter="frees" aria-pressed="false">Frees</button></div>
   <div id="ontwerpen-lijst"></div>
 </section>
 <section id="scherm-meer" class="scherm lijst-scherm" hidden>
@@ -232,6 +237,14 @@
   <div id="frezen-lijst"></div>
   </div>
 </section>
+
+<dialog id="dlg-nieuw" class="dialoog">
+  <form method="dialog">
+    <h2>Nieuw ontwerp</h2>
+    <div class="twee"><button class="keus-knop" value="laser"><svg class="i" aria-hidden="true"><use href="#i-laser"/></svg>Laser</button><button class="keus-knop" value="frees"><svg class="i" aria-hidden="true"><use href="#i-frees"/></svg>Frees</button></div>
+    <div class="rij"><button type="button" class="knop-licht" data-sluit>Annuleren</button></div>
+  </form>
+</dialog>
 
 <dialog id="dlg-bed" class="dialoog">
   <form method="dialog" id="form-bed">

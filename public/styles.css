@@ -175,54 +175,56 @@ input[type=range]{height:44px;padding:0;border:0;accent-color:var(--oranje)}
 .meer-rij>span{flex:1;display:flex;flex-direction:column;gap:2px}
 .meer-rij>span>b{font-size:17px}.meer-rij>span>span{font-size:15px;color:var(--zacht)}
 .meer-rij>.i{width:22px;height:22px;color:#9A9FA5}
-/* Dashboard */
+/* Start */
 .alleen-voorlezen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 [data-tab="dashboard"] #chip-laser,[data-tab="dashboard"] #verbind{display:none}
 a.knop{display:flex;align-items:center;justify-content:center;text-decoration:none}
 a:focus-visible{outline:2px solid var(--oranje);outline-offset:2px}
-.dashboard{max-width:1240px;margin:0 auto;padding:22px 14px 60px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px 44px;align-items:start}
-.dashboard h2{margin:0;font-size:22px;font-weight:700}
-.machines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px}
-.machine{display:flex;flex-direction:column;gap:10px;min-width:0}
-.machine-kop{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.dashboard h2{margin:0;font-size:22px;font-weight:600}
+.dash-meld{display:flex;flex-direction:column;gap:8px;padding:0 22px}
+.dash-let{margin:0;padding:12px 16px;background:#fff;border-radius:10px;border-left:5px solid var(--oranje);font-size:15px;display:flex;align-items:center;gap:12px;justify-content:space-between}
+.dash-let button{flex:none;height:44px}
+.dash-meld:not(:has(> :not([hidden]))){display:none}
+.dash-meld{padding-top:14px}
+.machines{display:grid}
+.machine{display:flex;flex-direction:column;gap:10px;min-width:0;padding:10px 22px 24px}
+.machine+.machine{background:var(--band)}
+.machine-beeld svg{display:block;width:100%;max-height:52vh}
+.machine-onder{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.machine-tekst{min-width:0}
+.machine-kop{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .machine-staat{font-size:14px;color:var(--zacht)}
 .machine-staat.goed,.machine-staat.let{color:var(--tekst);font-weight:600}
 .machine-staat.fout{color:var(--oranje-tekst);font-weight:700}
-.machine-beeld svg{display:block;width:100%}
-.machine-beeld svg *,.mini svg *{vector-effect:non-scaling-stroke;stroke-width:1.3px}
-.machine-beeld .gleuf line{stroke-width:3px}
-.machine-werk{display:flex;flex-direction:column;gap:2px;min-width:0}
-.machine-werk b{font-size:17px;overflow-wrap:anywhere}
-.machine-werk span,.mini span,#dash-log span{font-size:14px;color:var(--zacht)}
-.machine .rij{margin-top:auto}
-.machine .knop{flex:1.6;padding:0 10px}
-.machine .knop-licht{height:48px;padding:0 8px}
+.machine-werk{display:flex;flex-direction:column;min-width:0}
+.machine-werk b{font-size:16px;font-weight:500;overflow-wrap:anywhere}
+.machine-werk span{font-size:15px;color:var(--zacht)}
+.machine-onder .knop{flex:none;min-width:110px}
+.machine-pauze{flex:none;height:52px}
 .machine.loopt .machine-werk span{display:none}
-.machine.loopt .machine-verder{order:2;flex:1;background:#fff;color:var(--tekst);border:1px solid var(--rand)}
-.machine.loopt .machine-pauze{flex:1.6;background:var(--tekst);color:#fff;border:0;font-weight:600}
 .machine-loopt{display:flex;flex-direction:column;gap:6px;font-size:15px}
-.dash-lijsten{display:flex;flex-direction:column;gap:28px;min-width:0}
-.dash-let{margin:0;padding:12px 0;border-block:2px solid var(--tekst);font-size:15px;display:flex;align-items:center;gap:12px;justify-content:space-between}
-.dash-let button{flex:none;height:44px}
-.minis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;margin-top:12px}
-.mini{border:0;padding:0;background:none;text-align:left;display:flex;flex-direction:column;min-width:0}
-.mini svg{width:100%;aspect-ratio:4/3;background:#fff;border-radius:10px;padding:8px;margin-bottom:6px}
-.mini b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
-#dash-log ul{list-style:none;margin:6px 0 0;padding:0}
-#dash-log li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--rand)}
-#dash-log b{overflow-wrap:anywhere}
-#dash-log .num{color:var(--tekst)}
-#dash-log li.storing span:last-child{color:var(--oranje-tekst);font-weight:600}
-@media (max-width:1000px){.dashboard{grid-template-columns:minmax(0,1fr)}.minis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:900px){
+  .machines{grid-template-columns:1fr 1fr}
+  .machine{justify-content:center;padding:24px 40px;min-height:calc(100vh - 70px)}
+}
+/* Ontwerpen */
+.filter{display:flex;gap:8px;margin-bottom:14px}
+.filter button{min-height:44px;padding:0 18px;border:0;border-radius:22px;font-weight:500;background:#fff}
+.filter button[aria-pressed="true"]{background:var(--tekst);color:#fff}
+#ontwerpen-lijst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px;align-items:start}
+#ontwerpen-lijst .leeg{grid-column:1/-1}
+#ontwerpen-lijst .item{position:relative;display:block;padding:0;margin:0;background:none}
+#ontwerpen-lijst .open{display:flex;flex-direction:column;width:100%;border:0;padding:0;background:none;text-align:left;min-width:0}
+#ontwerpen-lijst .open svg{width:100%;aspect-ratio:4/3;border-radius:10px;margin-bottom:8px;background:var(--hout)}
+#ontwerpen-lijst .open svg *{vector-effect:non-scaling-stroke;stroke-width:1.3px}
+#ontwerpen-lijst .open b{overflow-wrap:anywhere}
+#ontwerpen-lijst .open span{font-size:14px;color:var(--zacht)}
+#ontwerpen-lijst .wis{position:absolute;top:6px;right:6px;width:44px;height:44px;display:grid;place-items:center;border:0;background:#fff;border-radius:10px;padding:0}
+#ontwerpen-lijst .wis .i{width:22px;height:22px}
+.keus-knop{min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--grond);border:0;font-weight:600;font-size:17px}
+@media (min-width:900px){#scherm-ontwerpen{max-width:1240px}#ontwerpen-lijst{grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 22px}}
 @media (max-width:760px){
   [data-tab="dashboard"] .merk span{display:inline}
-  .dashboard{padding:16px 14px 24px;gap:28px}
-  .machines{gap:26px 18px}
-  .machine.loopt{grid-column:1/-1;order:-1}
-  .machine.loopt .machine-beeld svg{max-height:44vh}
-  .machines:has(.loopt) .machine:not(.loopt){grid-column:1/-1}
-  .machines:has(.loopt) .machine:not(.loopt) .machine-beeld{display:none}
-  .minis{grid-template-columns:repeat(2,minmax(0,1fr))}
 
   .mat-keuze{width:100%}
   .item{flex-wrap:wrap}
