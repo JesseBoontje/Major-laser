@@ -241,7 +241,7 @@ Grootte: S = een paar uur, M = een dag, L = meerdere dagen.
 
 ## 6. Uitbreiding van 31-12-2026: STEP, nulpunt en lessen uit LightBurn en MillMage
 
-**Nog niet bouwen.** Jesse wil eerst tevreden zijn over het dashboard. Alles hieronder is opdracht, niets is gemaakt.
+**Nog niet bouwen** tot Jesse zegt dat het mag. Het ontwerp is gekozen: Jesse vindt ontwerp A goed (31-12-2026) en verwacht aanpassingen bij gebruik. Volg voor alle schermen hieronder `docs/ontwerp-a.md`. Alles in dit hoofdstuk is opdracht, niets is gemaakt.
 
 **Bronnen.** LightBurn 1.7.07 en MillMage 0.9.02 (Windows en Mac): alleen de bestandslijst van de installatieprogramma's bekeken, niet gestart. Verder de handleidingen (docs.lightburnsoftware.com/1.7 en docs.millmagesoftware.com/0.9). De video's op YouTube zijn **niet** bekeken: beeld en ondertiteling waren niet op te halen, alleen titels en een deel van de beschrijvingen.
 
