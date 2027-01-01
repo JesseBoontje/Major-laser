@@ -26,7 +26,7 @@ ontwerp_maak voor nieuw werk. Vormen: {vorm:"rechthoek",x,y,w,h}, {vorm:"cirkel"
 Frezen, bewerkingen (volgorde = freesvolgorde; uitsnijden als laatste): {soort:"contour"|"kamer"|"boren"|"vlakken"|"vgroef"|"afschuinen", vormen:[volgnummers vanaf 0], frees, diepte, door, kant:"buiten"|"binnen"|"op", lipjes, breedte}.
 Bolle vorm (alleen bolfrees, id b6): veld bol = {x, y, basis, fijnheid:"snel"|"normaal"|"fijn", vormpjes:[...]}. De vorm is het hoogste van alle vormpjes:
  ellips {soort:"ellips",cx,cy,rx,ry,hoogte,draai} = bolle koepel; staaf {soort:"staaf",x1,y1,r1,h1,x2,y2,r2,h2} = ronde balk die van dikte verloopt.
- basis = hoogte van een recht randje onder de bolling (bv. 2). Vormpje-maten zijn vanaf x,y. Het hout moet minstens 4 mm dikker zijn dan de hoogste bolling.
+ basis = hoogte van een recht randje onder de bolling (bv. 2). Vormpje-maten zijn vanaf x,y. Neem hout zo dik als de hoogste bolling (dikker geeft extra dikte aan de achterkant).\n Zet als bewerking {soort:"contour",kant:"buiten",door:true,lipjes:true,frees:"f3",vormen:[]} erbij om uit te snijden: de app koppelt die aan de bolle vorm.
  Een STEP- of STL-bestand kan niet via deze koppeling; dat laadt Jesse zelf in bij Frezen, Inladen.
 Laser, lagen: {naam, modus:"lijn"|"vullen"|"beide", vermogen (%), snelheid (mm/min), passes, interval}; elke vorm heeft laag = volgnummer.
 Machines, materialen en freesjes aanpassen met lijst / bewaar / wis. Lees eerst wat er staat en neem alle velden over.`;
@@ -96,6 +96,8 @@ function maakOntwerp(a) {
     // De app rekent het model uit bij het openen. Tot dan staat de omtrek als rechthoek op de goede plek.
     const vorm = { id: uid(), laag: "t", type: "rect", x, y, w: 1, h: 1, rot: 0 };
     vormen.push(vorm);
+    // Een contour zonder vormen hoort bij de bolle vorm: uitsnijden.
+    for (const op of bewerkingen) if (op.soort === "contour" && !op.vormen.length) op.vormen = [vorm.id];
     bewerkingen.unshift({ id: uid(), soort: "bol", vormen: [vorm.id], frees: "b6", aan: true, fijnheid: ["snel", "normaal", "fijn"].includes(b.fijnheid) ? b.fijnheid : "normaal", bouw: { x, y, basis, vormpjes } });
   }
   return { id: uid(), soort: "frees", naam, hout, werkgebied: { w: hout.w, h: hout.h }, vormen, bewerkingen, lagen: [{ id: "t", naam: "Tekening", kleur: "#23272D", modus: "lijn", vermogen: 0, snelheid: 1000, passes: 1, interval: 0.1, aan: true }], bijgewerkt: Date.now() };

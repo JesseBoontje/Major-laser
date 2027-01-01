@@ -3,7 +3,7 @@
 import C from "./clipper.js";
 import { wereldLijnen, kaderVan } from "./geo.js";
 import { binnenEerst } from "./gcode.js";
-import { veiligeKaart, frees3d, FIJNHEID } from "./bol.js";
+import { veiligeKaart, frees3d, bodemVan, FIJNHEID } from "./bol.js";
 
 const S = 1000, VEILIG = 5, DOOR = 0.2, HELLING = Math.tan((5 * Math.PI) / 180);
 export const LIP = { breed: 5, hoog: 1.5, omDe: 100 };
@@ -106,14 +106,15 @@ function lippenVoor(ring, d, dikte) {
 
 // Een zelf gekozen startpunt staat opgeslagen ten opzichte van de vormen, zodat het meeschuift.
 const gekozenStart = (op, i, anker) => (op.start?.[i] ? [anker.x1 + op.start[i][0], anker.y1 + op.start[i][1]] : null);
-function contour(baan, ringen, diep, frees, lip, dikte, op, anker) {
+function contour(baan, ringen, diep, frees, lip, dikte, op, anker, vanaf = 0) {
   for (const [i, p] of ringen.entries()) {
     const r = new Ring(p), l = lip ? lippenVoor(r, frees.d, dikte) : null, eigen = gekozenStart(op, i, anker);
-    let z = 0, s = eigen ? r.dichtbij(...eigen).s : 0;
+    let z = -vanaf, s = eigen ? r.dichtbij(...eigen).s : 0;
     const [x, y] = r.punt(s);
     baan.starts.push({ op: op.id, i, x, y, lipjes: l ? l.stukken.length : 0 });
-    baan.naar(x, y, 0);
-    for (const nz of lagen(diep, frees.gang)) { s = baan.ronde(r, s, z, nz, l); z = nz; }
+    baan.naar(x, y, z);
+    // Wat boven "vanaf" zit is al weg (rondom een bolle vorm): daar geen rondjes door de lucht.
+    for (const nz of lagen(diep - vanaf, frees.gang).map((q) => q - vanaf)) { s = baan.ronde(r, s, z, nz, l); z = nz; }
     baan.omhoog();
   }
 }
@@ -240,7 +241,8 @@ function planBewerking(baan, op, vormen, gekozen, hout, machine) {
   if (!vs.length) return "Er zijn geen vormen meer gekozen.";
   if (!(diep > 0)) return "Vul een diepte in.";
   if ((v || !op.door) && diep > hout.dikte + 1e-6) return `${nl(diep)} mm is dieper dan het hout (${nl(hout.dikte)} mm).`;
-  if (diep > frees.lengte) return `De frees snijdt maar ${nl(frees.lengte)} mm diep.`;
+  const vanaf = !v && op.soort === "contour" && op.kant === "buiten" ? op.vanaf || 0 : 0;
+  if (diep - vanaf > frees.lengte) return `De frees snijdt maar ${nl(frees.lengte)} mm diep.`;
   if (diep + VEILIG > machine.z) return "Dit is dieper dan de machine kan.";
   const lijnen = vs.flatMap(wereldLijnen), anker = kaderVan(lijnen), dicht = lijnen.filter((l) => l.dicht && l.p.length > 2);
   if (v) {
@@ -285,7 +287,7 @@ function planBewerking(baan, op, vormen, gekozen, hout, machine) {
   if (!buitenom) ringen.forEach((p) => p.reverse());
   // Hapjes eerst: daarna pas ligt het deel los.
   if (!buitenom && op.hoeken) happen(baan, hoekHappen(vlak, r), diep, frees);
-  contour(baan, binnenEerst(ringen.map((p) => ({ dicht: true, p }))).map((l) => l.p), diep, frees, op.door && op.lipjes, hout.dikte, op, anker);
+  contour(baan, binnenEerst(ringen.map((p) => ({ dicht: true, p }))).map((l) => l.p), diep, frees, op.door && op.lipjes, hout.dikte, op, anker, vanaf);
   return null;
 }
 
@@ -299,7 +301,7 @@ function bolBewerking(baan, op, vs, frees, hout, machine) {
   if (!op.model || !vs.length) return "Het model ontbreekt. Laad het bestand opnieuw in.";
   if (vs[0].rot) return "Draai het model niet op de tekening. Draai het bij het inladen.";
   const { plek, hoog } = bolMaat(op, vs[0]);
-  if (hoog + 1 > hout.dikte + 1e-6) return `Het model is ${nl(hoog)} mm hoog. Het hout moet minstens ${nl(hoog + 1)} mm dik zijn.`;
+  if (hoog > hout.dikte + 0.05) return `Het model is ${nl(hoog)} mm hoog. Het hout moet minstens ${nl(hoog)} mm dik zijn.`;
   if (hoog > frees.lengte) return `Het model is ${nl(hoog)} mm hoog. Deze frees snijdt maar ${nl(frees.lengte)} mm diep.`;
   if (hoog + VEILIG > machine.z) return "Dit is dieper dan de machine kan.";
   if (plek.x < -0.01 || plek.y < -0.01 || plek.x + plek.w > hout.w + 0.01 || plek.y + plek.h > hout.h + 0.01) return "Het model ligt buiten het hout.";
@@ -307,6 +309,17 @@ function bolBewerking(baan, op, vs, frees, hout, machine) {
   baan.starts.push({ op: op.id, i: 0, x: k.x1, y: k.y1 });
   frees3d(baan, k, frees, (FIJNHEID[op.fijnheid] || FIJNHEID.normaal).stap);
   return null;
+}
+
+// Uitsnijden na een bolle vorm: rondom is het hout al bijna weg, dus pas onderaan beginnen.
+// De marge van een halve bolfrees houdt rekening met de afronding onder in de hoek.
+function naBol(op, werk, vormen, hout, frezen) {
+  if (op.soort !== "contour" || op.kant !== "buiten") return op;
+  const bol = werk.slice(0, werk.indexOf(op)).find((o) => o.soort === "bol" && o.model && op.vormen.length === 1 && o.vormen[0] === op.vormen[0]);
+  const vorm = bol && vormen.find((v) => v.id === bol.vormen[0]), frees = bol && frezen.find((x) => x.id === bol.frees);
+  if (!vorm || !frees) return op;
+  const straal = frees.d / 2, bodem = bodemVan(bolMaat(bol, vorm).hoog, hout.dikte, straal);
+  return { ...op, vanaf: Math.max(0, bodem - straal - 0.5) };
 }
 
 // Geeft { rondes: [{ frees, bewegingen, regels, proef, tijdSec, kader }], fouten: { bewerkingId: tekst }, fout }.
@@ -326,7 +339,7 @@ export function maakFreesplan({ vormen, bewerkingen, hout, frezen, machine }) {
     if (!frees) { fouten[op.id] = "Kies een frees."; continue; }
     if (op.eindfrees && !(op.rest > frees.d)) { fouten[op.id] = "De grove frees moet dikker zijn dan de fijne."; continue; }
     const nieuw = !nu || nu.frees.id !== frees.id, ronde = nieuw ? { frees, baan: new Baan(frees, machine, veilig), ops: [] } : nu;
-    const n = ronde.baan.b.length, fout = planBewerking(ronde.baan, op, vormen, frees, hout, machine);
+    const n = ronde.baan.b.length, fout = planBewerking(ronde.baan, naBol(op, werk, vormen, hout, frezen), vormen, frees, hout, machine);
     if (fout) { fouten[op.id] = fout; ronde.baan.b.length = n; continue; }
     // Niets te doen (de grote frees kwam overal): geen lege ronde.
     if (ronde.baan.b.length === n) continue;

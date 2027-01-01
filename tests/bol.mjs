@@ -40,7 +40,18 @@ assert.ok(op(7, 35) <= -24.9 && op(7, 35) >= -28.01, String(op(7, 35)));
 // Voorfrezen gaat nooit meer dan één stap van 1,5 mm tegelijk de diepte in.
 const ber = pl.rondes[0].bewegingen; for (const b of ber) assert.ok(b.z >= -28.01 && b.z <= 5);
 // Foutmeldingen.
-assert.match(plan({}, { ...hout, dikte: 25 }).fouten.o, /minstens 26 mm/);
+assert.match(plan({}, { ...hout, dikte: 24 }).fouten.o, /minstens 25 mm/);
 assert.match(plan({}, hout, { ...frees, lengte: 22 }).fouten.o, /snijdt maar 22 mm/);
 assert.match(plan({}, hout, { ...frees, bol: false }).fouten.o, /bolfrees/);
+// Hout precies zo dik als het model, dan uitsnijden met een rechte frees: twee rondes, er blijft 1 mm staan tot de contour.
+const recht = { id: "f3", d: 3.175, toeren: 12000, voeding: 600, insteek: 200, gang: 1, lengte: 15 };
+const krap = { ...hout, dikte: 25 };
+const twee = maakFreesplan({ vormen: [vorm], bewerkingen: [{ id: "o", soort: "bol", vormen: [vorm.id], frees: "b6", model }, { id: "c", soort: "contour", kant: "buiten", vormen: [vorm.id], frees: "f3", door: true, lipjes: true }], hout: krap, frezen: [frees, recht], machine });
+assert.equal(twee.fout, null, JSON.stringify(twee.fouten)); assert.equal(twee.rondes.length, 2);
+assert.equal(Math.min(...twee.rondes[0].bewegingen.map((b) => b.z)), -24);
+const snij = twee.rondes[1].bewegingen;
+assert.equal(Math.min(...snij.map((b) => b.z)), -25.2);
+// Begint pas onderaan (bodem 24 - 3 - 0,5 = 20,5 mm), niet in de lucht vanaf boven; nooit snel het hout in.
+assert.equal(Math.max(...snij.filter((b) => b.v && b.z < 0).map((b) => b.z)) <= -20.5, true);
+assert.ok(snij.every((b) => b.v || b.z >= -20.01), "ijlgang onder het ongefreesde hout");
 console.log("bol: goed");

@@ -562,7 +562,7 @@ function zetBol(o, naam, res, rand, model, onder, vlak) {
   if (vuil) bewaarInDatabase();
   laadOntwerp(o); gewijzigd(); toonDeel("lagen");
   meld(model.hoog > bol.lengte ? `Het model is ${komma(model.hoog)} mm hoog, je bolfrees snijdt ${komma(bol.lengte)} mm diep. Meet je frees en pas hem aan bij Meer, Freesjes.`
-    : onder ? "Let op: de frees komt niet onder overhangende stukken. Die blijven vol." : "Klaar gezet. Kijk bij Simulatie en 3D voor je freest.");
+    : onder ? "Let op: de frees komt niet onder overhangende stukken. Die blijven vol." :  `Klaar gezet. Neem hout van ${komma(werk.hout.dikte)} mm: dikker hout geeft extra dikte aan de achterkant.`);
 }
 
 // ---------- Ongedaan maken ----------

@@ -102,13 +102,16 @@ export function uitVormpjes({ vormpjes, basis = 0 }) {
   return { model: { w: rond((k - 1) * res), h: rond((r - 1) * res), hoog: rond(top), res, kol: k, rij: r, data: pak(diep) }, x: rond(x1 + i1 * res), y: rond(y1 + j1 * res) };
 }
 
+// Hoe diep wordt rondom het model weggefreesd? Zo mogelijk een halve freesdikte onder het model
+// (anders blijft er een ronde voet staan), maar altijd 1 mm hout overhouden zodat het deel niet losschiet.
+export const bodemVan = (hoog, dikte, straal) => Math.min(hoog + straal, dikte - 1);
+
 // ---------- Waar mag de punt van de bolfrees komen? ----------
 // Rooster over het stuk hout dat bewerkt wordt. opp = hoogte van het model (0 = bovenkant hout, negatief = dieper),
 // punt = de laagste veilige stand van de punt van de frees boven elk roosterpunt.
 export function veiligeKaart(model, plek, hout, straal) {
   const sx = plek.w / model.w, sy = plek.h / model.h, sz = Math.min(sx, sy), hoog = model.hoog * sz;
-  // Rondom het model zakt de bol zo mogelijk een halve freesdikte dieper, anders blijft er een ronde voet staan.
-  const bodem = Math.max(hoog, Math.min(hoog + straal, hout.dikte - 1));
+  const bodem = bodemVan(hoog, hout.dikte, straal);
   const x1 = Math.max(0, plek.x - RAND), y1 = Math.max(0, plek.y - RAND), x2 = Math.min(hout.w, plek.x + plek.w + RAND), y2 = Math.min(hout.h, plek.y + plek.h + RAND);
   const res = Math.max(0.35, model.res, Math.max(x2 - x1, y2 - y1) / 700);
   const kol = Math.floor((x2 - x1) / res) + 1, rij = Math.floor((y2 - y1) / res) + 1, opp = new Float32Array(kol * rij).fill(-bodem);
@@ -124,7 +127,7 @@ export function veiligeKaart(model, plek, hout, straal) {
       if (d < 0) { mist = true; continue; }
       som += -d * sz * g; gewicht += g; hoogste = Math.max(hoogste, -d * sz);
     }
-    if (gewicht) opp[j * kol + i] = mist ? hoogste : som / gewicht;
+    if (gewicht) opp[j * kol + i] = Math.max(-bodem, mist ? hoogste : som / gewicht);
   }
   const n = Math.ceil(straal / res) + 1, tik = [];
   for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) {

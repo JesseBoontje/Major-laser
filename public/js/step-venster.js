@@ -68,7 +68,9 @@ export async function openStepVenster({ bestand, frees, klaar, meld }) {
     if (b.dataset.a === "begin") { keus = { x: "links", y: "voor", z: "boven" }; stand = opKader(punten, beginStand()); return werkBij(); }
     if (b.dataset.a === "dicht") return weg();
     if (b.dataset.a === "zet") {
-      const rand = frees ? getal(d.querySelector("[data-rand]").value) : 0;
+      let rand = frees ? getal(d.querySelector("[data-rand]").value) : 0;
+      // Bij een bolle vorm blijft buiten de gefreesde strook een rand hout over om Z-nul op te zetten.
+      if (d.querySelector("[data-bol]")?.checked) rand = Math.max(rand, 15);
       if (frees && !(rand >= 0 && rand <= 200)) return meld("Vul bij het extra hout een maat van 0 tot 200 mm in.");
       b.disabled = true;
       try {
@@ -123,9 +125,9 @@ export function bolwerk(res, rand, model, { maakVorm, uid, bol, vlak }) {
   const alle = res.buiten.flatMap((l) => l.p);
   const x1 = Math.min(...alle.map((p) => p[0])), y1 = Math.min(...alle.map((p) => p[1]));
   const vorm = maakVorm(res.buiten.map((l) => ({ dicht: l.dicht, p: l.p.map(([x, y]) => [x - x1 + rand, y - y1 + rand]) })));
-  const r2 = (v) => Math.round(v * 1000) / 1000, dikte = Math.ceil(model.hoog + 4);
+  const r2 = (v) => Math.round(v * 1000) / 1000, dikte = Math.ceil(model.hoog - 0.05);
   const bewerkingen = [{ id: uid(), soort: "bol", vormen: [vorm.id], frees: bol, aan: true, fijnheid: "normaal", model }];
-  if (vlak) bewerkingen.push({ id: uid(), soort: "contour", kant: "buiten", vormen: [vorm.id], frees: vlak, aan: false, gang: null, lipjes: true, door: true, diepte: dikte });
+  if (vlak) bewerkingen.push({ id: uid(), soort: "contour", kant: "buiten", vormen: [vorm.id], frees: vlak, aan: true, gang: null, lipjes: true, door: true, diepte: dikte });
   return { vormen: [vorm], bewerkingen, hout: { w: r2(model.w + 2 * rand), h: r2(model.h + 2 * rand), dikte } };
 }
 
