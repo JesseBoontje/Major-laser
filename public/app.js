@@ -17,6 +17,7 @@ import { Geschiedenis } from "./js/geschiedenis.js";
 import { leesDxf } from "./js/dxf.js";
 import { openStepVenster, freeswerk, bolwerk, silhouet, leesModel } from "./js/step-venster.js";
 import { openSpeelVenster } from "./js/speel-venster.js";
+import { openCodeVenster } from "./js/code-venster.js";
 import { legOpPlaat } from "./js/nest.js";
 import { openStapVenster } from "./js/stap-venster.js";
 
@@ -707,13 +708,19 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ---------- Afspelen ----------
+// Dezelfde regels als bij START: laser de hele taak, frees de gekozen ronde.
+function taakRegels() {
+  if (!isFrees()) return { regels: maakTaak(taakOpties()).regels, titel: ontwerp.naam };
+  const p = maakPlan(), r = p.rondes[ronde];
+  if (!r) throw new Error(p.fout || "Voeg eerst een bewerking toe.");
+  return { regels: r.regels, titel: p.rondes.length > 1 ? `${ontwerp.naam}, ronde ${ronde + 1} van ${p.rondes.length}` : ontwerp.naam };
+}
 $("afspelen").addEventListener("click", () => {
-  try {
-    let regels;
-    if (isFrees()) { const r = maakPlan().rondes[ronde]; if (!r) return meld("Voeg eerst een bewerking toe."); regels = r.regels; }
-    else regels = maakTaak(taakOpties()).regels;
-    openSpeelVenster({ regels, titel: ontwerp.naam, snelGang: isFrees() ? machine("frees").vmax || 1200 : 3000 });
-  } catch (e) { meld(e.message, "fout"); }
+  try { openSpeelVenster({ ...taakRegels(), snelGang: isFrees() ? machine("frees").vmax || 1200 : 3000 }); }
+  catch (e) { meld(e.message, "fout"); }
+});
+$("gcode-knop").addEventListener("click", () => {
+  try { openCodeVenster(taakRegels()); } catch (e) { meld(e.message, "fout"); }
 });
 $("dubbel-weg").addEventListener("change", () => werkTaakInfoBij());
 
