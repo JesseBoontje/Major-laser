@@ -16,3 +16,23 @@ export function leesStep(buffer) {
     werker.postMessage({ id, buffer }, [buffer]);
   });
 }
+
+// STL (tekstvorm of binair) zelf lezen: alleen driehoeken. Gelijke hoekpunten samenvoegen.
+export function leesStl(buffer) {
+  const b = new DataView(buffer), ruw = [];
+  const n = buffer.byteLength >= 84 ? b.getUint32(80, true) : 0;
+  if (n && 84 + n * 50 === buffer.byteLength) {
+    for (let t = 0; t < n; t++) for (let h = 0; h < 3; h++) for (let k = 0; k < 3; k++) ruw.push(b.getFloat32(84 + t * 50 + 12 + h * 12 + k * 4, true));
+  } else {
+    for (const m of new TextDecoder().decode(buffer).matchAll(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g)) ruw.push(+m[1], +m[2], +m[3]);
+  }
+  if (ruw.length < 9 || ruw.length % 9 || !ruw.every(Number.isFinite)) throw new Error("Dit STL-bestand kan niet gelezen worden.");
+  const punten = [], index = [], gezien = new Map();
+  for (let i = 0; i < ruw.length; i += 3) {
+    const s = `${ruw[i]},${ruw[i + 1]},${ruw[i + 2]}`;
+    let nr = gezien.get(s);
+    if (nr === undefined) { nr = punten.length / 3; gezien.set(s, nr); punten.push(ruw[i], ruw[i + 1], ruw[i + 2]); }
+    index.push(nr);
+  }
+  return [{ naam: "Model", punten: Float32Array.from(punten), index: Uint32Array.from(index), vlakken: [[0, index.length / 3 - 1]] }];
+}

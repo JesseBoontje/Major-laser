@@ -15,6 +15,7 @@ import tekstJs from "../public/js/tekst.js";
 import fotoJs from "../public/js/foto.js";
 import omtrekJs from "../public/js/omtrek.js";
 import freesJs from "../public/js/frees.js";
+import bolJs from "../public/js/bol.js";
 import dashboardJs from "../public/js/dashboard.js";
 import clipperJs from "../public/js/clipper.js";
 import opentypeJs from "../public/js/opentype.js";
@@ -69,6 +70,7 @@ const BESTANDEN = {
   "/js/foto.js": [fotoJs, JS],
   "/js/omtrek.js": [omtrekJs, JS],
   "/js/frees.js": [freesJs, JS],
+  "/js/bol.js": [bolJs, JS],
   "/js/dashboard.js": [dashboardJs, JS],
   "/js/clipper.js": [clipperJs, JS],
   "/js/opentype.js": [opentypeJs, JS],

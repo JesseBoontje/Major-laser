@@ -3,6 +3,7 @@
 import C from "./clipper.js";
 import { wereldLijnen, kaderVan } from "./geo.js";
 import { binnenEerst } from "./gcode.js";
+import { veiligeKaart, frees3d, FIJNHEID } from "./bol.js";
 
 const S = 1000, VEILIG = 5, DOOR = 0.2, HELLING = Math.tan((5 * Math.PI) / 180);
 export const LIP = { breed: 5, hoog: 1.5, omDe: 100 };
@@ -210,7 +211,7 @@ function boor(baan, x, y, diep, frees) {
 }
 
 // ---------- Hele taak ----------
-export const SOORTEN = { contour: "Contour", kamer: "Kamer", boren: "Boren", vlakken: "Vlakken", vgroef: "V-groef", afschuinen: "Schuine rand" };
+export const SOORTEN = { contour: "Contour", kamer: "Kamer", boren: "Boren", vlakken: "Vlakken", vgroef: "V-groef", afschuinen: "Schuine rand", bol: "Bolle vorm" };
 export const metVFrees = (op) => op.soort === "vgroef" || op.soort === "afschuinen";
 const tanHalf = (frees) => Math.tan(((frees.punt / 2) * Math.PI) / 180);
 // Een V-frees snijdt dieper naarmate de groef breder is. Bij een schuine rand telt de schuine kant zelf.
@@ -221,6 +222,8 @@ function planBewerking(baan, op, vormen, gekozen, hout, machine) {
   // Een bewerking mag in kleinere stappen dan het freesje aankan, nooit in grotere.
   const frees = op.gang > 0 && op.gang < gekozen.gang ? { ...gekozen, gang: op.gang } : gekozen;
   const vs = vormen.filter((v) => op.vormen.includes(v.id)), v = metVFrees(op), r = frees.d / 2;
+  if (op.soort === "bol") return bolBewerking(baan, op, vs, frees, hout, machine);
+  if (frees.bol) return "Een bolfrees is alleen voor een bolle vorm.";
   if (v && !frees.punt) return "Kies hiervoor een V-frees.";
   if (!v && frees.punt) return "Een V-frees is alleen voor V-groef en schuine rand.";
   if (v && !(op.breedte > 0)) return "Vul de breedte in.";
@@ -286,6 +289,26 @@ function planBewerking(baan, op, vormen, gekozen, hout, machine) {
   return null;
 }
 
+// Een 3D-model: het ligt in het kader van de bijbehorende vorm, het hoogste punt op de bovenkant van het hout.
+export function bolMaat(op, vorm) {
+  const k = kaderVan(wereldLijnen(vorm)), plek = { x: k.x1, y: k.y1, w: k.x2 - k.x1, h: k.y2 - k.y1 };
+  return { plek, hoog: op.model.hoog * Math.min(plek.w / op.model.w, plek.h / op.model.h) };
+}
+function bolBewerking(baan, op, vs, frees, hout, machine) {
+  if (!frees.bol) return "Kies hiervoor een bolfrees.";
+  if (!op.model || !vs.length) return "Het model ontbreekt. Laad het bestand opnieuw in.";
+  if (vs[0].rot) return "Draai het model niet op de tekening. Draai het bij het inladen.";
+  const { plek, hoog } = bolMaat(op, vs[0]);
+  if (hoog + 1 > hout.dikte + 1e-6) return `Het model is ${nl(hoog)} mm hoog. Het hout moet minstens ${nl(hoog + 1)} mm dik zijn.`;
+  if (hoog > frees.lengte) return `Het model is ${nl(hoog)} mm hoog. Deze frees snijdt maar ${nl(frees.lengte)} mm diep.`;
+  if (hoog + VEILIG > machine.z) return "Dit is dieper dan de machine kan.";
+  if (plek.x < -0.01 || plek.y < -0.01 || plek.x + plek.w > hout.w + 0.01 || plek.y + plek.h > hout.h + 0.01) return "Het model ligt buiten het hout.";
+  const k = veiligeKaart(op.model, plek, hout, frees.d / 2);
+  baan.starts.push({ op: op.id, i: 0, x: k.x1, y: k.y1 });
+  frees3d(baan, k, frees, (FIJNHEID[op.fijnheid] || FIJNHEID.normaal).stap);
+  return null;
+}
+
 // Geeft { rondes: [{ frees, bewegingen, regels, proef, tijdSec, kader }], fouten: { bewerkingId: tekst }, fout }.
 // Een ronde = alles wat na elkaar met dezelfde frees kan.
 // Vrije hoogte boven het hout: boven de hoogste klem uit.
@@ -346,7 +369,7 @@ export function simuleer(rondes, hout, res = 0.5) {
       const j1 = Math.max(0, Math.floor((y - r) / res)), j2 = Math.min(rij - 1, Math.ceil((y + r) / res)), i1 = Math.max(0, Math.floor((x - r) / res)), i2 = Math.min(kol - 1, Math.ceil((x + r) / res));
       for (let j = j1; j <= j2; j++) for (let i = i1; i <= i2; i++) {
         const q = ((i + 0.5) * res - x) ** 2 + ((j + 0.5) * res - y) ** 2; if (q > r * r) continue;
-        const zz = helling ? z + Math.sqrt(q) * helling : z; if (zz < diep[j * kol + i]) diep[j * kol + i] = zz;
+        const zz = helling ? z + Math.sqrt(q) * helling : frees.bol ? z + r - Math.sqrt(r * r - q) : z; if (zz < diep[j * kol + i]) diep[j * kol + i] = zz;
       }
     };
     let x = 0, y = 0, z = VEILIG;
