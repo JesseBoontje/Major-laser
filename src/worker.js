@@ -1,5 +1,7 @@
 // Major Laser – server: levert de app-bestanden en de API.
 import { poort } from "./inloggen.js";
+import { toegang } from "./mcp-toegang.js";
+import { mcp } from "./mcp.js";
 import indexHtml from "../public/index.html";
 import stylesCss from "../public/styles.css";
 import appJs from "../public/app.js";
@@ -188,6 +190,10 @@ export default {
       }
       catch { return json({ fout: "Er ging iets mis op de server" }, 500); }
     }
+    // Koppeling met Claude.
+    if (url.pathname === "/mcp") return mcp(request, env, api);
+    const t = await toegang(request, env);
+    if (t) return t;
     if (url.pathname === "/vendor/occt.wasm") return new Response(occtWasm, { encodeBody: "manual", headers: { "content-type": "application/wasm", "content-encoding": "br", "cache-control": "public, max-age=3600" } });
     const b = BESTANDEN[url.pathname] || BESTANDEN["/"];
     return new Response(b[0], {

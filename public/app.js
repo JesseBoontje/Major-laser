@@ -9,13 +9,13 @@ import { Grbl } from "./js/grbl.js";
 import * as opslag from "./js/opslag.js";
 import { maakNepPoort } from "./js/nep-laser.js";
 import { maakFreesplan, simuleer, SOORTEN, diepteVan, aantalStappen, metVFrees, vDiepte, bolMaat } from "./js/frees.js";
-import { uitpak, FIJNHEID } from "./js/bol.js";
+import { uitpak, FIJNHEID, uitVormpjes } from "./js/bol.js";
 import { maakKijker } from "./js/kijk3d.js";
 import { tekenMachine, zetBrug, tekenMiniatuur } from "./js/dashboard.js";
 import { maakProefkaart, reeks, verkleinFoto } from "./js/proefkaart.js";
 import { Geschiedenis } from "./js/geschiedenis.js";
 import { leesDxf } from "./js/dxf.js";
-import { openStepVenster, freeswerk, bolwerk } from "./js/step-venster.js";
+import { openStepVenster, freeswerk, bolwerk, silhouet } from "./js/step-venster.js";
 import { openSpeelVenster } from "./js/speel-venster.js";
 import { legOpPlaat } from "./js/nest.js";
 import { openStapVenster } from "./js/stap-venster.js";
@@ -935,7 +935,20 @@ $("start").addEventListener("click", () => {
 $("pauze").addEventListener("click", () => { if (gepauzeerd) { laser.verder(); gepauzeerd = false; } else { laser.pauze(); gepauzeerd = true; } werkKnoppenBij(); });
 
 // ---------- Ontwerpen-scherm ----------
+// Een bolle vorm die Claude heeft klaargezet: hier wordt het model uitgerekend.
+function bouwBollen(o) {
+  for (const op of o.bewerkingen || []) {
+    if (op.soort !== "bol" || op.model || !op.bouw) continue;
+    const vorm = o.vormen.find((v) => v.id === op.vormen[0]); if (!vorm) continue;
+    try {
+      const { model, x, y } = uitVormpjes(op.bouw), lijnen = silhouet(model);
+      op.model = model;
+      Object.assign(vorm, nieuwPad("t", lijnen, o.naam), { id: vorm.id, x: op.bouw.x + x, y: op.bouw.y + y });
+    } catch (e) { meld(e.message, "fout"); }
+  }
+}
 function laadOntwerp(o) {
+  bouwBollen(o);
   modus = o.soort === "frees" ? "frees" : "laser";
   ontwerp = o; ontwerp.werkgebied = isFrees() ? { w: o.hout.w, h: o.hout.h } : bed(); vuil = false; actieveLaag = o.lagen[0].id; selectie.clear(); beeld = null;
   $("ontwerp-naam").value = o.naam; opslag.lokaalSchrijf(huidigSleutel(o), o); vulMateriaalKeuze(); toonModus();

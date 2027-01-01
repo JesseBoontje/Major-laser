@@ -69,6 +69,39 @@ export function hoogtekaart(driehoeken) {
   return { model: { w: rond(w), h: rond(h), hoog: rond(hoog), res, kol, rij, data: pak(diep) }, onder };
 }
 
+// ---------- Een model uit eenvoudige vormpjes (zo maakt Claude een bolle vorm) ----------
+export function uitVormpjes({ vormpjes, basis = 0 }) {
+  const vakken = vormpjes.map((s) => s.soort === "ellips"
+    ? [s.cx - Math.max(s.rx, s.ry), s.cy - Math.max(s.rx, s.ry), s.cx + Math.max(s.rx, s.ry), s.cy + Math.max(s.rx, s.ry)]
+    : [Math.min(s.x1 - s.r1, s.x2 - s.r2), Math.min(s.y1 - s.r1, s.y2 - s.r2), Math.max(s.x1 + s.r1, s.x2 + s.r2), Math.max(s.y1 + s.r1, s.y2 + s.r2)]);
+  const x1 = Math.min(...vakken.map((v) => v[0])), y1 = Math.min(...vakken.map((v) => v[1])), x2 = Math.max(...vakken.map((v) => v[2])), y2 = Math.max(...vakken.map((v) => v[3]));
+  if (!(x2 - x1 <= 1000 && y2 - y1 <= 1000)) throw new Error("Deze vorm is te groot.");
+  const res = Math.max(0.35, Math.max(x2 - x1, y2 - y1) / 600), kol = Math.ceil((x2 - x1) / res) + 1, rij = Math.ceil((y2 - y1) / res) + 1;
+  const z = new Float32Array(kol * rij).fill(-1);
+  vormpjes.forEach((s, n) => {
+    const [a1, b1, a2, b2] = vakken[n];
+    for (let j = Math.max(0, Math.floor((b1 - y1) / res)); j <= Math.min(rij - 1, Math.ceil((b2 - y1) / res)); j++) for (let i = Math.max(0, Math.floor((a1 - x1) / res)); i <= Math.min(kol - 1, Math.ceil((a2 - x1) / res)); i++) {
+      const x = x1 + i * res, y = y1 + j * res;
+      let q, hoog;
+      if (s.soort === "ellips") {
+        const a = (s.draai * Math.PI) / 180, u = (x - s.cx) * Math.cos(a) + (y - s.cy) * Math.sin(a), v = -(x - s.cx) * Math.sin(a) + (y - s.cy) * Math.cos(a);
+        q = (u / s.rx) ** 2 + (v / s.ry) ** 2; hoog = s.hoogte;
+      } else {
+        const dx = s.x2 - s.x1, dy = s.y2 - s.y1, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((x - s.x1) * dx + (y - s.y1) * dy) / L)) : 0;
+        q = (Math.hypot(x - s.x1 - t * dx, y - s.y1 - t * dy) / (s.r1 + (s.r2 - s.r1) * t)) ** 2; hoog = s.h1 + (s.h2 - s.h1) * t;
+      }
+      if (q <= 1) z[j * kol + i] = Math.max(z[j * kol + i], basis + hoog * Math.sqrt(1 - q));
+    }
+  });
+  let top = 0, i1 = kol, i2 = -1, j1 = rij, j2 = -1;
+  for (let j = 0; j < rij; j++) for (let i = 0; i < kol; i++) if (z[j * kol + i] >= 0) { top = Math.max(top, z[j * kol + i]); i1 = Math.min(i1, i); i2 = Math.max(i2, i); j1 = Math.min(j1, j); j2 = Math.max(j2, j); }
+  if (i2 - i1 < 2 || j2 - j1 < 2) throw new Error("Deze vorm is te klein.");
+  const k = i2 - i1 + 1, r = j2 - j1 + 1, diep = new Float32Array(k * r).fill(-1);
+  for (let j = 0; j < r; j++) for (let i = 0; i < k; i++) { const v = z[(j + j1) * kol + i + i1]; if (v >= 0) diep[j * k + i] = top - v; }
+  const rond = (v) => Math.round(v * 1000) / 1000;
+  return { model: { w: rond((k - 1) * res), h: rond((r - 1) * res), hoog: rond(top), res, kol: k, rij: r, data: pak(diep) }, x: rond(x1 + i1 * res), y: rond(y1 + j1 * res) };
+}
+
 // ---------- Waar mag de punt van de bolfrees komen? ----------
 // Rooster over het stuk hout dat bewerkt wordt. opp = hoogte van het model (0 = bovenkant hout, negatief = dieper),
 // punt = de laagste veilige stand van de punt van de frees boven elk roosterpunt.

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 globalThis.self ||= globalThis;
 const { maakFreesplan, simuleer } = await import("../public/js/frees.js");
 const { hoogtekaart, pak, uitpak } = await import("../public/js/bol.js");
-const { nieuwePad } = await import("./bol-hulp.mjs");
+const { nieuweRechthoek } = await import("../public/js/geo.js");
 
 // Praktijkvoorbeeld: halve bol, straal 25 mm, op 70 x 70 mm.
 const R = 25, N = 120, t = [];
@@ -16,7 +16,7 @@ assert.deepEqual([...uitpak({ data: pak(Float32Array.from([0, 1.23, -1, 25])) })
 
 const frees = { id: "b6", d: 6, bol: true, toeren: 12000, voeding: 900, insteek: 250, gang: 1.5, lengte: 30 };
 const machine = { w: 400, h: 400, z: 60, vmax: 1200, smax: 12000 }, hout = { w: 70, h: 70, dikte: 29 };
-const vorm = nieuwePad(10, 10, 50, 50);
+const vorm = nieuweRechthoek("t", 10, 10, 50, 50);
 const plan = (extra = {}, h = hout, fr = frees) => maakFreesplan({ vormen: [vorm], bewerkingen: [{ id: "o", soort: "bol", vormen: [vorm.id], frees: fr.id, model, ...extra }], hout: h, frezen: [fr], machine });
 const pl = plan();
 assert.equal(pl.fout, null, JSON.stringify(pl.fouten));

@@ -11,7 +11,7 @@ self.addEventListener("activate", (e) => {
 });
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  if (url.pathname.startsWith("/api/") || e.request.method !== "GET") return;
+  if (/^\/(api|oauth|mcp|\.well-known)(\/|$)/.test(url.pathname) || e.request.method !== "GET") return;
   // Eerst het netwerk (altijd de nieuwste versie), anders de bewaarde kopie.
   e.respondWith(
     fetch(e.request)
