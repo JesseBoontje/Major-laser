@@ -31,6 +31,14 @@ async function neem(env, waarde, soort) {
 }
 const mag = (env, email) => String(env.TOEGESTAAN || "").split(",").map((a) => a.trim().toLowerCase()).includes(email);
 
+// Eenmalige uploadlink (alleen de hash wordt bewaard).
+export async function maakLink(env, data, minuten) {
+  const sleutel = toeval();
+  await zet(env, sleutel, "upload", "", data, minuten * 6e4);
+  return sleutel;
+}
+export const neemLink = (env, sleutel) => neem(env, sleutel, "upload");
+
 // Wie belt er? null als de sleutel ontbreekt, verlopen is of het adres niet meer mag.
 export async function wie(request, env) {
   const m = /^Bearer ([0-9a-f]{64})$/.exec(request.headers.get("authorization") || "");

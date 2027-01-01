@@ -15,7 +15,7 @@ import { tekenMachine, zetBrug, tekenMiniatuur } from "./js/dashboard.js";
 import { maakProefkaart, reeks, verkleinFoto } from "./js/proefkaart.js";
 import { Geschiedenis } from "./js/geschiedenis.js";
 import { leesDxf } from "./js/dxf.js";
-import { openStepVenster, freeswerk, bolwerk, silhouet } from "./js/step-venster.js";
+import { openStepVenster, freeswerk, bolwerk, silhouet, leesModel } from "./js/step-venster.js";
 import { openSpeelVenster } from "./js/speel-venster.js";
 import { legOpPlaat } from "./js/nest.js";
 import { openStapVenster } from "./js/stap-venster.js";
@@ -650,14 +650,14 @@ $("inladen").addEventListener("change", async (e) => {
 
 // ---------- STEP ----------
 // Frezen: een nieuw ontwerp met hout, vormen en bewerkingen. Laser: omtrek en gaten erbij.
-function zetStep({ naam, res, rand, model, onder }) {
+function zetStep({ naam, res, rand, model, onder }, doel) {
   if (!isFrees()) {
     const v = nieuwPad(actieveLaag, [...res.buiten, ...res.gaten], naam), { w, h } = ontwerp.werkgebied;
     v.x = rond(w / 2 - v.w / 2); v.y = rond(h / 2 - v.h / 2);
     if (v.w > w || v.h > h) meld("Het model is groter dan het werkgebied.", "fout");
     return voegToe(v);
   }
-  const o = nieuwFreesontwerp(), keus = opslag.lokaalLees("frees", null) || "f3";
+  const o = doel || nieuwFreesontwerp(), keus = opslag.lokaalLees("frees", null) || "f3";
   const vlakke = alleFrezen().filter((x) => !x.punt && !x.bol), fr = vlakke.find((x) => x.id === keus) || vlakke[0];
   if (model) return zetBol(o, naam, res, rand, model, onder, vlakke.find((x) => x.id === "f6") || fr);
   const werk = freeswerk(res, rand, { uid, frees: fr.id, d: fr.d, maakVorm: (l) => { const v = nieuwPad("t", [l], naam); const k = kaderVan([l]); v.x = k.x1; v.y = k.y1; return v; } });
@@ -1079,6 +1079,23 @@ function bouwBollen(o) {
     } catch (e) { meld(e.message, "fout"); }
   }
 }
+// Een 3D-bestand dat Claude heeft gestuurd: bij het openen wordt het freeswerk gemaakt.
+const bezigMet = new Set();
+async function maakUitBestand(o) {
+  if (bezigMet.has(o.id)) return;
+  bezigMet.add(o.id);
+  try {
+    meld("Model openen. Dit kan een halve minuut duren.");
+    const m = await leesModel(await opslag.ontwerpBestand(o));
+    // Intussen iets anders geopend: dan de volgende keer.
+    if (ontwerp !== o) return;
+    const bestand = o.bestand; delete o.bestand; delete basis[huidigSleutel(o)];
+    try { zetStep({ naam: o.naam, ...m }, o); } catch (e) { o.bestand = bestand; throw e; }
+    // Zonder bolfrees is er niets gemaakt: het bestand dan bewaren.
+    if (!o.vormen.length) o.bestand = bestand;
+  } catch (e) { meld(e.message || "Van dit bestand kon geen freeswerk worden gemaakt.", "fout"); }
+  finally { bezigMet.delete(o.id); }
+}
 function laadOntwerp(o) {
   bouwBollen(o);
   modus = o.soort === "frees" ? "frees" : "laser";
@@ -1088,6 +1105,7 @@ function laadOntwerp(o) {
   if (basis[huidigSleutel(o)]?.id !== o.id) onthoudBasis();
   // Een ander ontwerp begint bij Tekenen, behalve als er net een taak loopt.
   toonDeel(laser.bezig ? "taak" : "maten");
+  if (o.bestand) maakUitBestand(o);
 }
 let ontwerpFilter = "alles";
 async function tekenOntwerpen() {

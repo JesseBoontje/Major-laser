@@ -2,6 +2,7 @@
 import { poort } from "./inloggen.js";
 import { toegang } from "./mcp-toegang.js";
 import { mcp } from "./mcp.js";
+import { upload, stuk } from "./bestand.js";
 import indexHtml from "../public/index.html";
 import stylesCss from "../public/styles.css";
 import appJs from "../public/app.js";
@@ -159,6 +160,8 @@ async function api(request, env, pad, ik = {}) {
     const r = await env.DB.prepare(`SELECT substr(id, length(?1) + 1) AS id, naam, bijgewerkt, json_extract(data, '$.soort') AS soort FROM ontwerpen WHERE ${EIGEN} ORDER BY bijgewerkt DESC LIMIT 500`).bind(voor).all();
     return json(r.results);
   }
+  const b = /^ontwerp-bestand\/([\w-]{1,40})\/(\d{1,3})$/.exec(pad);
+  if (b && m === "GET") return stuk(env, voor + b[1], Number(b[2]));
   const o = /^ontwerpen\/([\w-]{1,40})$/.exec(pad);
   if (o) {
     const id = voor + o[1];
@@ -229,6 +232,10 @@ export default {
     }
     // Koppeling met Claude.
     if (url.pathname === "/mcp") return mcp(request, env, api);
+    if (url.pathname.startsWith("/upload/")) {
+      try { return await upload(request, env); }
+      catch { return json({ fout: "Het bestand kon niet bewaard worden. Vraag een nieuwe link." }, 500); }
+    }
     const t = await toegang(request, env);
     if (t) return t;
     if (url.pathname === "/vendor/occt.wasm") return new Response(occtWasm, { encodeBody: "manual", headers: { "content-type": "application/wasm", "content-encoding": "br", "cache-control": "public, max-age=3600" } });
