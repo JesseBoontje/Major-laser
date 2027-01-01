@@ -27,6 +27,7 @@ import StapVensterJs from "../public/js/stap-venster.js";
 import SnijbreedteJs from "../public/js/snijbreedte.js";
 import SpeelJs from "../public/js/speel.js";
 import SpeelVensterJs from "../public/js/speel-venster.js";
+import CodeVensterJs from "../public/js/code-venster.js";
 import NulpuntJs from "../public/js/nulpunt.js";
 import NestJs from "../public/js/nest.js";
 import DxfJs from "../public/js/dxf.js";
@@ -82,6 +83,7 @@ const BESTANDEN = {
   "/js/snijbreedte.js": [SnijbreedteJs, JS],
   "/js/speel.js": [SpeelJs, JS],
   "/js/speel-venster.js": [SpeelVensterJs, JS],
+  "/js/code-venster.js": [CodeVensterJs, JS],
   "/js/nulpunt.js": [NulpuntJs, JS],
   "/js/nest.js": [NestJs, JS],
   "/js/dxf.js": [DxfJs, JS],
