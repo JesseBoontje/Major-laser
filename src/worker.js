@@ -1,5 +1,7 @@
 // Major Laser – server: levert de app-bestanden en de API.
 import { poort } from "./inloggen.js";
+import { toegang } from "./mcp-toegang.js";
+import { mcp } from "./mcp.js";
 import indexHtml from "../public/index.html";
 import stylesCss from "../public/styles.css";
 import appJs from "../public/app.js";
@@ -15,6 +17,7 @@ import tekstJs from "../public/js/tekst.js";
 import fotoJs from "../public/js/foto.js";
 import omtrekJs from "../public/js/omtrek.js";
 import freesJs from "../public/js/frees.js";
+import bolJs from "../public/js/bol.js";
 import dashboardJs from "../public/js/dashboard.js";
 import clipperJs from "../public/js/clipper.js";
 import opentypeJs from "../public/js/opentype.js";
@@ -69,6 +72,7 @@ const BESTANDEN = {
   "/js/foto.js": [fotoJs, JS],
   "/js/omtrek.js": [omtrekJs, JS],
   "/js/frees.js": [freesJs, JS],
+  "/js/bol.js": [bolJs, JS],
   "/js/dashboard.js": [dashboardJs, JS],
   "/js/clipper.js": [clipperJs, JS],
   "/js/opentype.js": [opentypeJs, JS],
@@ -186,6 +190,10 @@ export default {
       }
       catch { return json({ fout: "Er ging iets mis op de server" }, 500); }
     }
+    // Koppeling met Claude.
+    if (url.pathname === "/mcp") return mcp(request, env, api);
+    const t = await toegang(request, env);
+    if (t) return t;
     if (url.pathname === "/vendor/occt.wasm") return new Response(occtWasm, { encodeBody: "manual", headers: { "content-type": "application/wasm", "content-encoding": "br", "cache-control": "public, max-age=3600" } });
     const b = BESTANDEN[url.pathname] || BESTANDEN["/"];
     return new Response(b[0], {

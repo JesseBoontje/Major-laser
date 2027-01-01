@@ -30,6 +30,10 @@ Schermteksten volgens de skill ai-slop-schrappen. De app opent op Start: beide m
 ## Verder bouwen
 Zie docs/restklussen.md (bouwbeschrijving voor een LLM) en tests/README.md.
 
+## Bolle vormen en koppeling met Claude
+- Bolle vorm: STEP of STL inladen bij Frezen, bolfrees 6 mm. Het model zit als hoogtekaart in het ontwerp (`public/js/bol.js`).
+- MCP op `/mcp` (`src/mcp.js`, inloggen met mailcode, `src/mcp-toegang.js`). Krijgt de app er iets bij, werk dan ook `src/mcp.js` bij (gereedschap, uitleg, VERSIE). De MCP mag nooit iets kunnen starten.
+
 ## Vaste regels
 - Nooit direct op main. Volg de skill functie-bouwen.
 - Geen geheime sleutels in de repo.

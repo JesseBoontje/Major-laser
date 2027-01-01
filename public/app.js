@@ -8,12 +8,14 @@ import { maakTaak, maakProefloop, tijdTekst, buitenBed } from "./js/gcode.js";
 import { Grbl } from "./js/grbl.js";
 import * as opslag from "./js/opslag.js";
 import { maakNepPoort } from "./js/nep-laser.js";
-import { maakFreesplan, simuleer, SOORTEN, diepteVan, aantalStappen, metVFrees, vDiepte } from "./js/frees.js";
+import { maakFreesplan, simuleer, SOORTEN, diepteVan, aantalStappen, metVFrees, vDiepte, bolMaat } from "./js/frees.js";
+import { uitpak, FIJNHEID, uitVormpjes } from "./js/bol.js";
+import { maakKijker } from "./js/kijk3d.js";
 import { tekenMachine, zetBrug, tekenMiniatuur } from "./js/dashboard.js";
 import { maakProefkaart, reeks, verkleinFoto } from "./js/proefkaart.js";
 import { Geschiedenis } from "./js/geschiedenis.js";
 import { leesDxf } from "./js/dxf.js";
-import { openStepVenster, freeswerk } from "./js/step-venster.js";
+import { openStepVenster, freeswerk, bolwerk, silhouet } from "./js/step-venster.js";
 import { openSpeelVenster } from "./js/speel-venster.js";
 import { legOpPlaat } from "./js/nest.js";
 import { openStapVenster } from "./js/stap-venster.js";
@@ -517,7 +519,7 @@ function wisSelectie() {
 // Wat voor bestand is dit? Eerst de naam, anders het begin van de inhoud.
 async function soortBestand(b) {
   const uit = /\.([a-z0-9]+)$/i.exec(b.name)?.[1].toLowerCase();
-  if (uit === "step" || uit === "stp") return "step";
+  if (uit === "step" || uit === "stp" || uit === "stl") return "step";
   if (uit === "dxf" || uit === "svg") return uit;
   if (/^image\/(?!svg|vnd\.dxf|x-dxf)/.test(b.type) || ["jpg", "jpeg", "png", "heic", "heif", "webp", "gif", "bmp"].includes(uit)) return "foto";
   const begin = await b.slice(0, 4000).text();
@@ -543,7 +545,7 @@ $("inladen").addEventListener("change", async (e) => {
 
 // ---------- STEP ----------
 // Frezen: een nieuw ontwerp met hout, vormen en bewerkingen. Laser: omtrek en gaten erbij.
-function zetStep({ naam, res, rand }) {
+function zetStep({ naam, res, rand, model, onder }) {
   if (!isFrees()) {
     const v = nieuwPad(actieveLaag, [...res.buiten, ...res.gaten], naam), { w, h } = ontwerp.werkgebied;
     v.x = rond(w / 2 - v.w / 2); v.y = rond(h / 2 - v.h / 2);
@@ -551,7 +553,8 @@ function zetStep({ naam, res, rand }) {
     return voegToe(v);
   }
   const o = nieuwFreesontwerp(), keus = opslag.lokaalLees("frees", null) || "f3";
-  const vlakke = alleFrezen().filter((x) => !x.punt), fr = vlakke.find((x) => x.id === keus) || vlakke[0];
+  const vlakke = alleFrezen().filter((x) => !x.punt && !x.bol), fr = vlakke.find((x) => x.id === keus) || vlakke[0];
+  if (model) return zetBol(o, naam, res, rand, model, onder, vlakke.find((x) => x.id === "f6") || fr);
   const werk = freeswerk(res, rand, { uid, frees: fr.id, d: fr.d, maakVorm: (l) => { const v = nieuwPad("t", [l], naam); const k = kaderVan([l]); v.x = k.x1; v.y = k.y1; return v; } });
   // Te diep om uit te snijden met dit freesje (een gedraaid model, om te boren): die stap staat uit.
   const uitsnijden = werk.bewerkingen.at(-1), teDiep = werk.hout.dikte > fr.lengte;
@@ -560,6 +563,17 @@ function zetStep({ naam, res, rand }) {
   if (vuil) bewaarInDatabase();
   laadOntwerp(o); gewijzigd(); toonDeel("lagen");
   meld(teDiep ? `Uitsnijden staat uit: het hout is ${komma(werk.hout.dikte)} mm en dit freesje snijdt ${komma(fr.lengte)} mm diep.` : "Klaar gezet. Loop de bewerkingen en diepten na voordat je freest.");
+}
+
+function zetBol(o, naam, res, rand, model, onder, vlak) {
+  const bol = alleFrezen().find((x) => x.id === "b6" && x.bol) || alleFrezen().find((x) => x.bol);
+  if (!bol) return meld("Er is geen bolfrees. Maak er een bij Meer, Freesjes.", "fout");
+  const werk = bolwerk(res, rand, model, { uid, bol: bol.id, vlak: vlak?.id, maakVorm: (lijnen) => { const v = nieuwPad("t", lijnen, naam); const k = kaderVan(lijnen); v.x = k.x1; v.y = k.y1; return v; } });
+  Object.assign(o, { naam: naam.slice(0, 80), hout: werk.hout, werkgebied: { w: werk.hout.w, h: werk.hout.h }, vormen: werk.vormen, bewerkingen: werk.bewerkingen });
+  if (vuil) bewaarInDatabase();
+  laadOntwerp(o); gewijzigd(); toonDeel("lagen");
+  meld(model.hoog > bol.lengte ? `Het model is ${komma(model.hoog)} mm hoog, je bolfrees snijdt ${komma(bol.lengte)} mm diep. Meet je frees en pas hem aan bij Meer, Freesjes.`
+    : onder ? "Let op: de frees komt niet onder overhangende stukken. Die blijven vol." :  `Klaar gezet. Neem hout van ${komma(werk.hout.dikte)} mm: dikker hout geeft extra dikte aan de achterkant.`);
 }
 
 // ---------- Ongedaan maken ----------
@@ -932,7 +946,20 @@ $("start").addEventListener("click", () => {
 $("pauze").addEventListener("click", () => { if (gepauzeerd) { laser.verder(); gepauzeerd = false; } else { laser.pauze(); gepauzeerd = true; } werkKnoppenBij(); });
 
 // ---------- Ontwerpen-scherm ----------
+// Een bolle vorm die Claude heeft klaargezet: hier wordt het model uitgerekend.
+function bouwBollen(o) {
+  for (const op of o.bewerkingen || []) {
+    if (op.soort !== "bol" || op.model || !op.bouw) continue;
+    const vorm = o.vormen.find((v) => v.id === op.vormen[0]); if (!vorm) continue;
+    try {
+      const { model, x, y } = uitVormpjes(op.bouw), lijnen = silhouet(model);
+      op.model = model;
+      Object.assign(vorm, nieuwPad("t", lijnen, o.naam), { id: vorm.id, x: op.bouw.x + x, y: op.bouw.y + y });
+    } catch (e) { meld(e.message, "fout"); }
+  }
+}
 function laadOntwerp(o) {
+  bouwBollen(o);
   modus = o.soort === "frees" ? "frees" : "laser";
   ontwerp = o; ontwerp.werkgebied = isFrees() ? { w: o.hout.w, h: o.hout.h } : bed(); vuil = false; actieveLaag = o.lagen[0].id; selectie.clear(); beeld = null;
   $("ontwerp-naam").value = o.naam; opslag.lokaalSchrijf(huidigSleutel(o), o); vulMateriaalKeuze(); toonModus();
@@ -1203,6 +1230,7 @@ const STANDAARD_FREZEN = [
   { id: "f3", naam: "Vlakke frees 3,175 mm", d: 3.175, toeren: 12000, voeding: 600, insteek: 200, gang: 1, lengte: 15 },
   { id: "f2", naam: "Vlakke frees 2 mm", d: 2, toeren: 12000, voeding: 400, insteek: 150, gang: 0.5, lengte: 8 },
   { id: "f6", naam: "Vlakke frees 6 mm", d: 6, toeren: 12000, voeding: 800, insteek: 200, gang: 1, lengte: 20 },
+  { id: "b6", naam: "Bolfrees 6 mm", d: 6, bol: true, toeren: 12000, voeding: 1000, insteek: 250, gang: 2, lengte: 22 },
   { id: "v60", naam: "V-frees 60°", d: 6.35, punt: 60, toeren: 12000, voeding: 500, insteek: 150, gang: 1, lengte: 5.5 },
 ];
 function basisFrezen() {
@@ -1257,6 +1285,7 @@ function werkFreesTaakBij() {
   $("ronde-blok").hidden = plan.rondes.length < 2;
   $("ronde").replaceChildren(...plan.rondes.map((x, i) => new Option(`${i + 1} van ${plan.rondes.length}: ${x.frees.naam}`, i))); $("ronde").value = ronde;
   $("frees-nu").textContent = r ? `${r.frees.naam} · ${r.frees.toeren} toeren per minuut` : "";
+  $("kijk3d-knop").disabled = !plan.rondes.length;
   $("simuleer").disabled = !plan.rondes.length; $("simuleer").textContent = simulatie ? "Simulatie uit" : "Simulatie";
   document.querySelectorAll("#bewerkingen [data-op]").forEach((d) => { const t = plan.fouten[d.dataset.op]; d.querySelector(".fout-tekst").textContent = t || ""; d.querySelector(".fout-tekst").hidden = !t; });
   werkKnoppenBij();
@@ -1274,25 +1303,63 @@ function logFrees(resultaat, reden) {
   opslag.logboekToevoegen({ id: uid(), tijd: Date.now(), soort: "frees", proef: laser.proef, ontwerp: laatsteTaak.naam, materiaal: `Frezen · ${r.frees.naam}`, duurSec: Math.round((Date.now() - taakStart) / 1000), lagen: r.ops.map((o) => ({ naam: o.naam, tekst: `${o.naam} ${komma(diepteVan(o, ontwerp.hout))} mm` })), resultaat, reden: reden || null });
 }
 
+// Het model van boven: hoe lichter, hoe hoger.
+const plaatjes = new Map();
+function reliefPlaatje(m) {
+  let uit = plaatjes.get(m.data); if (uit) return uit;
+  const diep = uitpak(m), c = document.createElement("canvas"); c.width = m.kol; c.height = m.rij;
+  const g = c.getContext("2d"), im = g.createImageData(m.kol, m.rij);
+  const D = (i, j) => { const v = diep[Math.max(0, Math.min(m.rij - 1, j)) * m.kol + Math.max(0, Math.min(m.kol - 1, i))]; return v < 0 ? m.hoog : v; };
+  for (let j = 0; j < m.rij; j++) for (let i = 0; i < m.kol; i++) {
+    if (diep[j * m.kol + i] < 0) continue;
+    // Licht van linksboven, zodat de bolling zichtbaar is.
+    const helling = (D(i + 1, j) - D(i - 1, j) + D(i, j - 1) - D(i, j + 1)) / (4 * m.res), licht = Math.max(0.55, Math.min(1.15, 1 - 0.25 * helling - 0.35 * (D(i, j) / m.hoog)));
+    im.data.set([230 * licht, 200 * licht, 150 * licht, 255], ((m.rij - 1 - j) * m.kol + i) * 4);
+  }
+  g.putImageData(im, 0, 0); uit = c.toDataURL();
+  if (plaatjes.size > 4) plaatjes.clear();
+  plaatjes.set(m.data, uit); return uit;
+}
+// Wat er na het frezen overblijft, in 3D om rond te draaien.
+function toon3d() {
+  const s = simuleer(maakPlan().rondes, ontwerp.hout, Math.max(0.5, Math.max(ontwerp.hout.w, ontwerp.hout.h) / 300));
+  const punten = new Float32Array(s.kol * s.rij * 3), index = [], D = ontwerp.hout.dikte;
+  for (let j = 0; j < s.rij; j++) for (let i = 0; i < s.kol; i++) punten.set([(i + 0.5) * s.res, (j + 0.5) * s.res, Math.max(-D, s.diep[j * s.kol + i])], (j * s.kol + i) * 3);
+  for (let j = 0; j < s.rij - 1; j++) for (let i = 0; i < s.kol - 1; i++) { const a = j * s.kol + i; index.push(a, a + 1, a + s.kol + 1, a, a + s.kol + 1, a + s.kol); }
+  const d = document.createElement("dialog"); d.className = "venster3d";
+  d.innerHTML = '<div class="v-kop"><b>Zo wordt het</b><button type="button" class="klein">Sluiten</button></div><div class="v-beeld"><div class="v-3d"></div></div>';
+  document.body.append(d); d.showModal();
+  const kijker = maakKijker(d.querySelector(".v-3d"));
+  kijker.zet([{ punten, index: Uint32Array.from(index), vlakken: [[0, index.length / 3 - 1]] }], { nul: [0, 0, 0], assen: [0, 0, 0] }); kijker.zicht("schuin");
+  const weg = () => { kijker.weg(); d.close(); d.remove(); };
+  d.querySelector("button").addEventListener("click", weg); d.addEventListener("cancel", (e) => { e.preventDefault(); weg(); });
+}
+
 // Banen en simulatie op de tekening.
 function tekenBanen(px) {
   if (simulatie) { el("image", { href: simulatie, x: 0, y: -ontwerp.hout.h, width: ontwerp.hout.w, height: ontwerp.hout.h, preserveAspectRatio: "none", "pointer-events": "none", id: "simulatie" }, svg); return; }
   let p; try { p = maakPlan(); } catch { return; }
+  for (const op of ontwerp.bewerkingen) {
+    const vorm = op.soort === "bol" && op.aan !== false && vind(op.vormen[0]);
+    if (vorm && op.model) { const { plek } = bolMaat(op, vorm); el("image", { href: reliefPlaatje(op.model), x: plek.x, y: -(plek.y + plek.h), width: plek.w, height: plek.h, preserveAspectRatio: "none", "pointer-events": "none", class: "relief" }, svg); }
+  }
   // Bij Bewerken: waar de frees begint. Het groene punt is te verslepen.
   if ($("scherm-laser").dataset.deel === "lagen") requestAnimationFrame(() => {
     svg.querySelectorAll(".startpunt").forEach((e) => e.remove());
-    for (const s of p.rondes.flatMap((r) => r.starts)) {
+    for (const s of p.rondes.flatMap((r) => r.starts).filter((s) => ontwerp.bewerkingen.find((o) => o.id === s.op)?.soort !== "bol")) {
       const g = el("g", { class: "startpunt" }, svg), data = { cx: s.x, cy: -s.y, "data-start": s.op, "data-i": s.i };
       el("circle", { ...data, r: 8 * px, fill: "#2E9E44", stroke: "#fff", "stroke-width": 2.5 * px }, g);
       el("circle", { ...data, r: 20 * px, fill: "transparent" }, g).style.cursor = "grab";
     }
   });
   for (const r of p.rondes) {
+    if (r.frees.bol) continue; // duizenden banen naast elkaar: dat verbergt de vorm
     let d = "", pen = false, x = 0, y = 0;
     for (const b of r.bewegingen) { if (b.z < 0) { if (!pen) d += `M${x.toFixed(2)},${(-y).toFixed(2)}`; d += `L${b.x.toFixed(2)},${(-b.y).toFixed(2)}`; pen = true; } else pen = false; x = b.x; y = b.y; }
     el("path", { d, fill: "none", stroke: "#1F5FC4", "stroke-width": 1.2 * px, "stroke-dasharray": `${4 * px} ${3 * px}`, "pointer-events": "none", class: "freesbaan" }, svg);
   }
 }
+$("kijk3d-knop").addEventListener("click", () => { try { toon3d(); } catch (e) { meld(e.message, "fout"); } });
 $("simuleer").addEventListener("click", () => {
   if (simulatie) simulatie = null;
   else {
@@ -1340,7 +1407,13 @@ function tekenBewerkingen() {
     const doe = (a, fn) => d.querySelector(`[data-a="${a}"]`).addEventListener("click", fn), wissel = (j) => { const b = ontwerp.bewerkingen; [b[i], b[j]] = [b[j], b[i]]; tekenBewerkingen(); gewijzigd(); };
     d.querySelector('[data-a="op"]').disabled = !i; d.querySelector('[data-a="neer"]').disabled = i === ontwerp.bewerkingen.length - 1;
     d.querySelector('[data-a="aan"]').textContent = op.aan === false ? "Uit" : "Aan";
-    doe("op", () => wissel(i - 1)); doe("neer", () => wissel(i + 1)); doe("bewerk", () => openBewerking(op));
+    if (op.soort === "bol") {
+      const vorm = vind(op.vormen[0]), maat = vorm && op.model ? bolMaat(op, vorm) : null, fijn = FIJNHEID[op.fijnheid] ? op.fijnheid : "normaal";
+      d.querySelector("span").textContent = `${maat ? `${komma(maat.plek.w)} × ${komma(maat.plek.h)} mm, ${komma(maat.hoog)} mm hoog · ` : ""}${fr ? fr.naam : "geen frees"}`;
+      const knop = d.querySelector('[data-a="bewerk"]'); knop.dataset.a = "fijn"; knop.textContent = FIJNHEID[fijn].naam; knop.setAttribute("aria-label", `Fijnheid: ${FIJNHEID[fijn].naam}. Tik om te wisselen.`);
+      doe("fijn", () => { const k = Object.keys(FIJNHEID); op.fijnheid = k[(k.indexOf(fijn) + 1) % k.length]; tekenBewerkingen(); gewijzigd(); });
+    }
+    doe("op", () => wissel(i - 1)); doe("neer", () => wissel(i + 1)); if (op.soort !== "bol") doe("bewerk", () => openBewerking(op));
     doe("aan", () => { op.aan = op.aan === false; tekenBewerkingen(); gewijzigd(); });
     doe("wis", () => { ontwerp.bewerkingen.splice(i, 1); tekenBewerkingen(); gewijzigd(); });
     d.querySelector(".op-tekst").addEventListener("click", () => { selectie = new Set(op.vormen.filter((id) => vind(id))); teken(); });
@@ -1351,8 +1424,8 @@ document.querySelectorAll("[data-nieuw-op]").forEach((b) => b.addEventListener("
   const soort = b.dataset.nieuwOp, vorige = ontwerp.bewerkingen.at(-1), v = metVFrees({ soort }), vlak = soort === "vlakken";
   if (!vlak && !selectie.size) return meld("Tik eerst in de tekening op een of meer vormen.");
   // Een V-frees alleen waar hij hoort.
-  const past = (id) => alleFrezen().some((x) => x.id === id && !x.punt === !v);
-  const frees = [vlak && "f6", vorige?.frees, opslag.lokaalLees("frees", null), "f3"].find((id) => id && past(id)) || alleFrezen().find((x) => !x.punt === !v)?.id;
+  const past = (id) => alleFrezen().some((x) => x.id === id && !x.punt === !v && !x.bol);
+  const frees = [vlak && "f6", vorige?.frees, opslag.lokaalLees("frees", null), "f3"].find((id) => id && past(id)) || alleFrezen().find((x) => !x.punt === !v && !x.bol)?.id;
   if (!frees) return meld("Er is geen V-frees. Maak er een bij Meer, Freesjes.");
   openBewerking({ id: uid(), nieuw: true, soort, naam: SOORTEN[soort], vormen: vlak ? [] : [...selectie], kant: soort === "contour" ? "buiten" : undefined, door: soort === "contour" || soort === "boren", diepte: vlak ? 0.5 : Math.min(2, ontwerp.hout.dikte), breedte: soort === "vgroef" ? 2 : 1, lipjes: true, frees, aan: true });
 }));
@@ -1394,7 +1467,7 @@ function openBewerking(op) {
   bewerkOp = op; const f = $("form-bewerking");
   $("op-titel").textContent = SOORTEN[op.soort];
   const v = metVFrees(op), vlak = op.soort === "vlakken";
-  f.frees.replaceChildren(...alleFrezen().filter((x) => !x.punt === !v).map((x) => new Option(x.naam, x.id)));
+  f.frees.replaceChildren(...alleFrezen().filter((x) => !x.punt === !v && !x.bol).map((x) => new Option(x.naam, x.id)));
   f.breedte.value = komma(op.breedte || 1); $("op-breedte").hidden = !v; $("op-breedte").firstChild.textContent = op.soort === "vgroef" ? "Breedte van de groef mm" : "Schuine kant mm";
   f.hoeken.checked = !!op.hoeken; $("op-door").hidden = v || vlak; $("op-plaatje").style.display = v || vlak ? "none" : "";
   $("op-uitleg").hidden = !(v || vlak); $("op-uitleg").textContent = vlak ? "Maakt de bovenkant van het hele hout vlak. Zet het vast met tape, niet met klemmen. Daarna Z opnieuw op nul." : op.soort === "vgroef" ? "De punt van de V-frees volgt de lijn. Breder is dieper." : "Zet deze boven Contour in de lijst: eerst de rand schuin, dan uitsnijden."; f.frees.value = op.frees; if (!f.frees.value) f.frees.selectedIndex = 0;
@@ -1413,7 +1486,7 @@ function aantalLipjes(f) {
 }
 function zetGrof(gekozen) {
   const f = $("form-bewerking"), fijn = alleFrezen().find((x) => x.id === f.frees.value);
-  const dikker = alleFrezen().filter((x) => !x.punt && x.d > (fijn?.d || Infinity));
+  const dikker = alleFrezen().filter((x) => !x.punt && !x.bol && x.d > (fijn?.d || Infinity));
   $("op-grof").hidden = bewerkOp.soort !== "kamer" || !dikker.length;
   f.grof.replaceChildren(new Option("Niet: alles met deze frees", ""), ...dikker.map((x) => new Option(x.naam, x.id)));
   f.grof.value = dikker.some((x) => x.id === gekozen) ? gekozen : "";
@@ -1494,7 +1567,7 @@ const FREES_VELDEN = { d: [0.1, 30], lengte: [1, 100], toeren: [500, 60000], voe
 function openFrees(x) {
   bewerkFrees = x; const f = $("form-frees"), b = x || { ...STANDAARD_FREZEN[0], naam: "" }; f.naam.value = b.naam;
   for (const k in FREES_VELDEN) f[k].value = String(b[k]).replace(".", ",");
-  f.punt.value = b.punt ? komma(b.punt) : ""; f.voorhout.value = ""; $("dlg-frees").showModal();
+  f.punt.value = b.punt ? komma(b.punt) : ""; f.bol.checked = !!b.bol; f.voorhout.value = ""; $("dlg-frees").showModal();
 }
 // Bestaan er al waarden voor dit hout, dan komen die in de velden.
 $("form-frees").voorhout.addEventListener("change", (e) => {
@@ -1509,7 +1582,7 @@ $("form-frees").addEventListener("submit", async (e) => {
   for (const [k, [min, max]] of Object.entries(FREES_VELDEN)) { x[k] = getal(f[k].value); if (!(x[k] >= min && x[k] <= max)) { e.preventDefault(); return meld(`Controleer "${f[k].parentElement.firstChild.textContent.trim()}": ${komma(min)} tot ${komma(max)}.`); } }
   const punt = getal(f.punt.value || "0");
   if (punt && !(punt >= 10 && punt <= 150)) { e.preventDefault(); return meld("Vul bij de punt 10 tot 150 graden in, of laat het leeg."); }
-  if (punt) x.punt = punt;
+  if (punt) x.punt = punt; else if (f.bol.checked) x.bol = true;
   const soort = houtSleutel(f.voorhout.value), oud = bewerkFrees?.perHout;
   if (oud) x.perHout = { ...oud };
   if (soort) {
