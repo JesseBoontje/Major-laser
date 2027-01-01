@@ -337,3 +337,5 @@ body.op-slot .tabs{visibility:hidden}
 .stappen .stap-keus svg{width:72px;height:56px}
 .stappen [aria-pressed="true"]{border:3px solid var(--tekst);background:var(--grond)}
 .stappen .stap-nul{width:100%;max-width:260px;align-self:center}
+.taak .kijk-rij{flex-wrap:wrap}
+.taak .kijk-rij>button{flex:1 1 130px}
