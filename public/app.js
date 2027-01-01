@@ -543,7 +543,7 @@ function zetStep({ naam, res, rand, model, onder }) {
   }
   const o = nieuwFreesontwerp(), keus = opslag.lokaalLees("frees", null) || "f3";
   const vlakke = alleFrezen().filter((x) => !x.punt && !x.bol), fr = vlakke.find((x) => x.id === keus) || vlakke[0];
-  if (model) return zetBol(o, naam, res, rand, model, onder, fr);
+  if (model) return zetBol(o, naam, res, rand, model, onder, vlakke.find((x) => x.id === "f6") || fr);
   const werk = freeswerk(res, rand, { uid, frees: fr.id, d: fr.d, maakVorm: (l) => { const v = nieuwPad("t", [l], naam); const k = kaderVan([l]); v.x = k.x1; v.y = k.y1; return v; } });
   // Te diep om uit te snijden met dit freesje (een gedraaid model, om te boren): die stap staat uit.
   const uitsnijden = werk.bewerkingen.at(-1), teDiep = werk.hout.dikte > fr.lengte;
