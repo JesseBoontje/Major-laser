@@ -118,6 +118,7 @@
       <label class="naam"><span class="alleen-voorlezen">Naam van het ontwerp</span><input id="ontwerp-naam" value="Naamloos"></label>
       <label class="mat-keuze alleen-frees">Hout<button type="button" class="knop-licht num" id="hout"></button></label>
       <span id="opslag-status" class="zacht">Opgeslagen</span>
+      <div class="bewaar-knoppen"><button type="button" class="knop" id="opslaan">Opslaan</button><button type="button" class="knop-licht" id="opslaan-als">Opslaan als</button></div>
     </div>
   <div class="delen" id="delen">
     <button type="button" data-deel="maten">Tekenen</button><button type="button" data-deel="lagen"><span class="alleen-laser">Instellen</span><span class="alleen-frees">Bewerken</span></button><button type="button" data-deel="taak">Draaien</button>
@@ -268,6 +269,15 @@
     <h2>Nieuw ontwerp</h2>
     <div class="twee"><button class="keus-knop" value="laser"><svg class="i" aria-hidden="true"><use href="#i-laser"/></svg>Laser</button><button class="keus-knop" value="frees"><svg class="i" aria-hidden="true"><use href="#i-frees"/></svg>Frees</button></div>
     <div class="rij"><button type="button" class="knop-licht" data-sluit>Annuleren</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-opslaan" class="dialoog">
+  <form method="dialog" id="form-opslaan">
+    <h2 id="opslaan-titel">Opslaan</h2>
+    <label>Naam<input name="naam" maxlength="80" autocomplete="off" required></label>
+    <p class="zacht" id="opslaan-uitleg" hidden></p>
+    <div class="rij"><button type="button" class="knop-licht" data-sluit>Annuleren</button><button class="knop" value="ok">Opslaan</button></div>
   </form>
 </dialog>
 

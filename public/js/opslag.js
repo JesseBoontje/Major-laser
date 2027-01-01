@@ -50,7 +50,10 @@ export async function ontwerpenLijst() {
   const lokaal = Object.values(lokaalLees("ontwerpen", {}));
   try {
     const opServer = await api("ontwerpen");
-    const map = new Map(lokaal.map((o) => [o.id, { id: o.id, naam: o.naam, bijgewerkt: o.bijgewerkt, soort: o.soort }]));
+    // Op een ander apparaat gewist (niet in de database en niets meer te versturen): niet tonen.
+    const wacht = new Set(lokaalLees("teVersturen", [])), opDb = new Set(opServer.map((o) => o.id));
+    const hier = lokaal.filter((o) => opServer.length >= 500 || opDb.has(o.id) || wacht.has(o.id));
+    const map = new Map(hier.map((o) => [o.id, { id: o.id, naam: o.naam, bijgewerkt: o.bijgewerkt, soort: o.soort }]));
     for (const o of opServer) if (!map.has(o.id) || map.get(o.id).bijgewerkt < o.bijgewerkt) map.set(o.id, o);
     return [...map.values()].sort((a, b) => b.bijgewerkt - a.bijgewerkt);
   } catch {
