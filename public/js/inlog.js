@@ -1,4 +1,5 @@
 // Inlogscherm: mailadres, code uit de mail, klaar. De STOP-knop blijft altijd bereikbaar.
+import { zetWie } from "./opslag.js";
 const $ = (id) => document.getElementById(id);
 
 export function zetInlog({ bezig, klaar, meld }) {
@@ -14,13 +15,13 @@ export function zetInlog({ bezig, klaar, meld }) {
     $("inlog-email").focus();
   }
   async function controleer() {
-    try { const r = await fetch("/api/wie", { cache: "no-store" }); if (r.status === 401) toon(); } catch {}
+    try { const r = await fetch("/api/wie", { cache: "no-store" }); if (r.status === 401) toon(); else if (r.ok) zetWie(await r.json()); } catch {}
   }
   async function stuur(knop, pad, data) {
     knop.disabled = true; fout.textContent = "";
     try {
       const r = await fetch("/api/" + pad, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
-      if (r.ok) return true;
+      if (r.ok) return (await r.json().catch(() => null)) || true;
       fout.textContent = (await r.json().catch(() => ({}))).fout || "Dat lukte niet. Probeer het nog eens.";
     } catch { fout.textContent = "Geen internet. Probeer het zo nog eens."; }
     finally { knop.disabled = false; }
@@ -35,7 +36,8 @@ export function zetInlog({ bezig, klaar, meld }) {
   });
   codeForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!(await stuur(codeForm.querySelector("button"), "inloggen", { email, code: $("inlog-cijfers").value }))) return;
+    const wie = await stuur(codeForm.querySelector("button"), "inloggen", { email, code: $("inlog-cijfers").value });
+    if (!wie || zetWie(wie)) return;
     scherm.hidden = true; document.body.classList.remove("op-slot"); meld("Je bent ingelogd."); klaar();
   });
   $("inlog-terug").addEventListener("click", () => stap(false));

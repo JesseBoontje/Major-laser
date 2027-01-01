@@ -15,8 +15,9 @@ import { tekenMachine, zetBrug, tekenMiniatuur } from "./js/dashboard.js";
 import { maakProefkaart, reeks, verkleinFoto } from "./js/proefkaart.js";
 import { Geschiedenis } from "./js/geschiedenis.js";
 import { leesDxf } from "./js/dxf.js";
-import { openStepVenster, freeswerk, bolwerk, silhouet } from "./js/step-venster.js";
+import { openStepVenster, freeswerk, bolwerk, silhouet, leesModel } from "./js/step-venster.js";
 import { openSpeelVenster } from "./js/speel-venster.js";
+import { openCodeVenster } from "./js/code-venster.js";
 import { legOpPlaat } from "./js/nest.js";
 import { openStapVenster } from "./js/stap-venster.js";
 
@@ -40,7 +41,7 @@ function standaardLagen() {
   ];
 }
 function nieuwOntwerp() {
-  return { id: uid(), naam: "Naamloos", lagen: standaardLagen(), vormen: [], werkgebied: bed(), bijgewerkt: Date.now() };
+  return { id: uid(), naam: "Naamloos", nieuw: true, lagen: standaardLagen(), vormen: [], werkgebied: bed(), bijgewerkt: Date.now() };
 }
 // Machines: het werkgebied hoort bij de machine, niet bij het ontwerp.
 const machines = opslag.verzameling("machines");
@@ -79,13 +80,116 @@ function gewijzigd({ tekenen = true } = {}) {
   syncTimer = setTimeout(bewaarInDatabase, 2500);
   werkTaakInfoBij();
 }
-async function bewaarInDatabase() {
+// Zonder wijziging niet opnieuw bewaren: anders wint een oude versie op dit apparaat van een nieuwere van een ander apparaat.
+async function bewaarInDatabase({ altijd = false } = {}) {
+  if (!vuil && altijd !== true) return;
   opslag.lokaalSchrijf(huidigSleutel(ontwerp), ontwerp); vuil = false;
-  const r = await opslag.ontwerpOpslaan(structuredClone(ontwerp));
+  const kopie = structuredClone(ontwerp), id = kopie.id, bezig = opslag.ontwerpOpslaan(kopie);
+  ontwerp.bijgewerkt = kopie.bijgewerkt; opslag.lokaalSchrijf(huidigSleutel(ontwerp), ontwerp);
+  const r = await bezig;
+  if (ontwerp.id !== id) return r;
   $("opslag-status").textContent = r.opgeslagen ? "Opgeslagen" : r.vol ? "Niet bewaard" : "Op dit apparaat bewaard, database volgt";
   $("opslag-status").classList.toggle("mis", !!r.vol);
   if (r.vol) meld("Dit ontwerp is niet bewaard: de opslag van dit apparaat is vol en de database is niet bereikbaar. Laat de app open tot er weer internet is.", "fout");
-  clearTimeout(syncTimer); if (r.vol) syncTimer = setTimeout(bewaarInDatabase, 15000);
+  clearTimeout(syncTimer); if (r.vol) syncTimer = setTimeout(() => bewaarInDatabase({ altijd: true }), 15000);
+  else if (vuil) syncTimer = setTimeout(bewaarInDatabase, 2500);
+  return r;
+}
+
+// ---------- Opslaan en Opslaan als ----------
+// Het ontwerp zoals je het opende (of voor het laatst opsloeg): 'Opslaan als' zet het origineel daarop terug.
+const basis = {};
+const onthoudBasis = () => { basis[huidigSleutel(ontwerp)] = structuredClone(ontwerp); };
+async function vrijeNaam(naam, eigenId) {
+  const namen = new Set((await opslag.ontwerpenLijst()).filter((o) => o.id !== eigenId).map((o) => o.naam.toLowerCase()));
+  let n = naam;
+  for (let i = 2; namen.has(n.toLowerCase()); i++) n = `${naam} ${i}`;
+  return n;
+}
+function vraagNaam(titel, naam, uitleg) {
+  const d = $("dlg-opslaan"), veld = $("form-opslaan").elements.naam;
+  $("opslaan-titel").textContent = titel; veld.value = naam;
+  $("opslaan-uitleg").textContent = uitleg || ""; $("opslaan-uitleg").hidden = !uitleg;
+  d.returnValue = ""; d.showModal(); veld.select();
+  return new Promise((klaar) => d.addEventListener("close", () => klaar(d.returnValue === "ok" ? veld.value.trim() : ""), { once: true }));
+}
+async function opslaanNu(naam, melding) {
+  ontwerp.naam = naam; delete ontwerp.nieuw; $("ontwerp-naam").value = naam; vuil = true;
+  const r = await bewaarInDatabase();
+  onthoudBasis();
+  if (r?.opgeslagen) meld(`${melding} “${naam}”.`);
+  else if (!r?.vol) meld(`“${naam}” staat op dit apparaat. Zodra er internet is gaat hij naar de database.`);
+}
+async function opslaan() {
+  if (ontwerp.naam !== "Naamloos") return opslaanNu(ontwerp.naam, "Opgeslagen:");
+  const naam = await vraagNaam("Opslaan", "");
+  if (naam) await opslaanNu(await vrijeNaam(naam, ontwerp.id), "Opgeslagen:");
+}
+async function opslaanAls() {
+  const oud = basis[huidigSleutel(ontwerp)];
+  // Nog nooit een naam gehad: dan is er geen origineel om naast te bewaren.
+  if (!oud || oud.id !== ontwerp.id || oud.naam === "Naamloos") return opslaan();
+  const naam = await vraagNaam("Opslaan als", ontwerp.naam, `“${oud.naam}” blijft staan zoals je het opende. Je werkt verder in het nieuwe.`);
+  if (!naam) return;
+  const nieuw = await vrijeNaam(naam);
+  clearTimeout(bewaarTimer); clearTimeout(syncTimer); vuil = false;
+  await opslag.ontwerpOpslaan(structuredClone(oud));
+  ontwerp.id = uid();
+  await opslaanNu(nieuw, "Opgeslagen als nieuw:");
+  beginVerleden(); // ongedaan maken mag niet terug naar het origineel
+}
+$("opslaan").addEventListener("click", opslaan);
+
+// ---------- Nieuw en Sluiten ----------
+// Voor je iets anders pakt: het open ontwerp eerst netjes afronden. Geeft false als je toch wilt blijven.
+const zonderNaam = () => ontwerp.nieuw && ontwerp.naam === "Naamloos";
+async function gooiWeg() {
+  clearTimeout(bewaarTimer); clearTimeout(syncTimer); vuil = false;
+  opslag.lokaalSchrijf(huidigSleutel(ontwerp), null);
+  await opslag.ontwerpVerwijderen(ontwerp.id);
+}
+async function rondAf() {
+  if (!zonderNaam()) { await bewaarInDatabase(); return true; }
+  if (!ontwerp.vormen.length) { await gooiWeg(); return true; }
+  const d = $("dlg-afronden"); d.returnValue = ""; d.showModal();
+  await new Promise((klaar) => d.addEventListener("close", klaar, { once: true }));
+  if (d.returnValue === "weg") { await gooiWeg(); return true; }
+  if (d.returnValue !== "bewaar") return false;
+  await opslaan();
+  return !zonderNaam();
+}
+const verlaat = async (naarFrees) => (naarFrees === isFrees() ? rondAf() : (await bewaarInDatabase(), true));
+const leegOntwerp = () => (isFrees() ? nieuwFreesontwerp() : nieuwOntwerp());
+$("werk-nieuw").addEventListener("click", async () => {
+  if (laser.bezig) return meld("Er loopt nog een taak. Stop die eerst.");
+  if (!(await rondAf())) return;
+  openOntwerp(leegOntwerp());
+  if (isFrees()) stapVoorStap(); else meld("Nieuw, leeg ontwerp.");
+});
+$("sluit-ontwerp").addEventListener("click", async () => {
+  if (laser.bezig) return meld("Er loopt nog een taak. Stop die eerst.");
+  const leeg = zonderNaam() && !ontwerp.vormen.length;
+  $("dlg-afronden").returnValue = "";
+  if (!(await rondAf())) return;
+  const naam = ontwerp.naam, weg = leeg || $("dlg-afronden").returnValue === "weg";
+  laadOntwerp(leegOntwerp()); location.hash = "#ontwerpen";
+  if (!weg) meld(`“${naam}” is opgeslagen en gesloten.`);
+});
+$("opslaan-als").addEventListener("click", opslaanAls);
+
+// Op een ander apparaat (of door Claude) gewijzigd? Dan die versie tonen, zolang hier niets openstaat.
+async function haalNieuwste() {
+  const id = ontwerp.id, wacht = () => opslag.lokaalLees("teVersturen", []).includes(id);
+  const magNiet = () => ontwerp.id !== id || vuil || laser.bezig || wacht() || document.querySelector("dialog[open]");
+  if (magNiet()) return;
+  // Eerst de lijst: een nooit bewaard ontwerp staat er niet in.
+  const bij = (await opslag.ontwerpenLijst()).find((o) => o.id === id)?.bijgewerkt || 0;
+  const nieuwer = (t) => t > Math.max(ontwerp.bijgewerkt, opslag.lokaalLees("ontwerpen", {})[id]?.bijgewerkt || 0);
+  if (magNiet() || !nieuwer(bij)) return;
+  const n = await opslag.ontwerpOphalen(id).catch(() => null);
+  if (!n || magNiet() || !nieuwer(n.bijgewerkt)) return;
+  delete basis[huidigSleutel(ontwerp)]; laadOntwerp(n);
+  meld(`“${n.naam}” is bijgewerkt met de nieuwste versie.`);
 }
 
 // ---------- Tekenen op het werkvlak ----------
@@ -547,14 +651,14 @@ $("inladen").addEventListener("change", async (e) => {
 
 // ---------- STEP ----------
 // Frezen: een nieuw ontwerp met hout, vormen en bewerkingen. Laser: omtrek en gaten erbij.
-function zetStep({ naam, res, rand, model, onder }) {
+function zetStep({ naam, res, rand, model, onder }, doel) {
   if (!isFrees()) {
     const v = nieuwPad(actieveLaag, [...res.buiten, ...res.gaten], naam), { w, h } = ontwerp.werkgebied;
     v.x = rond(w / 2 - v.w / 2); v.y = rond(h / 2 - v.h / 2);
     if (v.w > w || v.h > h) meld("Het model is groter dan het werkgebied.", "fout");
     return voegToe(v);
   }
-  const o = nieuwFreesontwerp(), keus = opslag.lokaalLees("frees", null) || "f3";
+  const o = doel || nieuwFreesontwerp(), keus = opslag.lokaalLees("frees", null) || "f3";
   const vlakke = alleFrezen().filter((x) => !x.punt && !x.bol), fr = vlakke.find((x) => x.id === keus) || vlakke[0];
   if (model) return zetBol(o, naam, res, rand, model, onder, vlakke.find((x) => x.id === "f6") || fr);
   const werk = freeswerk(res, rand, { uid, frees: fr.id, d: fr.d, maakVorm: (l) => { const v = nieuwPad("t", [l], naam); const k = kaderVan([l]); v.x = k.x1; v.y = k.y1; return v; } });
@@ -604,13 +708,19 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ---------- Afspelen ----------
+// Dezelfde regels als bij START: laser de hele taak, frees de gekozen ronde.
+function taakRegels() {
+  if (!isFrees()) return { regels: maakTaak(taakOpties()).regels, titel: ontwerp.naam };
+  const p = maakPlan(), r = p.rondes[ronde];
+  if (!r) throw new Error(p.fout || "Voeg eerst een bewerking toe.");
+  return { regels: r.regels, titel: p.rondes.length > 1 ? `${ontwerp.naam}, ronde ${ronde + 1} van ${p.rondes.length}` : ontwerp.naam };
+}
 $("afspelen").addEventListener("click", () => {
-  try {
-    let regels;
-    if (isFrees()) { const r = maakPlan().rondes[ronde]; if (!r) return meld("Voeg eerst een bewerking toe."); regels = r.regels; }
-    else regels = maakTaak(taakOpties()).regels;
-    openSpeelVenster({ regels, titel: ontwerp.naam, snelGang: isFrees() ? machine("frees").vmax || 1200 : 3000 });
-  } catch (e) { meld(e.message, "fout"); }
+  try { openSpeelVenster({ ...taakRegels(), snelGang: isFrees() ? machine("frees").vmax || 1200 : 3000 }); }
+  catch (e) { meld(e.message, "fout"); }
+});
+$("gcode-knop").addEventListener("click", () => {
+  try { openCodeVenster(taakRegels()); } catch (e) { meld(e.message, "fout"); }
 });
 $("dubbel-weg").addEventListener("change", () => werkTaakInfoBij());
 
@@ -948,6 +1058,7 @@ async function houdWakker() { try { if (!wakker || wakker.released) wakker = awa
 const laatSlapen = () => { try { wakker?.release(); } catch {} wakker = null; };
 laser.addEventListener("klaar", laatSlapen); laser.addEventListener("gestopt", laatSlapen);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && laser.bezig) houdWakker(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") haalNieuwste(); });
 
 function draai(regels, echt) {
   taakAnker = ontwerp.vormen.length ? vastpunt(kaderVanVormen(ontwerp.vormen), vastpuntTaak) : null;
@@ -975,18 +1086,38 @@ function bouwBollen(o) {
     } catch (e) { meld(e.message, "fout"); }
   }
 }
+// Een 3D-bestand dat Claude heeft gestuurd: bij het openen wordt het freeswerk gemaakt.
+const bezigMet = new Set();
+async function maakUitBestand(o) {
+  if (bezigMet.has(o.id)) return;
+  bezigMet.add(o.id);
+  try {
+    meld("Model openen. Dit kan een halve minuut duren.");
+    const m = await leesModel(await opslag.ontwerpBestand(o));
+    // Intussen iets anders geopend: dan de volgende keer.
+    if (ontwerp !== o) return;
+    const bestand = o.bestand; delete o.bestand; delete basis[huidigSleutel(o)];
+    try { zetStep({ naam: o.naam, ...m }, o); } catch (e) { o.bestand = bestand; throw e; }
+    // Zonder bolfrees is er niets gemaakt: het bestand dan bewaren.
+    if (!o.vormen.length) o.bestand = bestand;
+  } catch (e) { meld(e.message || "Van dit bestand kon geen freeswerk worden gemaakt.", "fout"); }
+  finally { bezigMet.delete(o.id); }
+}
 function laadOntwerp(o) {
   bouwBollen(o);
   modus = o.soort === "frees" ? "frees" : "laser";
   ontwerp = o; ontwerp.werkgebied = isFrees() ? { w: o.hout.w, h: o.hout.h } : bed(); vuil = false; actieveLaag = o.lagen[0].id; selectie.clear(); beeld = null;
   $("ontwerp-naam").value = o.naam; opslag.lokaalSchrijf(huidigSleutel(o), o); vulMateriaalKeuze(); toonModus();
   tekenLagen(); pasZichtAan(); teken(); werkTaakInfoBij(); beginVerleden();
+  if (basis[huidigSleutel(o)]?.id !== o.id) onthoudBasis();
   // Een ander ontwerp begint bij Tekenen, behalve als er net een taak loopt.
   toonDeel(laser.bezig ? "taak" : "maten");
+  if (o.bestand) maakUitBestand(o);
 }
 let ontwerpFilter = "alles";
 async function tekenOntwerpen() {
   const alles = await opslag.ontwerpenLijst(), houder = $("ontwerpen-lijst");
+  const mensen = opslag.eigenaar ? await opslag.mensenLijst().catch(() => []) : [];
   const soort = (o) => (o.soort === "frees" ? "frees" : "laser"), lijst = alles.filter((o) => ontwerpFilter === "alles" || soort(o) === ontwerpFilter);
   houder.replaceChildren();
   if (!lijst.length) { houder.innerHTML = `<div class="leeg">${alles.length ? "Niets in dit filter." : "Nog geen ontwerpen. Tik op Nieuw."}</div>`; return; }
@@ -995,13 +1126,15 @@ async function tekenOntwerpen() {
     const d = document.createElement("div"); d.className = "item";
     d.innerHTML = `<button type="button" class="open"><svg aria-hidden="true"></svg><b></b><span></span></button><button type="button" class="wis"><svg class="i" aria-hidden="true"><use href="#i-wis"/></svg></button>`;
     d.querySelector("b").textContent = o.naam + (open ? " (open)" : "");
-    d.querySelector("span").textContent = (soort(o) === "frees" ? "Frees · " : "Laser · ") + new Date(o.bijgewerkt).toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
+    d.querySelector("span").textContent = (soort(o) === "frees" ? "Frees · " : "Laser · ") + new Date(o.bijgewerkt).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     d.querySelector(".wis").setAttribute("aria-label", `Wis ${o.naam}`);
     d.querySelector(".open").addEventListener("click", async () => {
-      await bewaarInDatabase();
+      if (o.id === ontwerp.id) return openOntwerp(ontwerp);
+      if (laser.bezig) return meld("Er loopt nog een taak. Stop die eerst.");
       const n = await opslag.ontwerpOphalen(o.id);
       if (!n) return meld("Dit ontwerp kon niet worden geladen.", "fout");
-      openOntwerp(n);
+      // Laser en frees houden elk hun eigen ontwerp open: alleen vragen als dit het andere verdringt.
+      if (await verlaat(n.soort === "frees")) openOntwerp(n);
     });
     d.querySelector(".wis").addEventListener("click", async () => {
       if (!confirm(`"${o.naam}" wissen? Dit kan niet terug.`)) return;
@@ -1011,6 +1144,11 @@ async function tekenOntwerpen() {
       else if (opslag.lokaalLees(s, null)?.id === o.id) opslag.lokaalSchrijf(s, null);
       tekenOntwerpen();
     });
+    if (mensen.length) {
+      const s = document.createElement("button"); s.type = "button"; s.className = "klein stuur"; s.textContent = "Stuur kopie";
+      s.addEventListener("click", () => stuurKopie(o, mensen));
+      d.appendChild(s);
+    }
     houder.appendChild(d);
     // Het plaatje komt erbij zodra het ontwerp geladen is.
     (open ? Promise.resolve(ontwerp) : opslag.ontwerpOphalen(o.id)).then((n) => { if (n && d.isConnected) tekenMiniatuur(d.querySelector(".open svg"), n); }).catch(() => {});
@@ -1024,7 +1162,46 @@ document.querySelectorAll("#filter button").forEach((b) => b.addEventListener("c
 $("nieuw").addEventListener("click", () => { const d = $("dlg-nieuw"); d.returnValue = ""; d.showModal(); });
 $("dlg-nieuw").addEventListener("close", async () => {
   const soort = $("dlg-nieuw").returnValue; if (soort !== "laser" && soort !== "frees") return;
-  await bewaarInDatabase(); openOntwerp(soort === "frees" ? nieuwFreesontwerp() : nieuwOntwerp()); if (soort === "frees") stapVoorStap(); else meld("Nieuw laserontwerp gestart.");
+  if (!(await verlaat(soort === "frees"))) return; openOntwerp(soort === "frees" ? nieuwFreesontwerp() : nieuwOntwerp()); if (soort === "frees") stapVoorStap(); else meld("Nieuw laserontwerp gestart.");
+});
+
+async function stuurKopie(o, mensen) {
+  if (o.id === ontwerp.id) await bewaarInDatabase();
+  const d = $("dlg-stuur");
+  $("stuur-uitleg").textContent = `Wie krijgt een eigen kopie van “${o.naam}”?`;
+  $("stuur-wie").replaceChildren(...mensen.map((email) => {
+    const k = document.createElement("button"); k.type = "button"; k.className = "knop"; k.textContent = email;
+    k.addEventListener("click", async () => {
+      d.close();
+      try { await opslag.stuurKopie(o.id, email); meld(`Kopie van “${o.naam}” staat bij ${email}.`); }
+      catch (e) { meld(e.message === "Failed to fetch" ? "Geen internet. Probeer het zo nog eens." : e.message, "fout"); }
+    });
+    return k;
+  }));
+  d.showModal();
+}
+
+// ---------- Mensen (alleen de eigenaar) ----------
+async function tekenMensen(lijst) {
+  const houder = $("mensen-lijst");
+  try { lijst ||= await opslag.mensenLijst(); } catch { houder.innerHTML = '<div class="leeg">Geen verbinding met de database.</div>'; return; }
+  houder.replaceChildren(...lijst.map((email) => {
+    const d = document.createElement("div"); d.className = "mens";
+    d.innerHTML = '<b></b><button type="button" class="klein">Weghalen</button>';
+    d.querySelector("b").textContent = email;
+    d.querySelector("button").addEventListener("click", async () => {
+      if (!confirm(`${email} weghalen? Die kan dan niet meer inloggen.`)) return;
+      try { tekenMensen(await opslag.mensWeg(email)); } catch (e) { meld(e.message, "fout"); }
+    });
+    return d;
+  }));
+  if (!lijst.length) houder.innerHTML = '<div class="leeg">Alleen jij.</div>';
+}
+$("form-mens").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const veld = $("mens-email");
+  try { tekenMensen(await opslag.mensErbij(veld.value)); meld(`${veld.value.trim().toLowerCase()} kan nu inloggen.`); veld.value = ""; }
+  catch (err) { meld(err.message, "fout"); }
 });
 
 async function tekenLogboek() {
@@ -1264,7 +1441,7 @@ const vasteBewerkingen = () => frezen.lokaal().filter((x) => x.bewerking && !x.w
 const komma = (n) => String(rond(n)).replace(".", ",");
 function nieuwFreesontwerp() {
   const hout = { w: 200, h: 150, dikte: 6 };
-  return { id: uid(), soort: "frees", naam: "Naamloos", hout, werkgebied: { w: hout.w, h: hout.h }, bewerkingen: [], vormen: [], lagen: [{ id: "t", naam: "Tekening", kleur: "#23272D", modus: "lijn", vermogen: 0, snelheid: 1000, passes: 1, interval: 0.1, aan: true }], bijgewerkt: Date.now() };
+  return { id: uid(), soort: "frees", naam: "Naamloos", nieuw: true, hout, werkgebied: { w: hout.w, h: hout.h }, bewerkingen: [], vormen: [], lagen: [{ id: "t", naam: "Tekening", kleur: "#23272D", modus: "lijn", vermogen: 0, snelheid: 1000, passes: 1, interval: 0.1, aan: true }], bijgewerkt: Date.now() };
 }
 let plan = null, ronde = 0, simulatie = null;
 function freesGewijzigd() { plan = null; ronde = 0; simulatie = null; }
@@ -1282,7 +1459,7 @@ function wisselModus(naar) {
   if (vuil) bewaarInDatabase();
   clearTimeout(bewaarTimer); clearTimeout(syncTimer);
   const o = opslag.lokaalLees(naar === "frees" ? "huidigFrees" : "huidig", null);
-  modus = naar; laadOntwerp(o || (naar === "frees" ? nieuwFreesontwerp() : nieuwOntwerp()));
+  modus = naar; laadOntwerp(o || (naar === "frees" ? nieuwFreesontwerp() : nieuwOntwerp())); haalNieuwste();
 }
 function openOntwerp(o) {
   if (laser.bezig) return meld("Er loopt nog een taak. Stop die eerst.");
@@ -1677,6 +1854,8 @@ async function tekenMeer() {
   $("meer-proefkaarten").textContent = open ? `${open} zonder keuze` : kaarten.length ? `${kaarten.length} gemaakt` : "Nog geen";
   $("meer-freesjes").textContent = `${alleFrezen().length} in de bak`;
   $("meer-logboek").textContent = log[0] ? `Laatst: ${log[0].ontwerp}` : "Nog leeg";
+  $("meer-mensen-rij").hidden = !opslag.eigenaar;
+  if (opslag.eigenaar) opslag.mensenLijst().then((l) => { $("meer-mensen").textContent = l.length ? `${l.length} naast jou` : "Alleen jij"; }).catch(() => {});
 }
 
 // ---------- Schermen ----------
@@ -1684,14 +1863,14 @@ function toonScherm() {
   let tab = (location.hash || "#dashboard").slice(1);
   // Materialen, proefkaarten en freesjes delen een scherm onder Meer.
   const inMaterialen = ["materialen", "proefkaarten", "freesjes"].includes(tab);
-  if (!$("scherm-" + tab) && tab !== "frezen" && !inMaterialen) tab = "dashboard";
+  if ((!$("scherm-" + tab) && tab !== "frezen" && !inMaterialen) || (tab === "mensen" && !opslag.eigenaar)) tab = "dashboard";
   if (document.body.dataset.tab !== tab) window.scrollTo(0, 0);
   document.body.dataset.tab = tab;
   if (tab === "frezen" || tab === "laser") {
     if (laser.bezig && (tab === "frezen") !== isFrees()) { meld("Er loopt nog een taak. Stop die eerst."); location.hash = isFrees() ? "#frezen" : "#laser"; return; }
     if ((tab === "frezen") !== isFrees()) wisselModus(tab === "frezen" ? "frees" : "laser");
   }
-  const scherm = tab === "frezen" ? "laser" : inMaterialen ? "materialen" : tab, knop = inMaterialen || tab === "logboek" ? "meer" : tab;
+  const scherm = tab === "frezen" ? "laser" : inMaterialen ? "materialen" : tab, knop = inMaterialen || tab === "logboek" || tab === "mensen" ? "meer" : tab;
   document.querySelectorAll(".scherm").forEach((s) => (s.hidden = s.id !== "scherm-" + scherm));
   document.querySelectorAll("#scherm-materialen .blok").forEach((b) => (b.hidden = b.dataset.blok !== tab));
   document.querySelectorAll(".tabs a").forEach((a) => (a.dataset.tab === knop ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
@@ -1699,6 +1878,7 @@ function toonScherm() {
   if (tab === "dashboard") tekenDashboard();
   if (tab === "ontwerpen") tekenOntwerpen();
   if (tab === "logboek") tekenLogboek();
+  if (tab === "mensen") tekenMensen();
   if (inMaterialen) { tekenMaterialen(); tekenProefkaarten(); tekenFrezen(); }
   if (tab === "meer") tekenMeer();
 }
@@ -1707,7 +1887,7 @@ window.addEventListener("resize", () => { pasZichtAan(); teken(); });
 
 // Database-stip
 async function checkDatabase() {
-  try { const d = await (await fetch("/api/status", { cache: "no-store" })).json(); if (!d.database) throw 0; zetChip("chip-db", "goed", "Database verbonden"); $("dash-offline").hidden = true; opslag.synchroniseer(); }
+  try { const d = await (await fetch("/api/status", { cache: "no-store" })).json(); if (!d.database) throw 0; zetChip("chip-db", "goed", "Database verbonden"); $("dash-offline").hidden = true; opslag.synchroniseer().then(haalNieuwste); }
   catch { zetChip("chip-db", "fout", navigator.onLine ? "Database niet bereikbaar" : "Offline"); $("dash-offline").hidden = false; }
 }
 window.addEventListener("online", checkDatabase);
@@ -1719,6 +1899,9 @@ window.addEventListener("beforeunload", (e) => { if (laser.bezig) { e.preventDef
 // Start
 zetPositie(kanUsb);
 $("ontwerp-naam").value = ontwerp.naam;
+onthoudBasis();
+// Vlak voor het sluiten nog gewijzigd en niet in de database? Dan alsnog bewaren.
+if (ontwerp.bijgewerkt > (opslag.lokaalLees("ontwerpen", {})[ontwerp.id]?.bijgewerkt ?? Infinity)) { vuil = true; bewaarInDatabase(); }
 tekenLagen(); toonScherm(); werkTaakInfoBij(); checkDatabase(); vulMateriaalKeuze(); zetBed(); machines.lijst().then(() => { zetBed(); if (dashZichtbaar()) tekenDashboard(); }); frezen.lijst().then(() => { if (isFrees()) { freesGewijzigd(); tekenBewerkingen(); werkTaakInfoBij(); } }); materialen.lijst().then(vulMateriaalKeuze);
 zetInlog({ bezig: () => laser.bezig, meld, klaar: () => { checkDatabase(); machines.lijst().then(() => { zetBed(); if (dashZichtbaar()) tekenDashboard(); }); frezen.lijst().then(() => { if (isFrees()) freesGewijzigd(); }); materialen.lijst().then(vulMateriaalKeuze); toonScherm(); } });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");

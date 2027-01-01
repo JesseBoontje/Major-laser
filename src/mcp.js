@@ -5,8 +5,9 @@
 // Krijgt de app er iets bij? Dan hier: een soort erbij in SOORTEN, een gereedschap in GEREEDSCHAP,
 // en de uitleg in UITLEG bijwerken. VERSIE ophogen.
 import { wie } from "./mcp-toegang.js";
+import { uploadLink } from "./bestand.js";
 
-export const VERSIE = "1.0.0";
+export const VERSIE = "1.1.0";
 const SOORTEN = ["materialen", "proefkaarten", "machines", "frezen"];
 // Gelijk aan STANDAARD_FREZEN in public/app.js (tests/mcp.mjs controleert dat).
 export const STANDAARD_FREZEN = [
@@ -27,7 +28,9 @@ Frezen, bewerkingen (volgorde = freesvolgorde; uitsnijden als laatste): {soort:"
 Bolle vorm (alleen bolfrees, id b6): veld bol = {x, y, basis, fijnheid:"snel"|"normaal"|"fijn", vormpjes:[...]}. De vorm is het hoogste van alle vormpjes:
  ellips {soort:"ellips",cx,cy,rx,ry,hoogte,draai} = bolle koepel; staaf {soort:"staaf",x1,y1,r1,h1,x2,y2,r2,h2} = ronde balk die van dikte verloopt.
  basis = hoogte van een recht randje onder de bolling (bv. 2). Vormpje-maten zijn vanaf x,y. Neem hout zo dik als de hoogste bolling (dikker geeft extra dikte aan de achterkant).\n Zet als bewerking {soort:"contour",kant:"buiten",door:true,lipjes:true,frees:"f3",vormen:[]} erbij om uit te snijden: de app koppelt die aan de bolle vorm.
- Een STEP- of STL-bestand kan niet via deze koppeling; dat laadt Jesse zelf in bij Frezen, Inladen.
+
+3D-bestand (STEP of STL, ook bolle vormen): roep model_upload aan en stuur het bestand zelf naar de link (curl -T). Nooit de inhoud overtypen. Dit maakt een nieuw ontwerp; de app rekent het freeswerk uit bij het openen, met het model zoals het in het bestand staat (vlakke kant op Z=0, hoogte langs Z).
+ Kun je geen commando's uitvoeren of het adres niet bereiken, zeg dat dan: Jesse kan het bestand zelf inladen bij Frezen, Inladen.
 Laser, lagen: {naam, modus:"lijn"|"vullen"|"beide", vermogen (%), snelheid (mm/min), passes, interval}; elke vorm heeft laag = volgnummer.
 Machines, materialen en freesjes aanpassen met lijst / bewaar / wis. Lees eerst wat er staat en neem alle velden over.`;
 
@@ -39,6 +42,7 @@ const GEREEDSCHAP = [
   { name: "ontwerp_lijst", title: "Ontwerpen", description: "Alle bewaarde ontwerpen (laser en frees).", inputSchema: obj({}), annotations: { readOnlyHint: true } },
   { name: "ontwerp_lees", title: "Ontwerp lezen", description: "Eén ontwerp. Grote velden (foto, model) zijn ingekort tot <ongewijzigd:n>; laat die zo bij bewaren.", inputSchema: obj({ id: tekst("id uit ontwerp_lijst") }, ["id"]), annotations: { readOnlyHint: true } },
   { name: "ontwerp_maak", title: "Nieuw ontwerp", description: "Maak een nieuw laser- of freesontwerp. Zie uitleg voor de velden. Start niets.", inputSchema: obj({ naam: tekst("naam"), soort: { type: "string", enum: ["laser", "frees"] }, hout: { type: "object", description: "frees: {w,h,dikte,soort,klem}" }, vormen: { type: "array", items: { type: "object" } }, bewerkingen: { type: "array", items: { type: "object" } }, lagen: { type: "array", items: { type: "object" } }, bol: { type: "object" } }, ["naam", "soort"]), annotations: { destructiveHint: false } },
+  { name: "model_upload", title: "3D-bestand inladen", description: "Eenmalige link om een STEP- of STL-bestand naartoe te sturen; er komt een nieuw freesontwerp van. Start niets.", inputSchema: obj({ bestandsnaam: tekst("bv. gans.stl"), naam: tekst("naam van het ontwerp") }, ["bestandsnaam"]), annotations: { destructiveHint: false } },
   { name: "ontwerp_bewaar", title: "Ontwerp wijzigen", description: "Overschrijf een bestaand ontwerp met de hele aangepaste inhoud uit ontwerp_lees.", inputSchema: obj({ ontwerp: { type: "object" } }, ["ontwerp"]), annotations: { destructiveHint: true } },
   { name: "ontwerp_wis", title: "Ontwerp wissen", description: "Wis een ontwerp voorgoed. Alleen als Jesse erom vraagt.", inputSchema: obj({ id: tekst("id") }, ["id"]), annotations: { destructiveHint: true } },
   { name: "lijst", title: "Lijst", description: "Materialen, proefkaarten, machines of freesjes.", inputSchema: obj({ soort: soortVeld }, ["soort"]), annotations: { readOnlyHint: true } },
@@ -117,7 +121,7 @@ function terugzetten(nieuw, oud) {
   return Object.fromEntries(Object.entries(nieuw).map(([k, v]) => [k, terugzetten(v, oud?.[k])]));
 }
 
-async function doe(naam, a, env, api) {
+async function doe(naam, a, env, api, origin) {
   // Dezelfde weg als de app zelf, dus dezelfde controles.
   const vraag = async (pad, method = "GET", body) => {
     const r = await api(new Request("https://app/api/" + pad, { method, body: body && JSON.stringify(body) }), env, pad);
@@ -131,6 +135,7 @@ async function doe(naam, a, env, api) {
   if (naam === "ontwerp_lijst") return vraag("ontwerpen");
   if (naam === "ontwerp_lees") return kort(await vraag("ontwerpen/" + id(a.id)));
   if (naam === "ontwerp_maak") { const o = maakOntwerp(a); await vraag("ontwerpen/" + o.id, "PUT", o); return { id: o.id, naam: o.naam, klaar: "Staat bij Ontwerpen. Open het in de app om de freesbanen en de tijd te controleren." }; }
+  if (naam === "model_upload") return uploadLink(env, origin, a);
   if (naam === "ontwerp_bewaar") {
     const o = a.ontwerp; if (!o || !Array.isArray(o.vormen) || !Array.isArray(o.lagen)) throw new Error("Geef het hele ontwerp met vormen en lagen.");
     const oud = await vraag("ontwerpen/" + id(o.id));
@@ -176,7 +181,7 @@ export async function mcp(request, env, api) {
   if (v.method === "tools/list") return goed({ tools: GEREEDSCHAP });
   if (v.method === "tools/call") {
     try {
-      const uit = await doe(v.params?.name, v.params?.arguments || {}, env, api);
+      const uit = await doe(v.params?.name, v.params?.arguments || {}, env, api, url.origin);
       return goed({ content: [{ type: "text", text: typeof uit === "string" ? uit : JSON.stringify(uit) }] });
     } catch (e) { return goed({ isError: true, content: [{ type: "text", text: e.message || "Er ging iets mis." }] }); }
   }

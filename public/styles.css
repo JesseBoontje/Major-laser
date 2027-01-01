@@ -55,6 +55,10 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .ontwerpbalk .naam input:focus{background:#fff;padding:0 8px}
 .ontwerpbalk .mat-keuze{flex:none;width:auto}
 #hout{width:auto;font-size:14px}
+.bewaar-knoppen{display:flex;gap:8px;flex:none}
+.bewaar-knoppen button{white-space:nowrap}
+@media (max-width:1180px){.ontwerpbalk{flex-wrap:wrap}.ontwerpbalk .naam{flex-basis:100%}.bewaar-knoppen{margin-left:auto}}
+@media (max-width:760px){.bewaar-knoppen{width:100%;gap:6px;flex-wrap:wrap}.bewaar-knoppen button{flex:auto;padding-inline:8px;font-size:15px}}
 .delen{grid-area:delen;display:flex;margin:0 16px;border-bottom:1px solid var(--lijn)}
 .delen button{flex:1;height:46px;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;margin-bottom:-1px;font-weight:500;color:var(--zacht)}
 .delen button[aria-pressed="true"]{color:var(--tekst);font-weight:600;border-bottom-color:var(--oranje)}
@@ -353,3 +357,18 @@ body.op-slot .tabs{visibility:hidden}
 .stappen .stap-nul{width:100%;max-width:260px;align-self:center}
 .taak .kijk-rij{flex-wrap:wrap}
 .taak .kijk-rij>button{flex:1 1 130px}
+
+#ontwerpen-lijst .stuur{margin-top:6px}
+.mens-erbij{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.mens-erbij input{flex:1;min-width:200px;height:48px;padding:0 12px}
+.mens{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--lijn);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.mens b{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:500}
+#stuur-wie{display:flex;flex-direction:column;gap:8px}
+#stuur-wie .knop{overflow-wrap:anywhere}
+/* G-code bekijken */
+.code-venster[open]{display:flex;flex-direction:column;gap:8px;height:90dvh;overflow:hidden}
+.code-kop{display:flex;align-items:center;gap:10px}
+.code-kop b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px}
+.code-lijst{flex:1;min-height:0;overflow:auto;background:var(--grond);border:1px solid var(--lijn);padding:0 10px}
+.code-lijst>div{overflow:hidden}
+.code-lijst pre{margin:0;font:14px/20px "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;user-select:text}
