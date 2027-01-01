@@ -342,16 +342,15 @@ function fotoLaag() {
   }
   return l.id;
 }
-$("foto-inladen").addEventListener("change", async (e) => {
-  const bestand = e.target.files[0]; e.target.value = "";
-  if (!bestand) return;
+async function fotoErbij(bestand) {
   try {
     const f = await laadFotoBestand(bestand), { w, h } = ontwerp.werkgebied;
     const lang = 80, bw = f.w >= f.h ? lang : rond((lang * f.w) / f.h), bh = f.w >= f.h ? rond((lang * f.h) / f.w) : lang;
     const v = { id: uid(), type: "foto", laag: fotoLaag(), naam: bestand.name.replace(/\.[^.]+$/, "").slice(0, 24) || "Foto", x: rond(w / 2 - bw / 2), y: rond(h / 2 - bh / 2), w: bw, h: bh, rot: 0, foto: f.data, fotoInst: { ...STANDAARD_FOTO } };
     voegToe(v); openFoto(v);
   } catch (err) { meld(err.message || "Deze foto kon niet worden ingelezen.", "fout"); }
-});
+}
+$("foto-inladen").addEventListener("change", (e) => { const bestand = e.target.files[0]; e.target.value = ""; if (bestand) fotoErbij(bestand); });
 
 // Rasters (pixels per lijnafstand) worden op de achtergrond berekend en bewaard.
 const rasterCache = new Map(), rasterBezig = new Set();
@@ -504,12 +503,24 @@ function wisSelectie() {
   if (!selectie.size) return meld("Selecteer eerst iets om te wissen.");
   ontwerp.vormen = ontwerp.vormen.filter((v) => !selectie.has(v.id)); selectie.clear(); gewijzigd();
 }
+// Wat voor bestand is dit? Eerst de naam, anders het begin van de inhoud.
+async function soortBestand(b) {
+  const uit = /\.([a-z0-9]+)$/i.exec(b.name)?.[1].toLowerCase();
+  if (uit === "step" || uit === "stp") return "step";
+  if (uit === "dxf" || uit === "svg") return uit;
+  if (/^image\/(?!svg|vnd\.dxf|x-dxf)/.test(b.type) || ["jpg", "jpeg", "png", "heic", "heif", "webp", "gif", "bmp"].includes(uit)) return "foto";
+  const begin = await b.slice(0, 4000).text();
+  return begin.startsWith("ISO-10303") ? "step" : /<svg[\s>]/i.test(begin) ? "svg" : /(^|\n)\s*SECTION\s*\r?\n/.test(begin) ? "dxf" : null;
+}
 $("inladen").addEventListener("change", async (e) => {
   const bestand = e.target.files[0]; e.target.value = "";
   if (!bestand) return;
   try {
-    if (/\.(step|stp)$/i.test(bestand.name)) return await openStepVenster({ bestand, frees: isFrees(), klaar: zetStep, meld });
-    const tekst = await bestand.text(), lijnen = /\.dxf$/i.test(bestand.name) ? leesDxf(tekst) : leesSvg(tekst);
+    const soort = await soortBestand(bestand);
+    if (soort === "step") return await openStepVenster({ bestand, frees: isFrees(), klaar: zetStep, meld });
+    if (soort === "foto") return isFrees() ? meld("Een foto graveren kan alleen met de laser. Ga naar Laser en laad hem daar in.", "fout") : await fotoErbij(bestand);
+    if (!soort) throw new Error("Dit bestand kan niet worden ingeladen. Kies een DXF, SVG, STEP of foto.");
+    const tekst = await bestand.text(), lijnen = soort === "dxf" ? leesDxf(tekst) : leesSvg(tekst);
     if (!lijnen.length) throw new Error("Geen lijnen gevonden in dit bestand.");
     const v = nieuwPad(actieveLaag, lijnen, bestand.name.replace(/\.(svg|dxf)$/i, ""));
     const { w, h } = ontwerp.werkgebied;
