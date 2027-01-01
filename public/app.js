@@ -40,7 +40,7 @@ function standaardLagen() {
   ];
 }
 function nieuwOntwerp() {
-  return { id: uid(), naam: "Naamloos", lagen: standaardLagen(), vormen: [], werkgebied: bed(), bijgewerkt: Date.now() };
+  return { id: uid(), naam: "Naamloos", nieuw: true, lagen: standaardLagen(), vormen: [], werkgebied: bed(), bijgewerkt: Date.now() };
 }
 // Machines: het werkgebied hoort bij de machine, niet bij het ontwerp.
 const machines = opslag.verzameling("machines");
@@ -113,7 +113,7 @@ function vraagNaam(titel, naam, uitleg) {
   return new Promise((klaar) => d.addEventListener("close", () => klaar(d.returnValue === "ok" ? veld.value.trim() : ""), { once: true }));
 }
 async function opslaanNu(naam, melding) {
-  ontwerp.naam = naam; $("ontwerp-naam").value = naam; vuil = true;
+  ontwerp.naam = naam; delete ontwerp.nieuw; $("ontwerp-naam").value = naam; vuil = true;
   const r = await bewaarInDatabase();
   onthoudBasis();
   if (r?.opgeslagen) meld(`${melding} “${naam}”.`);
@@ -138,6 +138,42 @@ async function opslaanAls() {
   beginVerleden(); // ongedaan maken mag niet terug naar het origineel
 }
 $("opslaan").addEventListener("click", opslaan);
+
+// ---------- Nieuw en Sluiten ----------
+// Voor je iets anders pakt: het open ontwerp eerst netjes afronden. Geeft false als je toch wilt blijven.
+const zonderNaam = () => ontwerp.nieuw && ontwerp.naam === "Naamloos";
+async function gooiWeg() {
+  clearTimeout(bewaarTimer); clearTimeout(syncTimer); vuil = false;
+  opslag.lokaalSchrijf(huidigSleutel(ontwerp), null);
+  await opslag.ontwerpVerwijderen(ontwerp.id);
+}
+async function rondAf() {
+  if (!zonderNaam()) { await bewaarInDatabase(); return true; }
+  if (!ontwerp.vormen.length) { await gooiWeg(); return true; }
+  const d = $("dlg-afronden"); d.returnValue = ""; d.showModal();
+  await new Promise((klaar) => d.addEventListener("close", klaar, { once: true }));
+  if (d.returnValue === "weg") { await gooiWeg(); return true; }
+  if (d.returnValue !== "bewaar") return false;
+  await opslaan();
+  return !zonderNaam();
+}
+const verlaat = async (naarFrees) => (naarFrees === isFrees() ? rondAf() : (await bewaarInDatabase(), true));
+const leegOntwerp = () => (isFrees() ? nieuwFreesontwerp() : nieuwOntwerp());
+$("werk-nieuw").addEventListener("click", async () => {
+  if (laser.bezig) return meld("Er loopt nog een taak. Stop die eerst.");
+  if (!(await rondAf())) return;
+  openOntwerp(leegOntwerp());
+  if (isFrees()) stapVoorStap(); else meld("Nieuw, leeg ontwerp.");
+});
+$("sluit-ontwerp").addEventListener("click", async () => {
+  if (laser.bezig) return meld("Er loopt nog een taak. Stop die eerst.");
+  const leeg = zonderNaam() && !ontwerp.vormen.length;
+  $("dlg-afronden").returnValue = "";
+  if (!(await rondAf())) return;
+  const naam = ontwerp.naam, weg = leeg || $("dlg-afronden").returnValue === "weg";
+  laadOntwerp(leegOntwerp()); location.hash = "#ontwerpen";
+  if (!weg) meld(`“${naam}” is opgeslagen en gesloten.`);
+});
 $("opslaan-als").addEventListener("click", opslaanAls);
 
 // Op een ander apparaat (of door Claude) gewijzigd? Dan die versie tonen, zolang hier niets openstaat.
@@ -1068,10 +1104,12 @@ async function tekenOntwerpen() {
     d.querySelector("span").textContent = (soort(o) === "frees" ? "Frees · " : "Laser · ") + new Date(o.bijgewerkt).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     d.querySelector(".wis").setAttribute("aria-label", `Wis ${o.naam}`);
     d.querySelector(".open").addEventListener("click", async () => {
-      await bewaarInDatabase();
+      if (o.id === ontwerp.id) return openOntwerp(ontwerp);
+      if (laser.bezig) return meld("Er loopt nog een taak. Stop die eerst.");
       const n = await opslag.ontwerpOphalen(o.id);
       if (!n) return meld("Dit ontwerp kon niet worden geladen.", "fout");
-      openOntwerp(n);
+      // Laser en frees houden elk hun eigen ontwerp open: alleen vragen als dit het andere verdringt.
+      if (await verlaat(n.soort === "frees")) openOntwerp(n);
     });
     d.querySelector(".wis").addEventListener("click", async () => {
       if (!confirm(`"${o.naam}" wissen? Dit kan niet terug.`)) return;
@@ -1099,7 +1137,7 @@ document.querySelectorAll("#filter button").forEach((b) => b.addEventListener("c
 $("nieuw").addEventListener("click", () => { const d = $("dlg-nieuw"); d.returnValue = ""; d.showModal(); });
 $("dlg-nieuw").addEventListener("close", async () => {
   const soort = $("dlg-nieuw").returnValue; if (soort !== "laser" && soort !== "frees") return;
-  await bewaarInDatabase(); openOntwerp(soort === "frees" ? nieuwFreesontwerp() : nieuwOntwerp()); if (soort === "frees") stapVoorStap(); else meld("Nieuw laserontwerp gestart.");
+  if (!(await verlaat(soort === "frees"))) return; openOntwerp(soort === "frees" ? nieuwFreesontwerp() : nieuwOntwerp()); if (soort === "frees") stapVoorStap(); else meld("Nieuw laserontwerp gestart.");
 });
 
 async function stuurKopie(o, mensen) {
@@ -1378,7 +1416,7 @@ const vasteBewerkingen = () => frezen.lokaal().filter((x) => x.bewerking && !x.w
 const komma = (n) => String(rond(n)).replace(".", ",");
 function nieuwFreesontwerp() {
   const hout = { w: 200, h: 150, dikte: 6 };
-  return { id: uid(), soort: "frees", naam: "Naamloos", hout, werkgebied: { w: hout.w, h: hout.h }, bewerkingen: [], vormen: [], lagen: [{ id: "t", naam: "Tekening", kleur: "#23272D", modus: "lijn", vermogen: 0, snelheid: 1000, passes: 1, interval: 0.1, aan: true }], bijgewerkt: Date.now() };
+  return { id: uid(), soort: "frees", naam: "Naamloos", nieuw: true, hout, werkgebied: { w: hout.w, h: hout.h }, bewerkingen: [], vormen: [], lagen: [{ id: "t", naam: "Tekening", kleur: "#23272D", modus: "lijn", vermogen: 0, snelheid: 1000, passes: 1, interval: 0.1, aan: true }], bijgewerkt: Date.now() };
 }
 let plan = null, ronde = 0, simulatie = null;
 function freesGewijzigd() { plan = null; ronde = 0; simulatie = null; }

@@ -118,7 +118,7 @@
       <label class="naam"><span class="alleen-voorlezen">Naam van het ontwerp</span><input id="ontwerp-naam" value="Naamloos"></label>
       <label class="mat-keuze alleen-frees">Hout<button type="button" class="knop-licht num" id="hout"></button></label>
       <span id="opslag-status" class="zacht">Opgeslagen</span>
-      <div class="bewaar-knoppen"><button type="button" class="knop" id="opslaan">Opslaan</button><button type="button" class="knop-licht" id="opslaan-als">Opslaan als</button></div>
+      <div class="bewaar-knoppen"><button type="button" class="knop-licht" id="werk-nieuw">Nieuw</button><button type="button" class="knop" id="opslaan">Opslaan</button><button type="button" class="knop-licht" id="opslaan-als">Opslaan als</button><button type="button" class="knop-licht" id="sluit-ontwerp">Sluiten</button></div>
     </div>
   <div class="delen" id="delen">
     <button type="button" data-deel="maten">Tekenen</button><button type="button" data-deel="lagen"><span class="alleen-laser">Instellen</span><span class="alleen-frees">Bewerken</span></button><button type="button" data-deel="taak">Draaien</button>
@@ -286,6 +286,14 @@
     <label>Naam<input name="naam" maxlength="80" autocomplete="off" required></label>
     <p class="zacht" id="opslaan-uitleg" hidden></p>
     <div class="rij"><button type="button" class="knop-licht" data-sluit>Annuleren</button><button class="knop" value="ok">Opslaan</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-afronden" class="dialoog">
+  <form method="dialog">
+    <h2>Dit ontwerp bewaren?</h2>
+    <p class="zacht">Het heeft nog geen naam.</p>
+    <div class="rij"><button class="knop-licht" value="">Annuleren</button><button class="knop-licht" value="weg">Niet bewaren</button><button class="knop" value="bewaar">Bewaren</button></div>
   </form>
 </dialog>
 

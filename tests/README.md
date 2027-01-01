@@ -22,6 +22,7 @@ Browsertests met Playwright. Ze gebruiken de ingebouwde **proefmodus** (nageboot
 | dashboard.js | Start en Ontwerpen: leeg begin, ontwerp op schaal op de machine, lopende taak met pauze en stop, filter en openen, smalle telefoon, offline |
 | bol.mjs | bolle vorm met een halve bol van 25 mm: de frees gaat nergens in het model (zonder browser: `node tests/bol.mjs`) |
 | mcp.mjs | koppeling met Claude: niets zonder sleutel, alleen claude.ai mag koppelen, maken en wijzigen, starten kan niet |
+| nieuw-sluiten.js | Nieuw en Sluiten: vraag bij een ontwerp zonder naam, geen lege "Naamloos" |
 | opslaan.js | Opslaan en Opslaan als, twee apparaten op dezelfde database |
 | delen.js | mensen toelaten, ieder eigen spullen, kopie sturen, wisselen van account (server als bij inloggen.js) |
 | letters.js | elke letter in elk lettertype op 41 hoogtes: niets valt weg, de vorm blijft gelijk |
