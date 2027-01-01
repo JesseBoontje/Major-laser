@@ -42,6 +42,8 @@ Zie docs/restklussen.md (bouwbeschrijving voor een LLM) en tests/README.md.
 - Laser en frees nooit door elkaar: de laser werkt met `$32=1`, de frees met `$32=0`. De app weigert te starten als dat niet klopt.
 
 ## Beslissingen
+- 2027-01-01: delen = de ander krijgt een eigen kopie. Jesse laat zelf mensen toe (Meer, Mensen; tabel `mensen`); zij zien alleen eigen spullen (id in de database begint met `adres|`). MCP blijft alleen voor de eigenaar.
+- 2027-01-01: automatisch bewaren blijft; 'Opslaan als' zet het origineel terug zoals het geopend is.
 - 2026-12-31: Jesse gaf akkoord om ontwerp A, Frezen en het foutherstel live te zetten. Terug kan: `wrangler rollback a503b2a1-e76a-48cd-a4ad-ebde030f5693`. Reservekopie van de opslag in de projectmap onder reservekopie/.
 - 2026-12-31: geen afvinklijstje voor START (Jesse liet het weghalen). De controles op machine, stand, maat en nulpunt blijven.
 - 2026-12-31: Jesse koos ontwerp A als uiterlijk (docs/ontwerp-a.md). Bouwen pas na akkoord.

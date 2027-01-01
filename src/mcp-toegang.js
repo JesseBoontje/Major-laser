@@ -46,6 +46,9 @@ async function geefSleutels(env, email, klant) {
   return json({ access_token: toegang, token_type: "Bearer", expires_in: TOEGANG_UREN * 3600, refresh_token: ververs, scope: "app" });
 }
 
+// De koppeling is alleen voor de eigenaar, niet voor mensen die hij erbij zet.
+const alsEigenaar = async (request, env) => { const w = await ingelogd(request, env); return w?.eigenaar ? w : null; };
+
 const pagina = (titel, inhoud, script = "") => {
   const nonce = toeval(16);
   return new Response(`<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${titel}</title>
@@ -66,7 +69,7 @@ async function controleerAanvraag(env, p) {
 async function toestemming(request, env, url) {
   if (request.method === "GET") {
     if (!(await controleerAanvraag(env, url.searchParams))) return pagina("Koppelen lukt niet", "<p>Deze aanvraag klopt niet. Begin opnieuw in Claude.</p>");
-    const binnen = await ingelogd(request, env);
+    const binnen = await alsEigenaar(request, env);
     const waarheen = new URL(url.searchParams.get("redirect_uri")).hostname;
     if (binnen) return pagina("Claude koppelen", `<p>Claude (${waarheen}) mag dan ontwerpen, materialen en freesjes lezen, maken en wissen. De machine starten kan Claude niet.</p>
 <form method="post"><button>Toestaan</button></form><p>Niet zelf gevraagd? Sluit dit scherm.</p>`);
@@ -79,7 +82,7 @@ $("c").onsubmit=async(e)=>{e.preventDefault();if(await stuur("inloggen",{email,c
   }
   // Toestaan: alleen vanaf deze pagina zelf.
   if (request.headers.get("origin") !== url.origin) return pagina("Koppelen lukt niet", "<p>Niet toegestaan.</p>");
-  const a = await controleerAanvraag(env, url.searchParams), binnen = await ingelogd(request, env);
+  const a = await controleerAanvraag(env, url.searchParams), binnen = await alsEigenaar(request, env);
   if (!a || !binnen) return pagina("Koppelen lukt niet", "<p>Deze aanvraag klopt niet. Begin opnieuw in Claude.</p>");
   const code = toeval();
   await zet(env, code, "code", binnen.email, a, CODE_MINUTEN * 6e4);

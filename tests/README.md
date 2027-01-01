@@ -4,7 +4,7 @@ Browsertests met Playwright. Ze gebruiken de ingebouwde **proefmodus** (nageboot
 
 ## Draaien
 1. Lokale server: `npx wrangler dev --port 8788 --local-upstream localhost:8788`, met `GEEN_INLOG=1` in `.dev.vars` (alleen op de eigen computer; inloggen staat dan uit). Voor `inloggen.js` juist `TOEGESTAAN=test@example.com` in `.dev.vars`, zie bovenaan dat bestand.
-   Database (eerst één keer de lokale database: `npx wrangler d1 execute major-laser --local --file migrations/0001_basis.sql`, daarna hetzelfde met `0002_machines_frezen.sql` en `0003_inloggen.sql` en `0004_mcp.sql`).
+   Database (eerst één keer de lokale database: `npx wrangler d1 execute major-laser --local --file migrations/0001_basis.sql`, daarna hetzelfde met `0002_machines_frezen.sql` en `0003_inloggen.sql`, `0004_mcp.sql` en `0005_mensen.sql`).
 2. Per test: `node tests/<naam>.js [map-voor-schermafbeeldingen]`. Andere server: `BASIS=https://... node tests/<naam>.js`.
 3. Playwright moet vindbaar zijn (`npm i playwright` of `NODE_PATH=$(npm root -g)`).
 
@@ -22,6 +22,8 @@ Browsertests met Playwright. Ze gebruiken de ingebouwde **proefmodus** (nageboot
 | dashboard.js | Start en Ontwerpen: leeg begin, ontwerp op schaal op de machine, lopende taak met pauze en stop, filter en openen, smalle telefoon, offline |
 | bol.mjs | bolle vorm met een halve bol van 25 mm: de frees gaat nergens in het model (zonder browser: `node tests/bol.mjs`) |
 | mcp.mjs | koppeling met Claude: niets zonder sleutel, alleen claude.ai mag koppelen, maken en wijzigen, starten kan niet |
+| opslaan.js | Opslaan en Opslaan als, twee apparaten op dezelfde database |
+| delen.js | mensen toelaten, ieder eigen spullen, kopie sturen, wisselen van account (server als bij inloggen.js) |
 | letters.js | elke letter in elk lettertype op 41 hoogtes: niets valt weg, de vorm blijft gelijk |
 | frezen-scherm.js | het hele tabblad Frezen in proefmodus, met freeswissel, stop en logboek |
 

@@ -118,6 +118,7 @@
       <label class="naam"><span class="alleen-voorlezen">Naam van het ontwerp</span><input id="ontwerp-naam" value="Naamloos"></label>
       <label class="mat-keuze alleen-frees">Hout<button type="button" class="knop-licht num" id="hout"></button></label>
       <span id="opslag-status" class="zacht">Opgeslagen</span>
+      <div class="bewaar-knoppen"><button type="button" class="knop" id="opslaan">Opslaan</button><button type="button" class="knop-licht" id="opslaan-als">Opslaan als</button></div>
     </div>
   <div class="delen" id="delen">
     <button type="button" data-deel="maten">Tekenen</button><button type="button" data-deel="lagen"><span class="alleen-laser">Instellen</span><span class="alleen-frees">Bewerken</span></button><button type="button" data-deel="taak">Draaien</button>
@@ -242,7 +243,15 @@
     <a class="meer-rij" href="#proefkaarten" data-tab="proefkaarten"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#E9D2A8"/><g transform="translate(50 38) matrix(.866 .433 -.866 .433 0 0)"><rect x="-13.7" y="-13.7" width="7.4" height="7.4" fill="#5A3418" opacity="0.56"/><rect x="-3.7" y="-13.7" width="7.4" height="7.4" fill="#5A3418" opacity="0.69"/><rect x="6.3" y="-13.7" width="7.4" height="7.4" fill="#5A3418" opacity="0.82"/><rect x="-13.7" y="-3.7" width="7.4" height="7.4" fill="#5A3418" opacity="0.43"/><rect x="-3.7" y="-3.7" width="7.4" height="7.4" fill="#5A3418" opacity="0.56"/><rect x="6.3" y="-3.7" width="7.4" height="7.4" fill="#5A3418" opacity="0.69"/><rect x="-13.7" y="6.3" width="7.4" height="7.4" fill="#5A3418" opacity="0.30"/><rect x="-3.7" y="6.3" width="7.4" height="7.4" fill="#5A3418" opacity="0.43"/><rect x="6.3" y="6.3" width="7.4" height="7.4" fill="#5A3418" opacity="0.56"/></g></svg><span><b>Proefkaarten</b><span id="meer-proefkaarten"></span></span><svg class="i" aria-hidden="true"><use href="#i-pijl"/></svg></a>
     <a class="meer-rij" href="#freesjes" data-tab="freesjes"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><path d="M8 38 50 17l42 21v9L50 68 8 47z" fill="#B98F58"/><path d="M50 59v9l42-21v-9z" fill="#9A7343"/><path d="M8 38 50 17l42 21-42 21z" fill="#DDBB86"/><path d="m50 25 26 13-26 13-26-13z" fill="#7A542E"/><path d="M46 2h8v14h-8z" fill="#33383F"/><path d="M47.5 16h5v24l-2.5 3-2.5-3z" fill="#9A9FA5"/><path d="m47.5 24 5-3m-5 9 5-3m-5 9 5-3" stroke="#5A616A" stroke-width="1.3" fill="none"/></svg><span><b>Freesjes</b><span id="meer-freesjes"></span></span><svg class="i" aria-hidden="true"><use href="#i-pijl"/></svg></a>
     <a class="meer-rij" href="#logboek" data-tab="logboek"><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><path d="M24 8h52v64H24z" fill="#B98F58"/><path d="M29 14h42v53H29z" fill="#fff"/><path d="M39 4h22v10H39z" fill="#33383F"/><path d="M36 26h28M36 36h28M36 46h28M36 56h16" stroke="#9A9FA5" stroke-width="3" fill="none"/></svg><span><b>Logboek</b><span id="meer-logboek"></span></span><svg class="i" aria-hidden="true"><use href="#i-pijl"/></svg></a>
+    <a class="meer-rij" href="#mensen" data-tab="mensen" id="meer-mensen-rij" hidden><svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><circle cx="37" cy="27" r="14" fill="#B98F58"/><path d="M12 68c0-16 11-25 25-25s25 9 25 25z" fill="#9A7343"/><circle cx="68" cy="31" r="11" fill="#33383F"/><path d="M58 47c3-2 6-3 10-3 12 0 21 8 21 22H66c0-8-3-15-8-19z" fill="#4A5058"/></svg><span><b>Mensen</b><span id="meer-mensen"></span></span><svg class="i" aria-hidden="true"><use href="#i-pijl"/></svg></a>
   </div>
+</section>
+<section id="scherm-mensen" class="scherm lijst-scherm" hidden>
+  <a class="terug" href="#meer"><svg class="i" aria-hidden="true"><use href="#i-terug"/></svg>Meer</a>
+  <div class="lijst-kop"><h1>Mensen</h1></div>
+  <p class="zacht klein-tekst uitleg-blok">Wie hier staat kan inloggen en ziet alleen eigen ontwerpen. Bij Ontwerpen stuur je iemand een kopie.</p>
+  <form id="form-mens" class="mens-erbij"><label class="alleen-voorlezen" for="mens-email">Mailadres</label><input id="mens-email" type="email" placeholder="Mailadres" autocomplete="off" required><button class="knop">Toelaten</button></form>
+  <div id="mensen-lijst"></div>
 </section>
 <section id="scherm-materialen" class="scherm lijst-scherm" hidden>
   <a class="terug" href="#meer"><svg class="i" aria-hidden="true"><use href="#i-terug"/></svg>Meer</a>
@@ -267,6 +276,24 @@
   <form method="dialog">
     <h2>Nieuw ontwerp</h2>
     <div class="twee"><button class="keus-knop" value="laser"><svg class="i" aria-hidden="true"><use href="#i-laser"/></svg>Laser</button><button class="keus-knop" value="frees"><svg class="i" aria-hidden="true"><use href="#i-frees"/></svg>Frees</button></div>
+    <div class="rij"><button type="button" class="knop-licht" data-sluit>Annuleren</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-opslaan" class="dialoog">
+  <form method="dialog" id="form-opslaan">
+    <h2 id="opslaan-titel">Opslaan</h2>
+    <label>Naam<input name="naam" maxlength="80" autocomplete="off" required></label>
+    <p class="zacht" id="opslaan-uitleg" hidden></p>
+    <div class="rij"><button type="button" class="knop-licht" data-sluit>Annuleren</button><button class="knop" value="ok">Opslaan</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-stuur" class="dialoog">
+  <form method="dialog">
+    <h2>Kopie sturen</h2>
+    <p class="zacht" id="stuur-uitleg"></p>
+    <div id="stuur-wie"></div>
     <div class="rij"><button type="button" class="knop-licht" data-sluit>Annuleren</button></div>
   </form>
 </dialog>
