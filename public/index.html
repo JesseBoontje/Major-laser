@@ -42,7 +42,7 @@
 </defs></svg>
 <header class="kop">
   <div class="merk">
-    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="2" width="24" height="24" fill="none" stroke="#23272D" stroke-width="2"/><path d="M14 2v24M2 14h24" stroke="#FF6A13" stroke-width="2"/></svg>
+    <img class="merk-teken" src="/icons/icon-192.png" width="30" height="30" alt="">
     <span>Major Laser</span>
   </div>
   <div class="chip" id="chip-laser"><span class="stip"></span><span>Laser niet verbonden</span></div>
@@ -93,20 +93,23 @@
 </section>
 <div id="inlog" class="inlog" hidden>
   <div class="inlog-paneel">
-    <h1>Inloggen</h1>
+    <svg class="inlog-beeld" viewBox="0 0 380 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="/img/berk.jpg" width="380" height="190" preserveAspectRatio="xMidYMid slice"/><path d="M0 0h246L134 190H0z" fill="#23272D"/><path d="M246 0 134 190" stroke="#FF6A13" stroke-width="5"/><g transform="translate(-13 -8) scale(.6)"><g><rect x="100" y="54" width="124" height="78" rx="14" fill="#F3F2EE"/><path d="M128 132h68l-16 36h-36z" fill="#9A9FA5"/><rect x="153" y="168" width="18" height="84" fill="#FF6A13"/><g stroke="#FF6A13" stroke-width="13" stroke-linecap="round"><path d="M134 244 106 228M190 244l28-16M130 270H96M194 270h34"/></g><circle cx="162" cy="262" r="19" fill="#FF6A13"/></g></g><g transform="translate(66 -115) scale(.6)"><g><rect x="300" y="424" width="146" height="30" rx="8" fill="#7A542E"/><rect x="316" y="246" width="108" height="64" rx="10" fill="#23272D"/><rect x="346" y="310" width="48" height="36" fill="#6B727B"/><path d="M340 346h60v66l-30 30-30-30z" fill="#6B727B"/><path d="m340 378 60-26m-60 58 60-26m-50 49 50-21" stroke="#23272D" stroke-width="12" fill="none"/></g></g></svg>
+    <div class="inlog-vak">
+    <h1>Major Laser</h1>
     <form id="inlog-mail">
       <label for="inlog-email">Je mailadres</label>
       <input id="inlog-email" type="email" autocomplete="email" autocapitalize="off" required>
       <button type="submit" class="knop">Stuur me een code</button>
     </form>
     <form id="inlog-code" hidden>
-      <p class="zacht">Kijk in de mail van <b id="inlog-naar"></b> en vul de code van 6 cijfers in. Niets gekregen? Kijk ook bij ongewenst.</p>
-      <label for="inlog-cijfers">Code</label>
+      <p class="zacht">Code gestuurd naar <b id="inlog-naar"></b>. Niets gekregen? Kijk bij ongewenst.</p>
+      <label for="inlog-cijfers">Code van 6 cijfers</label>
       <input id="inlog-cijfers" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required>
       <button type="submit" class="knop">Inloggen</button>
       <button type="button" class="knop-licht" id="inlog-terug">Ander adres of nieuwe code</button>
     </form>
     <p id="inlog-fout" class="inlog-fout" role="alert"></p>
+    </div>
   </div>
 </div>
 
