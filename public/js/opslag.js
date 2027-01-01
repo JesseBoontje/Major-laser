@@ -57,6 +57,16 @@ export async function synchroniseer() {
   lokaalSchrijf("teVersturen", over);
   return { opgeslagen: over.length === 0, wachtend: over.length };
 }
+// Het 3D-bestand dat via de koppeling bij een ontwerp is gezet.
+export async function ontwerpBestand(o) {
+  const stukken = [];
+  for (let nr = 0; nr < o.bestand.stukken; nr++) {
+    const r = await fetch(`/api/ontwerp-bestand/${o.id}/${nr}`);
+    if (!r.ok) throw new Error("Het bestand kon niet worden opgehaald. Is er internet?");
+    stukken.push(await r.blob());
+  }
+  return new File(stukken, o.bestand.naam);
+}
 export async function ontwerpenLijst() {
   const lokaal = Object.values(lokaalLees("ontwerpen", {}));
   try {

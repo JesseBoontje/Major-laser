@@ -4,7 +4,7 @@ Browsertests met Playwright. Ze gebruiken de ingebouwde **proefmodus** (nageboot
 
 ## Draaien
 1. Lokale server: `npx wrangler dev --port 8788 --local-upstream localhost:8788`, met `GEEN_INLOG=1` in `.dev.vars` (alleen op de eigen computer; inloggen staat dan uit). Voor `inloggen.js` juist `TOEGESTAAN=test@example.com` in `.dev.vars`, zie bovenaan dat bestand.
-   Database (eerst één keer de lokale database: `npx wrangler d1 execute major-laser --local --file migrations/0001_basis.sql`, daarna hetzelfde met `0002_machines_frezen.sql` en `0003_inloggen.sql`, `0004_mcp.sql` en `0005_mensen.sql`).
+   Database (eerst één keer de lokale database: `npx wrangler d1 execute major-laser --local --file migrations/0001_basis.sql`, daarna hetzelfde met `0002_machines_frezen.sql` en `0003_inloggen.sql`, `0004_mcp.sql`, `0005_mensen.sql` en `0006_bestanden.sql`).
 2. Per test: `node tests/<naam>.js [map-voor-schermafbeeldingen]`. Andere server: `BASIS=https://... node tests/<naam>.js`.
 3. Playwright moet vindbaar zijn (`npm i playwright` of `NODE_PATH=$(npm root -g)`).
 

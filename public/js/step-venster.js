@@ -94,6 +94,16 @@ export async function openStepVenster({ bestand, frees, klaar, meld }) {
   d.kijker = kijker;
 }
 
+// Zonder venster: het model zoals het in het bestand staat, voor een bestand dat via de koppeling kwam.
+export async function leesModel(bestand) {
+  const delen = /\.stl$/i.test(bestand.name) ? leesStl(await bestand.arrayBuffer()) : await leesStep(await bestand.arrayBuffer());
+  if (!delen.length) throw new Error("In dit bestand zit geen model.");
+  const punten = [];
+  for (const d of delen) for (const v of d.punten) punten.push(v);
+  const stand = opKader(punten, beginStand()), bol = isBol(delen, stand) ? hoogtekaart(driehoeken(delen, stand)) : null;
+  return { res: bol ? { buiten: silhouet(bol.model) } : bovenaanzicht(delen, stand), rand: bol ? 15 : 10, model: bol?.model, onder: bol?.onder };
+}
+
 // De omtrek uit de hoogtekaart: veel sneller dan alle driehoeken samenvoegen.
 export function silhouet(model) {
   const waarden = Uint8Array.from(uitpak(model), (v) => (v < 0 ? 0 : 1));

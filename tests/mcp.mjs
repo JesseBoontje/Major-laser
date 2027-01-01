@@ -61,4 +61,18 @@ const m = await doe("bewaar", { soort: "materialen", item: { naam: "Proefhout" }
 assert.ok((await doe("lijst", { soort: "materialen" })).some((x) => x.id === m.id));
 await doe("wis", { soort: "materialen", id: m.id }); await doe("ontwerp_wis", { id: l.id });
 assert.ok(!(await doe("ontwerp_lijst")).some((x) => x.id === l.id));
+// Een 3D-bestand: eenmalige link, alleen STEP en STL.
+await assert.rejects(doe("model_upload", { bestandsnaam: "virus.exe" }), /eindigen op/);
+const hoek = [[0, 0, 0], [40, 0, 0], [40, 30, 0], [0, 30, 0]], top = [20, 15, 9];
+const stl = "solid dak\n" + hoek.map((p, i) => `facet normal 0 0 1\nouter loop\n${[p, hoek[(i + 1) % 4], top].map((v) => "vertex " + v.join(" ")).join("\n")}\nendloop\nendfacet`).join("\n") + "\nendsolid";
+const stuur = (url, body) => fetch(url, { method: "PUT", body });
+let link = await doe("model_upload", { bestandsnaam: "dak.stl", naam: "Dak" });
+assert.equal((await stuur(link.url, "geen model ".repeat(20))).status, 400);
+assert.equal((await stuur(link.url, stl)).status, 403, "link maar één keer");
+link = await doe("model_upload", { bestandsnaam: "dak.stl", naam: "Dak" });
+const up = await (await stuur(link.url, stl)).json(); assert.ok(up.ok, JSON.stringify(up));
+const dak = await doe("ontwerp_lees", { id: up.ontwerp }); assert.equal(dak.bestand.naam, "dak.stl");
+assert.equal(await (await fetch(`${B}/api/ontwerp-bestand/${up.ontwerp}/0`)).text(), stl);
+assert.equal((await fetch(`${B}/api/ontwerp-bestand/${up.ontwerp}/1`)).status, 404);
+assert.equal((await stuur(B + "/upload/" + "0".repeat(64), stl)).status, 403);
 console.log("mcp: goed. Bol-ontwerp:", f.id);
