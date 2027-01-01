@@ -1056,6 +1056,7 @@ function laadOntwerp(o) {
 let ontwerpFilter = "alles";
 async function tekenOntwerpen() {
   const alles = await opslag.ontwerpenLijst(), houder = $("ontwerpen-lijst");
+  const mensen = opslag.eigenaar ? await opslag.mensenLijst().catch(() => []) : [];
   const soort = (o) => (o.soort === "frees" ? "frees" : "laser"), lijst = alles.filter((o) => ontwerpFilter === "alles" || soort(o) === ontwerpFilter);
   houder.replaceChildren();
   if (!lijst.length) { houder.innerHTML = `<div class="leeg">${alles.length ? "Niets in dit filter." : "Nog geen ontwerpen. Tik op Nieuw."}</div>`; return; }
@@ -1080,6 +1081,11 @@ async function tekenOntwerpen() {
       else if (opslag.lokaalLees(s, null)?.id === o.id) opslag.lokaalSchrijf(s, null);
       tekenOntwerpen();
     });
+    if (mensen.length) {
+      const s = document.createElement("button"); s.type = "button"; s.className = "klein stuur"; s.textContent = "Stuur kopie";
+      s.addEventListener("click", () => stuurKopie(o, mensen));
+      d.appendChild(s);
+    }
     houder.appendChild(d);
     // Het plaatje komt erbij zodra het ontwerp geladen is.
     (open ? Promise.resolve(ontwerp) : opslag.ontwerpOphalen(o.id)).then((n) => { if (n && d.isConnected) tekenMiniatuur(d.querySelector(".open svg"), n); }).catch(() => {});
@@ -1094,6 +1100,45 @@ $("nieuw").addEventListener("click", () => { const d = $("dlg-nieuw"); d.returnV
 $("dlg-nieuw").addEventListener("close", async () => {
   const soort = $("dlg-nieuw").returnValue; if (soort !== "laser" && soort !== "frees") return;
   await bewaarInDatabase(); openOntwerp(soort === "frees" ? nieuwFreesontwerp() : nieuwOntwerp()); if (soort === "frees") stapVoorStap(); else meld("Nieuw laserontwerp gestart.");
+});
+
+async function stuurKopie(o, mensen) {
+  if (o.id === ontwerp.id) await bewaarInDatabase();
+  const d = $("dlg-stuur");
+  $("stuur-uitleg").textContent = `Wie krijgt een eigen kopie van “${o.naam}”?`;
+  $("stuur-wie").replaceChildren(...mensen.map((email) => {
+    const k = document.createElement("button"); k.type = "button"; k.className = "knop"; k.textContent = email;
+    k.addEventListener("click", async () => {
+      d.close();
+      try { await opslag.stuurKopie(o.id, email); meld(`Kopie van “${o.naam}” staat bij ${email}.`); }
+      catch (e) { meld(e.message === "Failed to fetch" ? "Geen internet. Probeer het zo nog eens." : e.message, "fout"); }
+    });
+    return k;
+  }));
+  d.showModal();
+}
+
+// ---------- Mensen (alleen de eigenaar) ----------
+async function tekenMensen(lijst) {
+  const houder = $("mensen-lijst");
+  try { lijst ||= await opslag.mensenLijst(); } catch { houder.innerHTML = '<div class="leeg">Geen verbinding met de database.</div>'; return; }
+  houder.replaceChildren(...lijst.map((email) => {
+    const d = document.createElement("div"); d.className = "mens";
+    d.innerHTML = '<b></b><button type="button" class="klein">Weghalen</button>';
+    d.querySelector("b").textContent = email;
+    d.querySelector("button").addEventListener("click", async () => {
+      if (!confirm(`${email} weghalen? Die kan dan niet meer inloggen.`)) return;
+      try { tekenMensen(await opslag.mensWeg(email)); } catch (e) { meld(e.message, "fout"); }
+    });
+    return d;
+  }));
+  if (!lijst.length) houder.innerHTML = '<div class="leeg">Alleen jij.</div>';
+}
+$("form-mens").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const veld = $("mens-email");
+  try { tekenMensen(await opslag.mensErbij(veld.value)); meld(`${veld.value.trim().toLowerCase()} kan nu inloggen.`); veld.value = ""; }
+  catch (err) { meld(err.message, "fout"); }
 });
 
 async function tekenLogboek() {
@@ -1746,6 +1791,8 @@ async function tekenMeer() {
   $("meer-proefkaarten").textContent = open ? `${open} zonder keuze` : kaarten.length ? `${kaarten.length} gemaakt` : "Nog geen";
   $("meer-freesjes").textContent = `${alleFrezen().length} in de bak`;
   $("meer-logboek").textContent = log[0] ? `Laatst: ${log[0].ontwerp}` : "Nog leeg";
+  $("meer-mensen-rij").hidden = !opslag.eigenaar;
+  if (opslag.eigenaar) opslag.mensenLijst().then((l) => { $("meer-mensen").textContent = l.length ? `${l.length} naast jou` : "Alleen jij"; }).catch(() => {});
 }
 
 // ---------- Schermen ----------
@@ -1753,14 +1800,14 @@ function toonScherm() {
   let tab = (location.hash || "#dashboard").slice(1);
   // Materialen, proefkaarten en freesjes delen een scherm onder Meer.
   const inMaterialen = ["materialen", "proefkaarten", "freesjes"].includes(tab);
-  if (!$("scherm-" + tab) && tab !== "frezen" && !inMaterialen) tab = "dashboard";
+  if ((!$("scherm-" + tab) && tab !== "frezen" && !inMaterialen) || (tab === "mensen" && !opslag.eigenaar)) tab = "dashboard";
   if (document.body.dataset.tab !== tab) window.scrollTo(0, 0);
   document.body.dataset.tab = tab;
   if (tab === "frezen" || tab === "laser") {
     if (laser.bezig && (tab === "frezen") !== isFrees()) { meld("Er loopt nog een taak. Stop die eerst."); location.hash = isFrees() ? "#frezen" : "#laser"; return; }
     if ((tab === "frezen") !== isFrees()) wisselModus(tab === "frezen" ? "frees" : "laser");
   }
-  const scherm = tab === "frezen" ? "laser" : inMaterialen ? "materialen" : tab, knop = inMaterialen || tab === "logboek" ? "meer" : tab;
+  const scherm = tab === "frezen" ? "laser" : inMaterialen ? "materialen" : tab, knop = inMaterialen || tab === "logboek" || tab === "mensen" ? "meer" : tab;
   document.querySelectorAll(".scherm").forEach((s) => (s.hidden = s.id !== "scherm-" + scherm));
   document.querySelectorAll("#scherm-materialen .blok").forEach((b) => (b.hidden = b.dataset.blok !== tab));
   document.querySelectorAll(".tabs a").forEach((a) => (a.dataset.tab === knop ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
@@ -1768,6 +1815,7 @@ function toonScherm() {
   if (tab === "dashboard") tekenDashboard();
   if (tab === "ontwerpen") tekenOntwerpen();
   if (tab === "logboek") tekenLogboek();
+  if (tab === "mensen") tekenMensen();
   if (inMaterialen) { tekenMaterialen(); tekenProefkaarten(); tekenFrezen(); }
   if (tab === "meer") tekenMeer();
 }

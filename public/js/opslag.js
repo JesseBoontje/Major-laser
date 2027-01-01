@@ -1,5 +1,16 @@
 // Opslaan: altijd eerst op dit apparaat (raakt nooit kwijt), daarna in de database.
-const LOKAAL = "majorlaser.";
+// Wie is ingelogd: leeg is de eigenaar. Ieder ander krijgt een eigen vak op dit apparaat, zodat niets door elkaar loopt.
+const WIE = (() => { try { return localStorage.getItem("majorlaser.wie") || ""; } catch { return ""; } })();
+const LOKAAL = "majorlaser." + (WIE ? WIE + "." : "");
+export const eigenaar = !WIE;
+// Iemand anders dan de vorige keer? Dan de app opnieuw laden met zijn eigen spullen.
+export function zetWie(d) {
+  const nieuw = d && d.eigenaar === false ? d.email : "";
+  if (!d || !d.email || nieuw === WIE) return false;
+  try { localStorage.setItem("majorlaser.wie", nieuw); } catch { return false; }
+  location.reload();
+  return true;
+}
 
 export function lokaalLees(sleutel, standaard) {
   try { const v = localStorage.getItem(LOKAAL + sleutel); return v ? JSON.parse(v) : standaard; } catch { return standaard; }
@@ -73,6 +84,17 @@ export async function ontwerpVerwijderen(id) {
   lokaalSchrijf("teVersturen", lokaalLees("teVersturen", []).filter((x) => x !== id));
   try { await api("ontwerpen/" + id, { method: "DELETE" }); } catch {}
 }
+// Alleen de eigenaar.
+async function beheer(pad, method, body) {
+  const r = await fetch("/api/" + pad, { method, headers: { "content-type": "application/json" }, body: body && JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.fout || "Dat lukte niet.");
+  return d;
+}
+export const mensenLijst = () => beheer("mensen", "GET");
+export const mensErbij = (email) => beheer("mensen", "POST", { email });
+export const mensWeg = (email) => beheer("mensen", "DELETE", { email });
+export const stuurKopie = (id, email) => beheer("stuur", "POST", { id, email });
 export async function logboekToevoegen(regel) {
   const wacht = lokaalLees("logWacht", []); wacht.push(regel); lokaalSchrijf("logWacht", wacht);
   const over = [];
