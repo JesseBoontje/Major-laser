@@ -459,7 +459,12 @@ function pasUitsnedeToe(v) {
   Object.assign(v, maatNaUitsnede(v, fotoOud.uitsnede, v.fotoInst.uitsnede));
 }
 $("form-foto").addEventListener("input", () => { clearTimeout(fotoTimer); fotoTimer = setTimeout(fotoVoorbeeld, 60); });
-$("form-foto").addEventListener("submit", (e) => { if (e.submitter?.value !== "ok") return; if (bewerkFoto) pasUitsnedeToe(bewerkFoto); bewerkFoto = null; gewijzigd(); });
+$("form-foto").addEventListener("click", (e) => {
+  const k = e.target.closest("[data-fijn]"); if (!k) return;
+  const r = $("form-foto")[k.dataset.fijn];
+  r.value = +r.value + +k.dataset.stap; r.dispatchEvent(new Event("input", { bubbles: true }));
+});
+$("form-foto").addEventListener("submit", (e) => { if (e.submitter?.value !== "ok") return; if (bewerkFoto) { pasUitsnedeToe(bewerkFoto); zetLaagAan(bewerkFoto.laag); } bewerkFoto = null; gewijzigd(); });
 $("foto-annuleer").addEventListener("click", () => { if (bewerkFoto) bewerkFoto.fotoInst = fotoOud; bewerkFoto = null; snijModus = false; $("dlg-foto").close(); teken(); });
 $("dlg-foto").addEventListener("cancel", () => { if (bewerkFoto) bewerkFoto.fotoInst = fotoOud; bewerkFoto = null; snijModus = false; });
 
@@ -498,7 +503,13 @@ $("t-bewerk").addEventListener("click", () => {
   if (sel.length !== 1) return;
   if (sel[0].type === "foto") openFoto(sel[0]); else if (sel[0].tekst) openTekst(sel[0]);
 });
-function voegToe(v) { ontwerp.vormen.push(v); selectie = new Set([v.id]); gewijzigd(); }
+// Wat op een uitgezette laag staat is onzichtbaar en wordt niet gebrand.
+function zetLaagAan(id) {
+  const l = ontwerp.lagen.find((x) => x.id === id);
+  if (!l || l.aan !== false) return;
+  l.aan = true; tekenLagen(); meld(`De laag "${l.naam}" stond uit. Hij staat nu weer aan.`);
+}
+function voegToe(v) { zetLaagAan(v.laag); ontwerp.vormen.push(v); selectie = new Set([v.id]); gewijzigd(); }
 function wisSelectie() {
   if (!selectie.size) return meld("Selecteer eerst iets om te wissen.");
   ontwerp.vormen = ontwerp.vormen.filter((v) => !selectie.has(v.id)); selectie.clear(); gewijzigd();
