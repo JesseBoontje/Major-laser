@@ -1,7 +1,7 @@
 {
   "name": "major-laser-desktop",
   "productName": "Major Laser",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Major Laser als programma voor de Mac (later Windows)",
   "author": "Major Laser",
   "private": true,

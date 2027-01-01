@@ -4,8 +4,7 @@ const { app, BrowserWindow, Menu, dialog, powerSaveBlocker, shell } = require("e
 const fs = require("node:fs");
 const path = require("node:path");
 
-// Voorlopig de testversie. Wordt de nieuwe versie live gezet, dan hier het echte adres.
-const ADRES = "https://major-laser-preview.jesseboontje-1aa.workers.dev";
+const ADRES = "https://majorlaser.djez.app";
 const EIGEN = new URL(ADRES).origin;
 const ZELFTEST = process.env.MAJORLASER_ZELFTEST || "";
 let venster = null, poortGevraagd = false;
