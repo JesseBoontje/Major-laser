@@ -280,21 +280,29 @@ a:focus-visible{outline:2px solid var(--oranje);outline-offset:2px}
   .kies-knoppen .klein{flex:1;height:44px}
 }
 /* Inlogscherm: onder de kop (z-index 10), zodat STOP bereikbaar blijft. */
-.inlog{position:fixed;inset:0;z-index:9;background:var(--grond);overflow:auto;padding:calc(90px + env(safe-area-inset-top)) 16px 24px}
+.inlog{position:fixed;inset:0;z-index:9;background:var(--grond);overflow:auto;padding:calc(92px + env(safe-area-inset-top)) 16px 24px}
 .inlog[hidden]{display:none}
-.inlog-paneel{max-width:380px;margin:0 auto;background:var(--paneel);border-radius:14px;padding:22px}
-.inlog h1{margin:0 0 14px}
+.inlog-paneel{max-width:400px;margin:0 auto;background:var(--paneel);border-radius:20px;overflow:hidden;border:1px solid var(--lijn)}
+.inlog-beeld{display:block;width:100%;height:auto;aspect-ratio:2/1}
+.inlog-vak{padding:20px 22px 24px}
+.inlog h1{margin:0 0 16px;font-size:30px;letter-spacing:-.02em}
 .inlog form{display:flex;flex-direction:column;gap:10px}
+.inlog label{font-size:14px}
+.inlog p{margin:0}
+.inlog .knop{margin-top:6px}
+.inlog .knop-licht{flex:none}
 .inlog form[hidden]{display:none}
-.inlog input{height:52px;padding:0 12px;border:1px solid var(--lijn);font-size:18px;width:100%}
-#inlog-cijfers{font-variant-numeric:tabular-nums;font-size:28px;letter-spacing:8px}
+.inlog input{height:56px;padding:0 14px;border:1px solid var(--lijn);font-size:18px;width:100%}
+.inlog #inlog-cijfers{font-variant-numeric:tabular-nums;font-size:30px;letter-spacing:10px;text-align:center;height:64px}
 .inlog-fout{color:var(--rood);margin:10px 0 0}
 .inlog-fout:empty{display:none}
 body.op-slot{overflow:hidden}
+.merk-teken{border-radius:7px;flex:none}
+body.op-slot .merk span{display:none}
 body.op-slot .tabs{visibility:hidden}
 .uitloggen{flex:none;margin-top:24px;align-self:flex-start}
 .foto-knop{flex-direction:row;justify-content:center}
-@media (max-width:360px){.kop{gap:8px;padding-inline:10px}.merk svg{display:none}.chip{font-size:13px;padding:7px 10px}.gereedschap{gap:4px}}
+@media (max-width:360px){.kop{gap:8px;padding-inline:10px}.merk-teken{display:none}.chip{font-size:13px;padding:7px 10px}.gereedschap{gap:4px}}
 [data-nieuw-op]{white-space:nowrap;padding:0 6px}
 @media (max-width:360px){.gereedschap button,.knop-label{font-size:10px}}
 @media (max-width:760px){#opslag-status:not(.mis){display:none}}
