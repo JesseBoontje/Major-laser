@@ -66,12 +66,14 @@ export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpu
     const groepen = [{ inst: laag, vormen: vormenLaag.filter((v) => !v.instelling && v.type !== "foto") }];
     for (const v of vormenLaag.filter((v) => v.instelling && v.type !== "foto")) groepen.push({ inst: { ...laag, ...v.instelling }, vormen: [v] });
     // Foto's: regel voor regel, heen en weer, vermogen per stukje.
+    // "; vlak" en "; lijn" zijn er voor het afspelen; de machine slaat ze over.
     for (const v of vormenLaag.filter((v) => v.type === "foto")) {
       const r = rasters[v.id];
       if (!r) throw new Error("De foto is nog niet klaar. Probeer het zo nog eens.");
       const sF = (Math.max(0, Math.min(100, laag.vermogen)) / 100) * sMax, w = naarWereld(v);
       const sx = v.w / r.kolommen, sy = v.h / r.rijen, drempel = r.grijs ? 0.03 : 0.5;
       const niveau = (x) => (r.grijs ? Math.round(Math.min(1, x) * 20) / 20 : x >= 0.5 ? 1 : 0);
+      regels.push(`; vlak ${laag.interval || 0.1}`);
       for (let pass = 0; pass < Math.max(1, laag.passes || 1); pass++) {
         let heen = true;
         for (let j = 0; j < r.rijen; j++) {
@@ -96,6 +98,7 @@ export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpu
       const s = (Math.max(0, Math.min(100, inst.vermogen)) / 100) * sMax;
       for (let pass = 0; pass < Math.max(1, inst.passes || 1); pass++) {
         if (inst.modus === "vullen" || inst.modus === "beide") {
+          regels.push(`; vlak ${inst.interval || 0.1}`);
           for (const [[x1, y1], [x2, y2]] of vulSegmenten(lijnen, inst.interval || 0.1)) { g0(x1, y1); g1(x2, y2, s, inst.snelheid); }
         }
         if (inst.modus === "lijn" || inst.modus === "beide") {
@@ -104,6 +107,7 @@ export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpu
           const schoon = zonderDubbel(snij);
           if (!pass) dubbel += schoon.aantal;
           if (dubbelWeg && schoon.aantal) snij = schoon.lijnen;
+          regels.push("; lijn");
           for (const l of metLipjes(snij, inst.lipje)) { g0(l.p[0][0], l.p[0][1]); for (let i = 1; i < l.p.length; i++) g1(l.p[i][0], l.p[i][1], s, inst.snelheid); }
         }
       }
