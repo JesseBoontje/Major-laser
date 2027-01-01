@@ -19,11 +19,37 @@ function normaal(p, a, b, c) {
 }
 const naarPad = (p, idx) => idx.map((i) => ({ X: Math.round(p[i * 3] * S), Y: Math.round(p[i * 3 + 1] * S) }));
 
+// Randen die twee driehoeken delen vallen tegen elkaar weg; wat overblijft zijn de omtrekken.
+// Zo hoeft niet elke driehoek apart samengevoegd te worden: een bol model heeft er tienduizenden.
+export function omtrekken(driehoeken) {
+  const punt = new Map(), randen = new Map();
+  const sleutel = (q) => { const k = q.X + "," + q.Y; if (!punt.has(k)) punt.set(k, q); return k; };
+  for (const [a, b, c] of driehoeken) {
+    const opp = (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
+    if (!opp) continue;
+    const k = (opp > 0 ? [a, b, c] : [a, c, b]).map(sleutel);
+    for (let i = 0; i < 3; i++) {
+      const van = k[i], naar = k[(i + 1) % 3], terug = randen.get(naar);
+      const t = terug ? terug.indexOf(van) : -1;
+      if (t >= 0) terug.splice(t, 1);
+      else if (randen.has(van)) randen.get(van).push(naar);
+      else randen.set(van, [naar]);
+    }
+  }
+  const uit = [];
+  for (const [begin, naar] of randen) {
+    while (naar.length) {
+      const pad = [punt.get(begin)];
+      for (let nu = naar.pop(); nu !== begin; nu = randen.get(nu).pop()) pad.push(punt.get(nu));
+      uit.push(pad);
+    }
+  }
+  return uit;
+}
 // Driehoeken samenvoegen tot een vlak (boom: buitenranden met gaten).
 function samen(driehoeken) {
-  const linksom = driehoeken.map((d) => (C.Clipper.Orientation(d) ? d : d.reverse())).filter((d) => Math.abs(C.Clipper.Area(d)) > 1);
   const c = new C.Clipper(), eerste = new C.Paths();
-  c.AddPaths(linksom, C.PolyType.ptSubject, true);
+  c.AddPaths(omtrekken(driehoeken), C.PolyType.ptSubject, true);
   c.Execute(C.ClipType.ctUnion, eerste, C.PolyFillType.pftNonZero, C.PolyFillType.pftNonZero);
   // Haarscheurtjes tussen driehoeken dichten.
   const verschuif = (paden, d) => { const o = new C.ClipperOffset(2, 0.25), u = new C.Paths(); o.AddPaths(paden, C.JoinType.jtMiter, C.EndType.etClosedPolygon); o.Execute(u, d); return u; };
