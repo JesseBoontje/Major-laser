@@ -13,7 +13,7 @@
   },
   "build": {
     "appId": "app.djez.majorlaser",
-    "files": ["main.js", "package.json"],
+    "files": ["main.js", "bijwerken.js", "package.json"],
     "mac": { "identity": null, "category": "public.app-category.graphics-design" }
   }
 }

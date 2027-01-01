@@ -1,13 +1,15 @@
 // Major Laser als programma op de computer: een eigen venster om de webapp heen,
-// met toegang tot de USB-poort van de laser. Nieuwe versies van de app komen vanzelf mee.
+// met toegang tot de USB-poort van de laser. Nieuwe versies van de app komen vanzelf mee,
+// en het programma zelf werkt zich bij (bijwerken.js).
 const { app, BrowserWindow, Menu, dialog, powerSaveBlocker, shell } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
+const { zoekUpdate, installeer } = require("./bijwerken");
 
 const ADRES = "https://majorlaser.djez.app";
 const EIGEN = new URL(ADRES).origin;
 const ZELFTEST = process.env.MAJORLASER_ZELFTEST || "";
-let venster = null, poortGevraagd = false;
+let venster = null, poortGevraagd = false, update = null;
 
 const eigen = (u) => { try { return new URL(u).origin === EIGEN; } catch { return false; } };
 
@@ -81,10 +83,13 @@ async function zelftest() {
     await js("navigator.serial.requestPort().then(() => 1, () => 0)");
     uit.poortkeuze = poortGevraagd;
     fs.writeFileSync(path.join(ZELFTEST, `scherm-${process.arch}.png`), (await venster.webContents.capturePage()).toPNG());
+    uit.versie = app.getVersion();
+    uit.update = await update;
     uit.goed = eigen(uit.adres) && /major laser/i.test(uit.titel) && uit.usb && uit.poortkeuze;
   } catch (e) { uit.fout = String(e); }
   fs.writeFileSync(path.join(ZELFTEST, `uitslag-${process.arch}.json`), JSON.stringify(uit, null, 2));
-  app.exit(uit.goed ? 0 : 1);
+  // Gewoon afsluiten als het goed ging, zodat ook het omwisselen meegetest wordt.
+  if (uit.goed) app.quit(); else app.exit(1);
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -99,8 +104,10 @@ else {
     ]));
     powerSaveBlocker.start("prevent-app-suspension"); // Mac niet in slaap tijdens het branden.
     maakVenster();
+    update = zoekUpdate(venster).catch((e) => `mislukt: ${e.message}`); // geen internet: volgende keer weer
     if (ZELFTEST) zelftest();
     app.on("activate", () => { if (!BrowserWindow.getAllWindows().length) maakVenster(); });
   });
   app.on("window-all-closed", () => app.quit());
+  app.on("will-quit", installeer);
 }

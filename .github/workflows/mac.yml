@@ -15,6 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
+      - run: npm pkg set version=1.0.${{ github.run_number }}
       - run: npx electron-builder --mac dir --universal --publish never
       - name: Ondertekenen (zonder betaald account) en inpakken
         run: |
@@ -26,9 +27,10 @@ jobs:
           echo "Oudste macOS: $MIN"
           test "${MIN%%.*}" -le 11
           mkdir inpak && ditto "$APP" "inpak/Major Laser.app" && ln -s /Applications inpak/Programmas
+          ditto -c -k --keepParent "inpak/Major Laser.app" Major-Laser-mac.zip
           hdiutil create -volname "Major Laser" -srcfolder inpak -ov -format UDZO Major-Laser-mac.dmg
       - uses: actions/upload-artifact@v4
-        with: { name: dmg, path: desktop/Major-Laser-mac.dmg }
+        with: { name: dmg, path: "desktop/Major-Laser-mac.*" }
   test:
     needs: bouw
     runs-on: macos-15-intel
@@ -43,6 +45,32 @@ jobs:
           MAJORLASER_ZELFTEST="$PWD/uitslag" "/tmp/Major Laser.app/Contents/MacOS/Major Laser" || mislukt=1
           cat uitslag/*.json
           test -z "$mislukt"
+      - name: Bijwerken echt uitproberen
+        run: |
+          APP="/tmp/Major Laser.app"
+          mkdir lijst uit-goed uit-fout
+          cp Major-Laser-mac.zip lijst/
+          SOM="sha256:$(shasum -a 256 Major-Laser-mac.zip | cut -d' ' -f1)"
+          maak() { printf '[{"tag_name":"mac-1.0.9999","assets":[{"name":"Major-Laser-mac.zip","digest":"%s","browser_download_url":"http://127.0.0.1:8000/Major-Laser-mac.zip"}]}]' "$1" > "lijst/$2"; }
+          maak "$SOM" goed.json
+          maak "sha256:0000" fout.json
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory lijst & SERVER=$!
+          sleep 2
+          start() { MAJORLASER_ZELFTEST="$PWD/$1" MAJORLASER_VERSIE=1.0.1 MAJORLASER_LIJST="http://127.0.0.1:8000/$2" "$APP/Contents/MacOS/Major Laser"; cat "$1"/*.json; }
+          echo "Kapotte download: niets vervangen"
+          touch "$APP/Contents/oud.txt"
+          start uit-fout fout.json
+          grep -q "download klopt niet" uit-fout/*.json
+          test -f "$APP/Contents/oud.txt"
+          echo "Goede download: wel vervangen"
+          start uit-goed goed.json
+          grep -q '"update": "klaar"' uit-goed/*.json
+          test ! -f "$APP/Contents/oud.txt"
+          codesign --verify --deep --strict "$APP"
+          kill $SERVER
+          echo "De bijgewerkte versie start gewoon"
+          mkdir uit-na && MAJORLASER_ZELFTEST="$PWD/uit-na" MAJORLASER_LIJST="http://127.0.0.1:8000/weg" "$APP/Contents/MacOS/Major Laser"
+          cat uit-na/*.json
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: uitslag-intel, path: uitslag }
@@ -60,5 +88,5 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           TAG="mac-1.0.${{ github.run_number }}"
-          gh release create "$TAG" Major-Laser-mac.dmg --repo "$REPO" --target "$GITHUB_SHA" \
+          gh release create "$TAG" Major-Laser-mac.dmg Major-Laser-mac.zip --repo "$REPO" --target "$GITHUB_SHA" \
             --title "Major Laser voor Mac" --notes "Voor macOS 11 en nieuwer (Intel en Apple-chip)."
