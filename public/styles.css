@@ -189,6 +189,9 @@ h1{font-size:27px;line-height:1.15;font-weight:600;letter-spacing:-.015em;margin
 .zoom #zoom-uit,.zoom #zoom-in{font-size:22px;font-weight:500}
 textarea{font-family:inherit;font-size:16px;padding:10px;border:1px solid var(--rand);border-radius:0;width:100%;resize:vertical;color:var(--tekst)}
 textarea{border-radius:10px}
+.fijn-rij{display:flex;gap:10px;align-items:center}
+.fijn-rij input{flex:1;min-width:0}
+.fijn-rij button{flex:0 0 52px;height:48px;padding:0;font-size:24px;touch-action:manipulation}
 input[type=range]{height:44px;padding:0;border:0;accent-color:var(--oranje)}
 .vinkje{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--tekst);min-height:44px}
 .vinkje input{width:24px;height:24px;flex:none;accent-color:var(--oranje)}
