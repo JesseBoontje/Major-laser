@@ -1,5 +1,7 @@
 // Van ontwerp naar G-code voor GRBL (lasermodus, $32=1).
 import { wereldLijnen, kaderVan, vastpunt, naarWereld } from "./geo.js";
+import { zonderDubbel } from "./dubbel.js";
+import { metSnijbreedte, metLipjes } from "./snijbreedte.js";
 
 const f = (n) => (Math.round(n * 1000) / 1000).toString();
 
@@ -36,14 +38,14 @@ export function binnenEerst(lijnen) {
 
 // Bouwt de taak. Geeft { regels, kader, tijdSec, lengte } terug.
 // opties: { lagen, vormen, sMax, startpunt: 'kop'|'machine', vastpunt: 0..8, snelGang }
-export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpuntIndex = 6, snelGang = 3000, rasters = {} }) {
+export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpuntIndex = 6, snelGang = 3000, rasters = {}, dubbelWeg = false }) {
   const actief = vormen.filter((v) => lagen.find((l) => l.id === v.laag && l.aan !== false));
-  if (!actief.length) throw new Error("Er is niets om te laseren. Teken of laad eerst iets in.");
+  if (!actief.length) throw new Error(vormen.length ? "Alles staat op een uitgezette laag. Zet die laag aan bij Instellen." : "Er is niets om te laseren. Teken of laad eerst iets in.");
   const alles = actief.flatMap(wereldLijnen);
   const kader = kaderVan(alles);
   const [ox, oy] = startpunt === "kop" ? vastpunt(kader, vastpuntIndex) : [0, 0];
   const regels = ["G21", "G90", "M5", ...(startpunt === "kop" ? ["G10 L20 P1 X0 Y0"] : []), "M4 S0"];
-  let px = null, py = null, tijd = 0, lengte = 0;
+  let px = null, py = null, tijd = 0, lengte = 0, dubbel = 0;
   const g0 = (x, y) => {
     x -= ox; y -= oy;
     if (px !== null) tijd += (Math.hypot(x - px, y - py) / snelGang) * 60;
@@ -97,15 +99,22 @@ export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpu
           for (const [[x1, y1], [x2, y2]] of vulSegmenten(lijnen, inst.interval || 0.1)) { g0(x1, y1); g1(x2, y2, s, inst.snelheid); }
         }
         if (inst.modus === "lijn" || inst.modus === "beide") {
-          for (const l of binnenEerst(lijnen)) { g0(l.p[0][0], l.p[0][1]); for (let i = 1; i < l.p.length; i++) g1(l.p[i][0], l.p[i][1], s, inst.snelheid); }
+          // Een rand die twee vormen delen wordt anders twee keer gesneden.
+          let snij = binnenEerst(metSnijbreedte(lijnen, inst.kerf));
+          const schoon = zonderDubbel(snij);
+          if (!pass) dubbel += schoon.aantal;
+          if (dubbelWeg && schoon.aantal) snij = schoon.lijnen;
+          for (const l of metLipjes(snij, inst.lipje)) { g0(l.p[0][0], l.p[0][1]); for (let i = 1; i < l.p.length; i++) g1(l.p[i][0], l.p[i][1], s, inst.snelheid); }
         }
       }
     }
   }
   regels.push("M5", "G0 X0 Y0");
   if (px !== null) tijd += (Math.hypot(px, py) / snelGang) * 60;
-  const k = { x1: kader.x1 - ox, y1: kader.y1 - oy, x2: kader.x2 - ox, y2: kader.y2 - oy };
-  return { regels, kader: k, tijdSec: Math.round(tijd), lengte };
+  // Met snijbreedte komt de snede iets buiten de tekening.
+  const rand = Math.max(0, ...lagen.filter((l) => l.aan !== false && l.modus !== "vullen").map((l) => l.kerf || 0)) / 2;
+  const k = { x1: kader.x1 - ox - rand, y1: kader.y1 - oy - rand, x2: kader.x2 - ox + rand, y2: kader.y2 - oy + rand };
+  return { regels, kader: k, tijdSec: Math.round(tijd), lengte, dubbel };
 }
 
 // Past de taak op het bed? Geeft een melding in gewone taal, of null.

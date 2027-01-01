@@ -62,3 +62,8 @@ Nog niet: inloggen (Cloudflare-sleutel ontbreekt in deze omgeving), DXF, vlakken
 ## Dashboard – gebouwd op 31-12-2026, nog niet op de testlink
 - De app opent op het dashboard: laser en frees van boven, op dezelfde schaal, met het echte ontwerp erop. Tijdens een taak beweegt de brug mee en staan voortgang en pauze erbij.
 - Letterfout hersteld: bij sommige letterhoogtes viel een letter weg. Tekst die eerder is geplaatst en een letter mist: Aanpassen en opnieuw Plaatsen.
+
+## Bolle vormen en koppeling met Claude (1-1-2027) – op de testlink
+- Rekenvoorbeeld: halve bol straal 25 mm, bolfrees 6 mm. Op 15 mm uit het midden hoort 25 - √(625 - 225) = 5 mm diep; de simulatie geeft 4,98. Nergens meer dan 0,02 mm te diep, hooguit 0,21 mm te veel.
+- Halve gans 98,6 × 100 × 18 mm: ± 1,5 uur, hout 22 mm.
+- Niet getest op een echte frees.
