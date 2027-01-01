@@ -40,7 +40,7 @@ export function binnenEerst(lijnen) {
 // opties: { lagen, vormen, sMax, startpunt: 'kop'|'machine', vastpunt: 0..8, snelGang }
 export function maakTaak({ lagen, vormen, sMax = 1000, startpunt = "kop", vastpuntIndex = 6, snelGang = 3000, rasters = {}, dubbelWeg = false }) {
   const actief = vormen.filter((v) => lagen.find((l) => l.id === v.laag && l.aan !== false));
-  if (!actief.length) throw new Error("Er is niets om te laseren. Teken of laad eerst iets in.");
+  if (!actief.length) throw new Error(vormen.length ? "Alles staat op een uitgezette laag. Zet die laag aan bij Instellen." : "Er is niets om te laseren. Teken of laad eerst iets in.");
   const alles = actief.flatMap(wereldLijnen);
   const kader = kaderVan(alles);
   const [ox, oy] = startpunt === "kop" ? vastpunt(kader, vastpuntIndex) : [0, 0];

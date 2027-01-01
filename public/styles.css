@@ -133,7 +133,10 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .laag-kleur{width:30px;height:30px;flex:none;border:1px solid var(--lijn);border-radius:6px;padding:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
 .laag-kleur::-webkit-color-swatch-wrapper{padding:0}.laag-kleur::-webkit-color-swatch{border:0}
 .laag-kop .laag-naam{flex:1;font-weight:600;background:transparent;border:0;height:36px;padding:0}
-.laag-kop .aanuit{height:36px;padding:0 10px;font-size:13px;background:#fff;border:1px solid var(--rand)}
+.laag-kop .aanuit{display:flex;align-items:center;gap:8px;height:44px;padding:0 2px;font-size:13px;font-weight:600;background:none;border:0;min-width:84px;justify-content:flex-end}
+.aanuit::after{content:"";width:46px;height:28px;flex:none;border-radius:14px;background:radial-gradient(circle at 14px 50%,#fff 11px,transparent 12px),#B9BAB6}
+.aanuit[aria-checked=true]::after{background:radial-gradient(circle at 32px 50%,#fff 11px,transparent 12px),var(--oranje)}
+.laag.uit .laag-velden,.laag.uit .laag-naam,.laag.uit .pic{opacity:.45}
 .laag-velden{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .laag-samenvatting{font-size:13px;color:var(--zacht)}
 

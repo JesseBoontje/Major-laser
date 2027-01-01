@@ -57,11 +57,12 @@ let selectie = new Set();
 let slot = true, vastpuntSel = 6, vastpuntTaak = opslag.lokaalLees("vastpuntTaak", 6), stap = 10;
 
 let bewaarTimer, syncTimer;
+const laagSamenvatting = (laag, n) => `${n} ${n === 1 ? "deel" : "delen"} · ${laag.aan === false ? "wordt niet gebrand" : `${laag.vermogen}% · ${laag.snelheid} mm/min${laag.passes > 1 ? " · " + laag.passes + "×" : ""}`}`;
 function werkSamenvattingenBij() {
   document.querySelectorAll(".laag-samenvatting").forEach((el) => {
     const laag = ontwerp.lagen.find((l) => l.id === el.dataset.laag); if (!laag) return;
     const n = ontwerp.vormen.filter((v) => v.laag === laag.id).length;
-    el.textContent = `${n} ${n === 1 ? "deel" : "delen"} · ${laag.vermogen}% · ${laag.snelheid} mm/min${laag.passes > 1 ? " · " + laag.passes + "×" : ""}`;
+    el.textContent = laagSamenvatting(laag, n);
   });
 }
 // Ongedaan maken: na elke wijziging een stap, ook als het een hele sleep was.
@@ -159,15 +160,16 @@ function teken() {
 
   if (isFrees()) tekenBanen(px);
   for (const laag of ontwerp.lagen) {
-    if (laag.aan === false) continue;
+    // Wat op een uitgezette laag staat blijft vaag zichtbaar, zodat niets zomaar verdwijnt.
+    const doek = laag.aan === false ? el("g", { opacity: 0.3 }, svg) : svg;
     for (const v of ontwerp.vormen.filter((x) => x.laag === laag.id)) {
       if (v.type === "foto") {
-        el("image", { href: laatsteFotoUrl.get(v.id) || (v.fotoInst?.uitsnede ? "" : v.foto), x: v.x, y: -(v.y + v.h), width: v.w, height: v.h, preserveAspectRatio: "none", transform: `rotate(${-v.rot} ${v.x + v.w / 2} ${-(v.y + v.h / 2)})`, "image-rendering": "pixelated", "pointer-events": "none" }, svg);
-        el("path", { d: padD(wereldLijnen(v)), fill: "transparent", stroke: laag.kleur, "stroke-width": 1 * px, "data-id": v.id, class: "vorm" }, svg).style.cursor = "move";
+        el("image", { href: laatsteFotoUrl.get(v.id) || (v.fotoInst?.uitsnede ? "" : v.foto), x: v.x, y: -(v.y + v.h), width: v.w, height: v.h, preserveAspectRatio: "none", transform: `rotate(${-v.rot} ${v.x + v.w / 2} ${-(v.y + v.h / 2)})`, "image-rendering": "pixelated", "pointer-events": "none" }, doek);
+        el("path", { d: padD(wereldLijnen(v)), fill: "transparent", stroke: laag.kleur, "stroke-width": 1 * px, "data-id": v.id, class: "vorm" }, doek).style.cursor = "move";
         continue;
       }
       const lijnen = wereldLijnen(v), vul = laag.modus !== "lijn";
-      const p = el("path", { d: padD(lijnen), fill: vul ? laag.kleur : "transparent", "fill-opacity": vul ? 0.18 : 0, "fill-rule": "evenodd", stroke: laag.kleur, "stroke-width": 1.6 * px, "data-id": v.id, class: "vorm" }, svg);
+      const p = el("path", { d: padD(lijnen), fill: vul ? laag.kleur : "transparent", "fill-opacity": vul ? 0.18 : 0, "fill-rule": "evenodd", stroke: laag.kleur, "stroke-width": 1.6 * px, "data-id": v.id, class: "vorm" }, doek);
       p.style.cursor = "move";
     }
   }
@@ -717,7 +719,7 @@ function tekenLagen() {
         <svg class="pic" viewBox="0 0 100 78" aria-hidden="true"><use href="#k-${laag.modus === "lijn" ? "snijden" : "graveren"}"/></svg>
         <input type="color" class="laag-kleur" aria-label="Kleur van de laag">
         <input class="laag-naam" aria-label="Naam van de laag">
-        <button type="button" class="aanuit"></button>
+        <button type="button" class="aanuit" role="switch"></button>
       </div>
       <div class="laag-samenvatting num"></div>
       <div class="laag-velden">
@@ -732,8 +734,14 @@ function tekenLagen() {
     const q = (s) => d.querySelector(s);
     q(".laag-kleur").value = laag.kleur; q(".laag-naam").value = laag.naam;
     q(".aanuit").textContent = laag.aan === false ? "Uit" : "Aan";
+    q(".aanuit").setAttribute("aria-checked", laag.aan !== false); q(".aanuit").setAttribute("aria-label", `Laag ${laag.naam} branden`);
+    d.classList.toggle("uit", laag.aan === false);
+    const naam = q(".laag-naam"); naam.readOnly = true;
+    // Pas bij een tik op de al gekozen laag gaat het toetsenbord open.
+    naam.addEventListener("pointerdown", () => (naam.readOnly = actieveLaag !== laag.id));
+    naam.addEventListener("blur", () => (naam.readOnly = true));
     q(".laag-samenvatting").dataset.laag = laag.id;
-    q(".laag-samenvatting").textContent = `${aantal} ${aantal === 1 ? "deel" : "delen"} · ${laag.vermogen}% · ${laag.snelheid} mm/min${laag.passes > 1 ? " · " + laag.passes + "×" : ""}`;
+    q(".laag-samenvatting").textContent = laagSamenvatting(laag, aantal);
     d.querySelectorAll("[data-v]").forEach((inp) => { inp.value = String(laag[inp.dataset.v] ?? 0).replace(".", ","); });
     q("[data-alleen-vullen]").hidden = laag.modus === "lijn";
     d.querySelectorAll("[data-alleen-lijn]").forEach((x) => (x.hidden = laag.modus === "vullen"));
@@ -770,7 +778,11 @@ $("laag-erbij").addEventListener("click", () => {
 });
 $("naar-laag").addEventListener("click", () => {
   if (!selectie.size) return meld("Selecteer eerst een of meer delen.");
-  ontwerp.vormen.forEach((v) => selectie.has(v.id) && (v.laag = actieveLaag)); tekenLagen(); gewijzigd();
+  const doel = ontwerp.lagen.find((l) => l.id === actieveLaag), delen = ontwerp.vormen.filter((v) => selectie.has(v.id));
+  if (doel.modus === "lijn" && delen.some((v) => v.type === "foto")) return meld("Een foto kan niet op een snijlaag. Tik eerst op een laag om te graveren.", "fout");
+  delen.forEach((v) => (v.laag = doel.id));
+  if (doel.aan === false) zetLaagAan(doel.id); else meld(`Verplaatst naar de laag "${doel.naam}".`);
+  tekenLagen(); gewijzigd();
 });
 
 $("ontwerp-naam").addEventListener("change", (e) => { ontwerp.naam = e.target.value.trim() || "Naamloos"; gewijzigd({ tekenen: false }); });
@@ -851,6 +863,7 @@ laser.addEventListener("gestopt", ({ detail }) => {
   laatsteTaak = null; gepauzeerd = false; werkKnoppenBij();
 });
 
+$("verbreek-ander").addEventListener("click", async () => { try { await laser.verbreek(); } catch (e) { meld(e.message, "fout"); } });
 $("verbind").addEventListener("click", async () => {
   try { laser.verbonden ? await laser.verbreek() : await laser.verbind(); }
   catch (e) { if (e.name !== "NotFoundError") meld(e.message || "Verbinden lukte niet.", "fout"); }
@@ -894,7 +907,7 @@ function werkTaakInfoBij() {
   $("taak-vast").parentElement.hidden = $("startpunt").value !== "kop";
   taakFout = null;
   try { const t = maakTaak(taakOpties()); $("dubbel-blok").hidden = !t.dubbel; $("dubbel-tekst").textContent = `Dubbele lijnen maar één keer snijden (${t.dubbel} gevonden)`; $("taak-tijd").textContent = "± " + tijdTekst(t.tijdSec); taakFout = buitenBed(t.kader, bed(), $("startpunt").value); }
-  catch { $("taak-tijd").textContent = "–"; }
+  catch (e) { $("taak-tijd").textContent = "–"; if (ontwerp.vormen.length) taakFout = e.message; }
   werkKnoppenBij();
 }
 function werkKnoppenBij() {
@@ -911,6 +924,10 @@ function werkKnoppenBij() {
   $("proef-donker").disabled = $("proef-licht").disabled = !mag;
   $("start").disabled = !mag;
   $("taak-fout").hidden = !fout; $("taak-fout").textContent = fout || "";
+  $("verbreek-ander").hidden = !ander; $("verbreek-ander").textContent = `Verbreek de ${verbondenMet}`; $("verbreek-ander").disabled = laser.bezig;
+  const uit = frees ? 0 : ontwerp.vormen.filter((v) => ontwerp.lagen.find((l) => l.id === v.laag)?.aan === false).length;
+  $("taak-let").hidden = !uit || uit === ontwerp.vormen.length;
+  $("taak-let").textContent = `${uit} ${uit === 1 ? "deel staat op een uitgezette laag en wordt" : "delen staan op een uitgezette laag en worden"} niet gebrand.`;
   $("pauze").disabled = !loopt;
   $("pauze").textContent = gepauzeerd ? "VERDER" : "PAUZE";
   $("stop").disabled = !laser.verbonden;
