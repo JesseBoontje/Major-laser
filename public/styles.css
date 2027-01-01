@@ -365,3 +365,10 @@ body.op-slot .tabs{visibility:hidden}
 .mens b{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:500}
 #stuur-wie{display:flex;flex-direction:column;gap:8px}
 #stuur-wie .knop{overflow-wrap:anywhere}
+/* G-code bekijken */
+.code-venster[open]{display:flex;flex-direction:column;gap:8px;height:90dvh;overflow:hidden}
+.code-kop{display:flex;align-items:center;gap:10px}
+.code-kop b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px}
+.code-lijst{flex:1;min-height:0;overflow:auto;background:var(--grond);border:1px solid var(--lijn);padding:0 10px}
+.code-lijst>div{overflow:hidden}
+.code-lijst pre{margin:0;font:14px/20px "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;user-select:text}
