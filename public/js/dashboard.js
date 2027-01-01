@@ -37,7 +37,13 @@ function tekenWerk(g, o) {
   for (const laag of o.lagen) {
     if (laag.aan === false) continue;
     for (const v of o.vormen.filter((x) => x.laag === laag.id)) {
-      if (v.type === "foto" && !v.fotoInst?.uitsnede) el("image", { href: v.foto, x: v.x, y: -(v.y + v.h), width: v.w, height: v.h, preserveAspectRatio: "none", transform: `rotate(${-v.rot} ${v.x + v.w / 2} ${-(v.y + v.h / 2)})` }, g);
+      if (v.type === "foto") {
+        // Bijgesneden foto: een venster dat alleen het gekozen stuk laat zien.
+        const u = v.fotoInst?.uitsnede || { x1: 0, y1: 0, x2: 1, y2: 1 };
+        const draai = el("g", { transform: `rotate(${-v.rot} ${v.x + v.w / 2} ${-(v.y + v.h / 2)})` }, g);
+        const venster = el("svg", { x: v.x, y: -(v.y + v.h), width: v.w, height: v.h, viewBox: `${u.x1} ${u.y1} ${u.x2 - u.x1} ${u.y2 - u.y1}`, preserveAspectRatio: "none" }, draai);
+        el("image", { href: v.foto, width: 1, height: 1, preserveAspectRatio: "none" }, venster);
+      }
       const vul = v.type !== "foto" && laag.modus !== "lijn";
       el("path", { d: pad(wereldLijnen(v)), fill: vul ? BRAND : "none", "fill-opacity": 0.6, "fill-rule": "evenodd", stroke: BRAND }, g);
     }

@@ -1,9 +1,11 @@
 // Vooraf afspelen: leest precies de regels die naar de machine gaan, niet het ontwerp.
 // snelGang = snelheid van G0 in mm/min. Geeft { stappen, duur, snijtijd, verplaatstijd, kader }.
 export function leesBaan(regels, { snelGang = 3000 } = {}) {
-  let x = 0, y = 0, z = 0, f = 0, s = 0, soort = 0, aan = false, t = 0, snijtijd = 0, verplaats = 0, heeftZ = false;
+  let x = 0, y = 0, z = 0, f = 0, s = 0, soort = 0, aan = false, vlak = 0, t = 0, snijtijd = 0, verplaats = 0, heeftZ = false;
   const stappen = [], kader = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity };
   for (const regel of regels) {
+    const merk = /^;\s*(vlak|lijn)\s*([\d.]*)/.exec(regel);
+    if (merk) vlak = merk[1] === "vlak" ? +merk[2] || 0.1 : 0; // lijnafstand in mm, 0 = losse lijn
     const r = regel.replace(/;.*$/, "").trim().toUpperCase();
     if (!r) continue;
     const w = {};
@@ -22,7 +24,7 @@ export function leesBaan(regels, { snelGang = 3000 } = {}) {
     const duur = (afstand / v) * 60;
     // Laser: snijden = G1 met vermogen. Frees: snijden = onder de bovenkant van het hout.
     const snij = heeftZ ? soort === 1 && Math.min(z, z1) < 0 : soort === 1 && aan && s > 0;
-    stappen.push({ soort: soort ? "lijn" : "snel", x0: x, y0: y, z0: z, x1, y1, z1, t, duur, snij });
+    stappen.push({ soort: soort ? "lijn" : "snel", x0: x, y0: y, z0: z, x1, y1, z1, t, duur, snij, s: snij ? s : 0, vlak });
     if (snij) snijtijd += duur; else verplaats += duur;
     t += duur;
     for (const [px, py] of [[x, y], [x1, y1]]) { kader.x1 = Math.min(kader.x1, px); kader.y1 = Math.min(kader.y1, py); kader.x2 = Math.max(kader.x2, px); kader.y2 = Math.max(kader.y2, py); }
